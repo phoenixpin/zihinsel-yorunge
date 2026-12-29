@@ -128,6 +128,20 @@ for (const tur of ['serbest', 'dusey', 'yatay', 'egik']) {
   const o = new Deney({ tur }); o.set('gravity', 'mars'); o.set('m1', 3);
   assert.deepEqual(s.params, o.params, 'tür değiştirme ' + tur); near('süre ' + tur, s.T, o.T, 1e-12); assert.equal(s.state, 'hazir'); assert.equal(s.changed, false);
 }
-// Yayın: sayfalardaki dosya ekleri güncel mi? (eski ve yeni dosyalar tarayıcıda karışmasın)
+// Paylaşılan bağlantı: gidip gelen deney aynıdır, bozuk adres deneyi bozamaz
+const PAYLAS = [['serbest', { gravity: 'ay', h: 12.5, m1: 3, compare: true, m2: 7 }], ['dusey', { gravity: 'mars', v0: 862, h: 40000, stopTop: true, rate: 20 }],
+  ['dusey', { v0: 33.5, compare: true, v0b: 60, m2: 4 }], ['yatay', { v0: 1400, h: 100000, compare: true }], ['egik', { v0: 25, angle: 5, h: 0, compare: true, angleB: 85, rate: 0.25 }], ['egik', {}]];
+for (const [tur, params] of PAYLAS) {
+  const a = new Deney({ tur }); a.set('gravity', params.gravity || 'dunya'); for (const k in params) a.set(k, params[k]);
+  const b = new Deney({ tur, gravity: 'mars' }), q = a.toQuery(); b.fromQuery('?' + q);
+  assert.deepEqual(b.params, a.params, 'bağlantı ' + q); near('bağlantıdaki süre', b.T, a.T, 0); assert.equal(b.changed, false);
+  b.set('h', 77); b.restore(); assert.equal(b.toQuery(), q); // başlangıç değeri, paylaşılan deneydir
+}
+const sinir = new Deney({ tur: 'egik' }); sinir.fromQuery('?yer=ay&hiz=99999&aci=-40&yukseklik=1e9&kutle=0&oynatma=1000');
+assert.deepEqual([sinir.params.v0, sinir.params.angle, sinir.params.h, sinir.params.m1, sinir.params.rate], [569, 5, LIMIT, 1, 1]);
+const bozuk = new Deney({ tur: 'yatay' }); assert.equal(bozuk.fromQuery('?yer=constructor&hiz=<b>&yukseklik=&kutle=Infinity&ikinci=evet&hiz2=50&tepe=1&bilinmeyen=3'), false);
+assert.deepEqual(bozuk.params, new Deney({ tur: 'yatay' }).params); n += 9;
+const virgul = new Deney({ tur: 'serbest' }); virgul.fromQuery('?yukseklik=0'); near('en az yükseklik bağlantıda', virgul.params.h, 1, 0); virgul.fromQuery('?yukseklik=12,5'); near('virgüllü sayı', virgul.params.h, 12.5, 0);
+// Yayın: sayfalardaki dosya ekleri ve internetsiz kullanım listesi güncel mi? (eski ve yeni dosyalar tarayıcıda karışmasın)
 assert.deepEqual(require('../tools/surum.js').stale(), [], 'Önce şunu çalıştır: node tools/surum.js');
 console.log(`${n + 22} kontrolün hepsi geçti.`);

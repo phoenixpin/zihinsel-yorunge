@@ -13,6 +13,9 @@
     if (p && p.tur === tur) for (const k in p) if (k !== 'tur') root.deney.set(k, p[k]);
   } catch {}
 
+  // Paylaşılan bağlantıyla gelindiyse deney o değerlerle başlar (paylas.js).
+  if (location.search && root.deney.fromQuery(location.search)) try { sessionStorage.setItem('gezegen', root.deney.params.gravity); } catch {}
+
   const SAYFALAR = [['serbest', 'serbest-dusme', 'Serbest düşme'], ['dusey', 'dusey-atis', 'Düşey atış'], ['yatay', 'yatay-atis', 'Yatay atış'], ['egik', 'egik-atis', 'Eğik atış']];
   const slider = (id, name, min, max, ball = '') => `
     <div class="alan"><label for="${id}"><span>${ball && `<i class="top b${ball}"></i>`}${name}</span> <output id="${id}Deger"></output></label>
@@ -63,6 +66,7 @@
   <a class="ad" href="../index.html">Zihinsel Yörünge</a>
   <nav aria-label="Simülasyonlar">${SAYFALAR.map(([t, f, n]) => `<a href="${f}.html"${t === tur ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
   <div class="araclar">
+    <button id="paylasAc" type="button" title="Bu deneyi bağlantı veya karekodla paylaş">Paylaş</button>
     <button id="yardimAc" type="button" title="H tuşu">Yardım</button>
     <button id="ayarAc" type="button" aria-expanded="false" aria-controls="ayarMenu">Ayarlar</button>
     <button id="vr" class="baslat" type="button" hidden>VR'da aç</button>
@@ -74,6 +78,7 @@
   ${[['buyuk', 'Büyük yazı', 'Panelleri ve sahnedeki yazıları büyütür.'], ['ses', 'Ses', 'Atış ve yere değme sesi.'], ['tamEkran', 'Tam ekran', 'Tarayıcının çubuklarını gizler.']].map(([id, n, d]) =>
     `<label class="ayar"><span>${n}<small>${d}</small></span><input id="${id}" type="checkbox" role="switch"></label>`).join('')}
   <div class="ayar kaliteAyar"><span>Görüntü kalitesi<small>Otomatik, bilgisayar yavaşsa kendiliğinden hafifler.</small></span>${choice('kalite', [['oto', 'Otomatik', 1], ['yuksek', 'Yüksek'], ['hafif', 'Hafif']], 'Görüntü kalitesi')}</div>
+  <div class="ayar durum"><span>İnternetsiz kullanım<small id="cevrimdisi" role="status"></small></span></div>
 </div>
 ${tab('ust')}
 
@@ -180,6 +185,18 @@ ${tab('sag')}
   </div>
 </aside>
 
+<dialog id="paylas" aria-labelledby="paylasBaslik">
+  <div id="karekod" role="img" aria-label="Bu deneyi açan karekod"></div>
+  <div class="yan">
+    <h2 id="paylasBaslik">Bu deneyi paylaş</h2>
+    <p id="paylasOzet"></p>
+    <p>Karekodu okutan veya bağlantıyı açan herkes bu değerlerle başlar, sonra istediğini değiştirebilir.</p>
+    <label for="paylasAdres">Bağlantı</label>
+    <input id="paylasAdres" type="text" readonly>
+    <form method="dialog" class="eylem"><button id="paylasKopyala" class="baslat" type="button">Bağlantıyı kopyala</button><button id="paylasGonder" type="button" hidden>Gönder</button><button>Kapat</button></form>
+  </div>
+</dialog>
+
 <dialog id="yardim" aria-labelledby="yardimBaslik">
   <h2 id="yardimBaslik">Nasıl kullanılır?</h2>
   <ol>
@@ -187,6 +204,7 @@ ${tab('sag')}
     <li>İstersen soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla değiştirebilir veya çizgiyi çekebilirsin. Yükseklik 100 km'ye, atmosfer sınırına kadar çıkar; kutuya "40 km" de yazabilirsin.</li>
     <li>${tur === 'serbest' ? 'Başlat düğmesiyle topu bırak.' : 'Başlat düğmesiyle topu at.'} Alttaki çubukla istediğin ana geri dönebilirsin.</li>
     <li>Sonuçları sağda oku. Bir değeri değiştirip yeniden dene, "Denemeler" sekmesinde karşılaştır.</li>
+    <li>Hazırladığın deneyi sınıfa vermek için "Paylaş"a bas: karekodu okutan aynı değerlerle başlar.</li>
     <li>Sağ üstteki göz simgesi bütün arayüzü gizler; panelleri köşelerindeki okla tek tek de kapatabilirsin. Grafiğin üzerinde sürüklersen top o ana gider.</li>
   </ol>
   <table>

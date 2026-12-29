@@ -1,19 +1,32 @@
-/* Çalıştırma: node tools/surum.js
-   Sayfalardaki dosya adreslerine, dosyanın içeriğinden üretilen bir ek koyar (labels.js?v=1a2b3c4d).
+/* Çalıştırma: node tools/surum.js   (dosya değiştiren her işten sonra)
+   1. js/surumler.js: sonradan yüklenen görsel dosyalarının ekleri
+   2. Sayfalar: dosya adreslerine, içeriğinden üretilen bir ek konur (labels.js?v=1a2b3c4d)
+   3. sw.js: internetsiz kullanım için saklanacak dosyaların listesi
    Tarayıcılar dosyaları bir süre saklar; ek olmazsa güncellemeden sonra eski ve yeni dosyalar karışıp
    sayfayı bozabilir. İçeriği değişmeyen dosyanın eki de değişmez, yeniden indirilmez. */
 const fs = require('node:fs'), path = require('node:path'), { createHash } = require('node:crypto');
 const root = path.join(__dirname, '..');
-const pages = ['index.html', ...fs.readdirSync(path.join(root, 'simulations')).filter(f => f.endsWith('.html')).map(f => 'simulations/' + f)];
-function stamp(page) {
-  const file = path.join(root, page), before = fs.readFileSync(file, 'utf8');
-  const after = before.replace(/((?:src|href)=")([^"?:]+\.(?:js|css))(?:\?v=\w+)?"/g, (_, head, rel) => {
-    const hash = createHash('sha256').update(fs.readFileSync(path.join(path.dirname(file), rel))).digest('hex').slice(0, 8);
-    return `${head}${rel}?v=${hash}"`;
-  });
-  return { file, before, after };
+const list = (dir, ext) => fs.readdirSync(path.join(root, dir), { recursive: true }).map(f => `${dir}/${f.split(path.sep).join('/')}`).filter(f => f.endsWith(ext)).sort();
+
+function build() {
+  const out = new Map(); // yeni içerikler; sonraki adım öncekinin sonucunu okur
+  const read = f => out.has(f) ? Buffer.from(out.get(f)) : fs.readFileSync(path.join(root, f));
+  const hash = f => createHash('sha256').update(read(f)).digest('hex').slice(0, 8);
+  const packs = list('assets/textures', '.js'), pages = ['index.html', ...list('simulations', '.html')];
+
+  out.set('js/surumler.js', `/* node tools/surum.js yazar: sonradan yüklenen görsel dosyalarının ekleri (ortam.js, fetch) */\nself.Surumler = ${JSON.stringify(Object.fromEntries(packs.map(f => [f.slice('assets/textures/'.length, -3), hash(f)])), null, 1)};\n`);
+  for (const page of pages) out.set(page, read(page).toString('utf8').replace(/((?:src|href)=")([^"?:]+\.(?:js|css))(?:\?v=\w+)?"/g,
+    (_, head, rel) => `${head}${rel}?v=${hash(path.posix.join(path.posix.dirname(page), rel))}"`));
+  // Önce sayfalar ve kod, sonra büyük görseller: yarıda kesilse de en gerekli olan inmiş olur.
+  const files = [...pages, 'css/style.css', ...[...new Set([...list('js', '.js'), 'js/surumler.js'])].sort(), ...list('vendor', '.js'), 'assets/textures/gok.jpg', ...packs];
+  const lines = files.map(f => `  ${JSON.stringify([f, hash(f), read(f).length])}`).join(',\n');
+  out.set('sw.js', read('sw.js').toString('utf8').replace(/const DOSYALAR = \[[\s\S]*?\];\n/, () => `const DOSYALAR = [\n${lines}\n];\n`));
+  return out;
 }
-// Ekleri güncel olmayan sayfalar
-const stale = () => pages.filter(p => { const s = stamp(p); return s.before !== s.after; });
-module.exports = { stale };
-if (require.main === module) for (const p of pages) { const s = stamp(p); if (s.before !== s.after) { fs.writeFileSync(s.file, s.after); console.log('güncellendi:', p); } }
+// Güncel olmayan dosyalar
+const stale = () => [...build()].filter(([f, text]) => !fs.existsSync(path.join(root, f)) || fs.readFileSync(path.join(root, f), 'utf8') !== text).map(([f]) => f);
+module.exports = { build, stale };
+if (require.main === module) {
+  const old = stale(), next = build();
+  for (const f of old) { fs.writeFileSync(path.join(root, f), next.get(f)); console.log('güncellendi:', f); }
+}

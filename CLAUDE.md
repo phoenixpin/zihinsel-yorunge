@@ -59,7 +59,10 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - VR paneli (`vr-panel.js`) tek tuvaldir; düğmeler çizilirken `items`'a yazılır. Çıplak elde tuş yoktur: kumanda tuşuyla yapılan her işin panelde de yolu olmalı. Bilgisayarda görmek için adrese `?panel=1` ekle.
 - Tuval saydamlaşmamalı (`uzay.js` `blendSrcAlpha`); yoksa arkadaki sayfa görünür.
 - Görüntü kalitesi `kalite.js`'tedir; ağır bir çizim eklersen `ortam.js` `quality` düzeylerine de kat.
-- Değişiklikten sonra önce `node tools/surum.js` (dosya adreslerindeki `?v=` eklerini yeniler; yoksa yayında eski ve yeni dosyalar karışır), sonra `node tests/physics-tests.js` çalıştır ve sayfayı tarayıcıda aç.
+- Paylaşılan bağlantı `Deney.toQuery` / `fromQuery` ile yazılıp okunur (`simulation.js`), pencere `paylas.js`'tedir. Yeni bir deney değişkeni eklersen `ADRES`, `KENDI` veya `IKINCI` tablosuna ve teste de ekle. Adresi herkes yazabilir: değerler yalnızca denetlenmiş sayı olarak kullanılır. Yayımlanan bağlantılar bozulmasın diye var olan adları değiştirme.
+- İnternetsiz kullanım: `sw.js` (yalnızca yayında çalışır, `fetch` orada serbesttir) ve `cevrimdisi.js`. Dosyalar özetleriyle saklanır ve inerken denetlenir. Sayfa internet varken hep sunucudan gelir. `skipWaiting` ekleme: açık sayfanın eski dosyaları silinir. `DOSYALAR` ve `js/surumler.js`'i `tools/surum.js` yazar; elle değiştirme. Sonradan yüklenen dosyayı `ortam.js` `fetch` ile iste, ek kendiliğinden gelir.
+- Sınama: siteyi yerel sunucudan aç, sunucuyu kapat, yeniden yükle. `file://` ile sınanamaz.
+- Değişiklikten sonra önce `node tools/surum.js` (dosya adreslerindeki `?v=` eklerini ve `sw.js` listesini yeniler; yoksa yayında eski ve yeni dosyalar karışır), sonra `node tests/physics-tests.js` çalıştır ve sayfayı tarayıcıda aç.
 - `dist/` elle değiştirilmez: `node tools/tek-dosya.js` ile yeniden üretilir.
 
 Yayın: https://phoenixpin.github.io/zihinsel-yorunge/ (`main` dalına gönderilen her kayıt birkaç dakikada yayına girer). Depo herkese açıktır: kişisel bilgi ve Word rehberi eklenmez.

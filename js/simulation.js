@@ -15,6 +15,13 @@
 
   const SMALL = { h: 20, v0: 30, v0b: 30 }; // sürgünün tek tek gezdiği küçük değerlerin sonu
 
+  /* Paylaşılan bağlantı: egik-atis.html?yer=mars&hiz=20&aci=60&yukseklik=5
+     Her atışta yalnızca o atışın değişkenleri yazılır; ikinci cisim ve oynatma ayarları gerekirse eklenir. */
+  const RATES = [0.25, 0.5, 1, 5, 20];
+  const ADRES = { gravity: 'yer', v0: 'hiz', angle: 'aci', h: 'yukseklik', m1: 'kutle', v0b: 'hiz2', angleB: 'aci2', m2: 'kutle2' };
+  const KENDI = { serbest: ['h'], dusey: ['v0', 'h'], yatay: ['v0', 'h'], egik: ['v0', 'angle', 'h'] };
+  const IKINCI = { serbest: ['m2'], dusey: ['v0b', 'm2'], yatay: ['m2'], egik: ['angleB', 'm2'] };
+
   class Deney {
     constructor(params) {
       const tur = params.tur || 'serbest';
@@ -99,6 +106,32 @@
       this.emit('params');
     }
 
+    // Şimdiki değerler, adrese yazılacak biçimde
+    toQuery() {
+      const p = this.params, q = [['yer', p.gravity], ...KENDI[p.tur].map(k => [ADRES[k], p[k]])];
+      if (p.m1 !== 1) q.push(['kutle', p.m1]);
+      if (p.compare) q.push(['ikinci', 1], ...IKINCI[p.tur].map(k => [ADRES[k], p[k]]));
+      if (p.stopTop) q.push(['tepe', 1]);
+      if (p.rate !== 1) q.push(['oynatma', p.rate]);
+      return q.map(x => x.join('=')).join('&');
+    }
+    /* Adresteki değerleri uygular. Adresi herkes yazabilir: sayı olmayan atlanır, sınır dışındaki en yakın sınıra
+       çekilir. Gelen deney bu sayfanın başlangıcı sayılır, "Başlangıç değerlerine dön" ona döner. */
+    fromQuery(text) {
+      const q = new URLSearchParams(text), p = this.params, { tur } = p, before = JSON.stringify(p);
+      const place = q.get('yer'), rate = Number(q.get('oynatma'));
+      if (Object.keys(F.GRAVITY).includes(place)) this.set('gravity', place); // hız sınırı gezegene bağlı, bu yüzden önce
+      for (const k of [...KENDI[tur], 'm1', ...IKINCI[tur]]) {
+        const s = (q.get(ADRES[k]) || '').trim().replace(',', '.'), x = Number(s), unit = k.startsWith('angle') ? 1 : 10;
+        if (s && isFinite(x)) this.set(k, Math.max(this.min(k), Math.min(this.max(k), Math.round(x * unit) / unit)));
+      }
+      if (q.get('ikinci') === '1') this.set('compare', true);
+      if (q.get('tepe') === '1' && (tur === 'dusey' || tur === 'egik')) this.set('stopTop', true);
+      if (RATES.includes(rate)) this.set('rate', rate);
+      this.first = { ...p };
+      return JSON.stringify(p) !== before;
+    }
+
     onChange(fn) { this.listeners.push(fn); }
     emit(what) { this.listeners.forEach(fn => fn(what)); }
 
@@ -171,6 +204,7 @@
     }
   }
 
+  Deney.RATES = RATES;
   if (typeof module !== 'undefined' && module.exports) module.exports = { Deney };
   else root.Deney = Deney;
 })(typeof self !== 'undefined' ? self : this);

@@ -98,7 +98,7 @@
   $('ayarAc').addEventListener('click', () => { menu($('ayarMenu').hidden); if (!$('ayarMenu').hidden) $('buyuk').focus({ focusVisible: false }); });
   addEventListener('pointerdown', e => { if (!$('ayarMenu').hidden && !e.target.closest('#ayarMenu, #ayarAc')) menu(false); }, true);
   addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || $('yardim').open) return;
+    if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     if (!$('ayarMenu').hidden) { menu(false); $('ayarAc').focus(); } else if (cinema()) setCinema(false);
   });
   function big(on) {

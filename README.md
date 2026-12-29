@@ -6,7 +6,7 @@ Atışlar konusu için 3 boyutlu, gerçekçi fizik deneyleri: **serbest düşme,
 
 Yayındaki adres: https://phoenixpin.github.io/zihinsel-yorunge/
 
-Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve internet gerekmez; A-Frame 1.8.0 `vendor/` içindedir.
+Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve internet gerekmez; A-Frame 1.8.0 ve karekod kitaplığı `vendor/` içindedir. Yayındaki site de bir kez açıldıktan sonra internetsiz çalışır (10,7 MB arkada iner); hazır olup olmadığı Ayarlar menüsünün altında yazar.
 
 ## Kullanma
 
@@ -32,6 +32,8 @@ Büyük yazı, ses, tam ekran ve görüntü kalitesi sağ üstteki "Ayarlar" men
 
 Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; tablo kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
 
+**Hazır deney paylaşma:** Değerleri ayarla, üstteki "Paylaş"a bas. Karekodu okutan ya da bağlantıyı açan aynı deneyle başlar; "Başlangıç değerlerine dön" de o deneye döner. Bütün bilgi adrestedir, sunucuya bir şey gönderilmez: `egik-atis.html?yer=mars&hiz=20&aci=60&yukseklik=5&bakis=yan`. Öteki adlar: `kutle`, `ikinci=1`, `hiz2`, `aci2`, `kutle2`, `tepe=1` (tepede dur), `oynatma` (0.25, 0.5, 1, 5, 20).
+
 ## Simülasyonlar
 
 | Sayfa | Değiştirilen | Karşılaştırılan ikinci top |
@@ -51,6 +53,8 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/simulation.js` | Deneyin durumu, zamanı ve deneme kaydı |
 | `js/sayfa.js` | Dört sayfanın ortak arayüzü |
 | `js/controls.js` | Denetimleri, ölçümleri ve grafikleri deneye bağlar |
+| `js/paylas.js` | "Paylaş" penceresi: bağlantı ve karekod |
+| `js/cevrimdisi.js`, `sw.js` | İnternetsiz kullanım: dosyaları cihazda saklar, durumunu yazar |
 | `js/paneller.js` | Panellerin açılıp kapanması, seyir modu, sahne üstündeki grafikler, ayarlar menüsü |
 | `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, kule, fırlatıcı, mıknatıs, çarpma izi |
 | `js/uzay.js` | Yükseklerden görünüş: uydu görüntüsü, kavisli ufuk, kararan gökyüzü |
@@ -67,7 +71,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/vr-panel.js` | VR'daki kontrol paneli |
 | `tests/physics-tests.js` | Doğruluk testleri: `node tests/physics-tests.js` |
 | `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir (`dist/`): `node tools/tek-dosya.js` |
-| `tools/surum.js` | Her değişiklikten sonra çalıştırılır; tarayıcıların eski dosyaları kullanmasını önler: `node tools/surum.js` |
+| `tools/surum.js` | Her değişiklikten sonra çalıştırılır; tarayıcıların eski dosyaları kullanmasını önler, internetsiz kullanım listesini yazar: `node tools/surum.js` |
 | `tools/gorsel-gom.js` | Görselleri sayfanın okuyacağı dosyalara gömer: `node tools/gorsel-gom.js` |
 | `tools/uydu.js` | Uydu katmanlarını indirip atış yerine göre haritaya çevirir |
 | `tools/bulut-harita.js` | Bulutların yerini gösteren haritayı NASA uydu görüntüsünden çıkarır |

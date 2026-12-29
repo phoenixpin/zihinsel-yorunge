@@ -217,7 +217,7 @@
       if (this.asked.has(name)) return;
       this.asked.add(name);
       const s = document.createElement('script');
-      s.src = `../assets/textures/${name}.js`; s.async = true;
+      s.src = `../assets/textures/${name}.js?v=${(root.Surumler || {})[name]}`; s.async = true;
       document.head.appendChild(s);
     },
     // Yüksekten görünüşün uydu katmanları; ilk gerektiğinde yüklenir. Hepsi gelince birden gösterilir.

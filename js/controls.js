@@ -65,7 +65,7 @@
     for (const key of ['v0', 'v0b']) if (sliders[key]) warn(sliders[key][0], sim.params[key] < before[key] ? `Burada en çok ${kisa(sim.params[key])} m/s: daha hızlısı 100 km'yi aşar.` : '');
   });
   all('[data-h]').forEach(b => b.addEventListener('click', () => { warn('yukseklik', ''); sim.set('h', Number(b.dataset.h)); }));
-  const RATES = [0.25, 0.5, 1, 5, 20];
+  const { RATES } = root.Deney;
   $('miniHiz').addEventListener('click', () => sim.set('rate', RATES[(RATES.indexOf(sim.params.rate) + 1) % RATES.length]));
   radios('hiz', v => sim.set('rate', Number(v)));
   radios('kalite', v => { store('kalite', v); scene.components.kalite.set(v); });
@@ -122,7 +122,7 @@
   });
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    if ($('yardim').open) return;
+    if (document.querySelector('dialog[open]')) return;
     const typing = e.target.closest('input[type=text]');
     if (typing && e.code !== 'Space') return;  // kutuya yazılan rakamlar kısayol sayılmaz
     if (typing) typing.blur();                 // yazılan değer uygulanır, sonra atış başlar
@@ -356,6 +356,8 @@
     root.Paneller.start();
     const q = read('kalite');
     if (q && q !== 'oto') { scene.components.kalite.set(q); all('input[name=kalite]').forEach(r => { r.checked = r.value === q; }); }
+    const from = new URLSearchParams(location.search).get('bakis'); // paylaşılan bağlantıdaki bakış yeri
+    if (VIEWS.includes(from)) go(from);
     everything();
   };
   scene.addEventListener('exit-vr', () => {
@@ -366,6 +368,8 @@
   });
   everything();
   if (scene.hasLoaded) start(); else scene.addEventListener('loaded', start);
+
+  root.Denetimler = { describe };
 
   // VR düğmesi yalnızca tarayıcı bir VR gözlüğü bildirdiğinde görünür.
   if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').hidden = $('vrYardim').hidden = !ok; }).catch(() => {});
