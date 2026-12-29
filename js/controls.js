@@ -12,28 +12,13 @@
     v0: ['ilkHiz', ' m/s'], v0b: ['ilkHiz2', ' m/s'], angle: ['aci', '°'], angleB: ['aci2', '°'],
     h: ['yukseklik', ' m'], m1: ['kutle1', ' kg'], m2: ['kutle2', ' kg']
   }, e => e[1][0]);
-  /* Çizginin ilk %40'ı küçük değerleri tek tek gezer (0-20 m, 5-30 m/s); kalanı katlanarak
-     atmosfer sınırına çıkar. Böylece hem 3 metre hem 60 kilometre aynı çizgiyle seçilir. */
-  const SMALL = { h: 20, v0: 30, v0b: 30 }, BEND = 400;
-  const ends = key => { const d = $(sliders[key][0]).dataset; return [Number(d.min), SMALL[key] || Number(d.max), sim.max(key)]; };
-  function fromLine(key, s) {
-    const [min, mid, max] = ends(key), at = SMALL[key] ? BEND : 1000;
-    if (s <= at) return Math.round(min + (mid - min) * s / at);
-    if (s >= 1000) return max;
-    const x = mid * (max / mid) ** ((s - at) / (1000 - at)), q = x < 100 ? 5 : x < 1000 ? 20 : x < 10000 ? 500 : 1000;
-    return Math.min(max, Math.round(x / q) * q);
-  }
-  function toLine(key, x) {
-    const [min, mid, max] = ends(key), at = SMALL[key] ? BEND : 1000;
-    return x <= mid ? (x - min) / (mid - min) * at : at + Math.log(x / mid) / Math.log(max / mid) * (1000 - at);
-  }
   const tenth = x => Math.round(x * 10) / 10;
   const box = id => { const b = $(id + 'Deger'); return b.tagName === 'INPUT' ? b : null; }; // açıda kutu yoktur
   for (const key in sliders) {
     const [id, unit] = sliders[key], line = $(id), field = box(id);
     if (!field) { line.addEventListener('input', () => sim.set(key, Number(line.value))); continue; }
     const min = Number(line.dataset.min), max = () => sim.max(key);
-    line.addEventListener('input', () => { warn(id, ''); sim.set(key, fromLine(key, Number(line.value))); });
+    line.addEventListener('input', () => { warn(id, ''); sim.set(key, sim.fromLine(key, Number(line.value))); });
     // "12,5", "40.000", "40 km" ve "1.400 m/s" aynı kutuya yazılabilir.
     const parse = () => {
       let s = field.value.trim().toLowerCase().replace(/\s/g, ''), k = 1;
@@ -41,9 +26,7 @@
       s = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.');
       return s && isFinite(s) ? tenth(Number(s) * k) : NaN;
     };
-    // Bir basışın değiştirdiği miktar sayının büyüklüğüne uyar: 1, 10, 100, 1.000
-    const step = by => { const x = sim.params[key] - (by < 0 ? 0.05 : 0); return key[0] === 'm' || x < 100 ? 1 : x < 1000 ? 10 : x < 10000 ? 100 : 1000; };
-    const change = by => { warn(id, ''); field.dataset.yaz = ''; sim.set(key, tenth(Math.max(min, Math.min(max(), sim.params[key] + by * step(by))))); everything(); };
+    const change = by => { warn(id, ''); field.dataset.yaz = ''; sim.set(key, sim.nudge(key, by)); everything(); };
     // Yazarken geçerli her değer hemen uygulanır; kutudan çıkınca sınır denetlenir.
     field.addEventListener('focus', () => { warn(id, ''); field.select(); });
     field.addEventListener('input', () => { field.dataset.yaz = 1; const x = parse(); if (x >= min && x <= max()) { warn(id, ''); sim.set(key, x); } });
@@ -85,6 +68,7 @@
   const RATES = [0.25, 0.5, 1, 5, 20];
   $('miniHiz').addEventListener('click', () => sim.set('rate', RATES[(RATES.indexOf(sim.params.rate) + 1) % RATES.length]));
   radios('hiz', v => sim.set('rate', Number(v)));
+  radios('kalite', v => { store('kalite', v); scene.components.kalite.set(v); });
   $('ikinci').addEventListener('change', e => sim.set('compare', e.target.checked));
   if ($('tepedeDur')) $('tepedeDur').addEventListener('change', e => sim.set('stopTop', e.target.checked));
 
@@ -97,16 +81,18 @@
   });
 
   // Bakış yeri
-  const HINT = {
-    yan: 'Sürükle: deneyin çevresinde dön. Tekerlek: yaklaş.', yakin: 'Sürükle: çevrene bak. W A S D: yürü. Tekerlek: yaklaş.',
-    dusus: 'Sürükle: çevrene bak. W A S D: yürü. Tekerlek: yaklaş.', top: 'Sürükle: çevrene bak. Tekerlek: yaklaş.'
-  };
+  const PULL = { serbest: 'Sarı halkayı yukarı çek: yükseklik değişir.', dusey: 'Okun ucundaki halkayı çek: hız değişir.', yatay: 'Okun ucundaki halkayı çek: hız değişir.', egik: 'Okun ucundaki halkayı çek: hız ve açı değişir.' }[tur];
+  const HINT = { yan: PULL + ' Boş yeri sürükle: çevresinde dön.', yakin: PULL + ' Boş yeri sürükle: çevrene bak.', dusus: 'Sürükle: çevrene bak. Yere tıkla: oraya yürü. Tekerlek: yaklaş.', top: 'Sürükle: çevrene bak. Tekerlek: yaklaş.' };
   const touch = matchMedia('(pointer: coarse)').matches;
+  let pulled = read('cekildi') === '1'; // tutup çekmeyi öğrendiyse öteki hareketler anlatılır
   function hint(name) {
-    $('ipucu').textContent = touch ? 'Parmağınla çevir, iki parmakla yaklaştır.' : HINT[name];
+    const known = touch ? 'Parmağınla çevir, iki parmakla yaklaştır. Yere dokun: oraya yürü.' : 'Sürükle: çevrene bak. Yere tıkla veya W A S D: yürü. Tekerlek: yaklaş.';
+    $('ipucu').textContent = name === 'yakin' && pulled ? known : name === 'yan' && pulled ? (touch ? 'Parmağınla çevir, iki parmakla yaklaştır.' : 'Sürükle: deneyin çevresinde dön. Tekerlek: yaklaş.')
+      : touch ? (name === 'dusus' || name === 'top' ? 'Parmağınla çevir, iki parmakla yaklaştır.' : PULL) : HINT[name];
     $('ipucu').classList.remove('sonuk');
   }
   document.addEventListener('bakildi', () => $('ipucu').classList.add('sonuk'));
+  document.addEventListener('tutuldu', () => { pulled = true; store('cekildi', 1); $('ipucu').classList.add('sonuk'); });
   radios('bakis', v => { if (view()) view().setView(v); hint(v); });
   hint('yakin');
 
@@ -142,6 +128,8 @@
     if (typing) typing.blur();                 // yazılan değer uygulanır, sonra atış başlar
     if (e.code === 'Space' && !e.target.closest('button, a, summary, input[type=checkbox], input[type=radio]')) { e.preventDefault(); toggle(); }
     else if (e.code === 'KeyR') sim.reset();
+    // Durmuşken izi oluşturan noktaların beşte biri kadar ileri veya geri
+    else if (e.key === '.' || e.key === ',') sim.seek(sim.t + (e.key === '.' ? 1 : -1) * sim.strobe / 5);
     else if (e.code === 'KeyH') help();
     else if (e.code === 'KeyP') root.Paneller.cinema();
     else if (e.code === 'KeyG') root.Paneller.charts();
@@ -319,7 +307,7 @@
     for (const key in sliders) {
       const [id, unit] = sliders[key], el = $(id);
       const field = box(id);
-      el.value = field ? toLine(key, p[key]) : p[key];
+      el.value = field ? sim.toLine(key, p[key]) : p[key];
       el.style.setProperty('--dolu', (el.value - el.min) / (el.max - el.min) * 100 + '%');
       if (!field) { $(id + 'Deger').textContent = kisa(p[key]) + unit; continue; }
       if (!field.dataset.yaz) field.value = kisa(p[key]); // yazılmakta olan metne dokunma
@@ -357,16 +345,28 @@
   }
 
   sim.onChange(what => {
+    if (scene.is && scene.is('vr-mode')) return; // sayfa görünmüyor; VR'da panel çizilir
     if (what !== 'tick') everything();
     else if (sim.state === 'calisiyor') readouts();
     else scaleNote(); // yaklaşınca büyütme değişir
   });
   root.Paneller.onChange(() => { rows = -1; readouts(); });
-  const start = () => { root.Paneller.start(); everything(); };
+  const start = () => {
+    root.Paneller.start();
+    const q = read('kalite');
+    if (q && q !== 'oto') { scene.components.kalite.set(q); all('input[name=kalite]').forEach(r => { r.checked = r.value === q; }); }
+    everything();
+  };
+  scene.addEventListener('exit-vr', () => {
+    const p = sim.params;
+    if (p.tur === tur) { everything(); return; }
+    store('aktar', JSON.stringify(p)); store('gezegen', p.gravity);
+    location.href = root.Sayfalar[p.tur];
+  });
   everything();
   if (scene.hasLoaded) start(); else scene.addEventListener('loaded', start);
 
   // VR düğmesi yalnızca tarayıcı bir VR gözlüğü bildirdiğinde görünür.
-  if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').hidden = !ok; }).catch(() => {});
+  if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').hidden = $('vrYardim').hidden = !ok; }).catch(() => {});
   $('vr').addEventListener('click', () => scene.enterVR());
 })(self);

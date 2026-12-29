@@ -15,18 +15,20 @@ Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve in
 | Boşluk | Başlatır, durdurur |
 | R | Sıfırlar |
 | 1, 2, 3, 4 | Bakış yeri: fırlatma yeri, yandan, düşme yeri, topla birlikte |
-| W A S D veya oklar | Sahada yürür, Shift ile koşar |
+| Sarı halkalar | Okun ucundaki halka çekilince hız (eğik atışta açı da), direkteki halka çekilince yükseklik değişir |
+| W A S D, oklar veya yere tıklamak | Sahada yürür, Shift ile koşar |
+| , ve . | Durmuşken bir adım geri, ileri |
 | P | Bütün arayüzü gizler, gösterir (sağ üstteki göz simgesi); Esc de geri getirir |
 | G | Canlı grafikleri açar, kapatır |
 | H | Yardımı açar |
 | Fare | Sürükleyince çevreye bakılır, tekerlek yaklaştırır, çift tık bakışı ilk hâline döndürür |
 
-Hız, yükseklik ve kütle üç yolla değişir: kutuya yazarak ("12,5", "40.000" veya "40 km"), aşağı ve yukarı oklarla (adım sayının büyüklüğüne uyar: 1, 10, 100, 1.000; Shift ile onda biri) veya çizgiyi çekerek. Çizginin başı küçük değerleri tek tek gezer, sonu katlanarak artar. Sınırın dışında yazılan değer en yakın sınıra çekilir ve bu söylenir.
+Hız ve yükseklik sahnede sarı halkalar çekilerek değiştirilebilir. Hız, yükseklik ve kütle panelde de üç yolla değişir: kutuya yazarak ("12,5", "40.000" veya "40 km"), aşağı ve yukarı oklarla (adım sayının büyüklüğüne uyar: 1, 10, 100, 1.000; Shift ile onda biri) veya çizgiyi çekerek. Çizginin başı küçük değerleri tek tek gezer, sonu katlanarak artar. Sınırın dışında yazılan değer en yakın sınıra çekilir ve bu söylenir.
 Sağ üstteki göz simgesi (veya P) bütün arayüzü gizler, köşede yalnızca Başlat/Durdur kalır; aynı simge geri getirir.
 Yandan bakarken tekerlekle atmosfer sınırına kadar uzaklaşılabilir.
 
 Her panel köşesindeki okla kapanır; yerinde onu geri açan küçük bir sekme kalır. **Seyir modunda** hepsi kapanır, köşede yalnızca Başlat/Durdur kalır; öteki düğmeler onun üstüne gelince açılır. "Grafikler" düğmesi canlı grafikleri sahnenin üstünde gösterir: grafiğin üzerinde sürükleyince top o ana gider, başlığına tıklayınca o grafik kapanıp ötekiler büyür.
-Büyük yazı, ses ve tam ekran sağ üstteki "Ayarlar" menüsündedir. "Büyük yazı" panelleri ve sahnedeki yazıları büyütür; sınıfta yansıtırken veya az gören öğrenci için uygundur.
+Büyük yazı, ses, tam ekran ve görüntü kalitesi sağ üstteki "Ayarlar" menüsündedir. Kalite "Otomatik"teyken bilgisayar yavaş kalırsa görüntü kendiliğinden hafifler; fizik hesabı değişmez. "Büyük yazı" panelleri ve sahnedeki yazıları büyütür; sınıfta yansıtırken veya az gören öğrenci için uygundur.
 
 Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; tablo kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
 
@@ -58,7 +60,10 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/labels.js` | Sahnedeki yazılar |
 | `js/ses.js` | Atış ve yere değme sesleri |
 | `js/charts.js` | Grafikler ve veri tablosu |
-| `js/vr-panel.js` | VR'daki 3B kontrol paneli |
+| `js/tutma.js` | Sahnede tutulup çekilen sarı halkalar: hız, açı, yükseklik |
+| `js/kalite.js` | Yavaş bilgisayarda görüntüyü kendiliğinden hafifletir |
+| `js/kumanda.js` | VR'da kumandalar ve çıplak el: tutma, seçme, yer değiştirme |
+| `js/vr-panel.js` | VR'daki kontrol paneli |
 | `tests/physics-tests.js` | Doğruluk testleri: `node tests/physics-tests.js` |
 | `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir (`dist/`): `node tools/tek-dosya.js` |
 | `tools/surum.js` | Her değişiklikten sonra çalıştırılır; tarayıcıların eski dosyaları kullanmasını önler: `node tools/surum.js` |
@@ -81,7 +86,18 @@ Testler, formülleri yalnızca ivmeden yola çıkan bağımsız bir sayısal ç�
 
 ## VR
 
-Kod VR gözlüğü de destekler, ancak yalnızca bilgisayarda taklit edilerek denendi. WebXR, HTTPS adresi ister; yayındaki adres gözlüğün tarayıcısında açılınca "VR'da aç" düğmesi görünür.
+Yayındaki adres Meta Quest'in tarayıcısında açılınca üstte "VR'da aç" düğmesi çıkar. Dört atış da gözlükten çıkmadan paneldeki düğmelerle değiştirilir.
+
+| Kumanda | Çıplak el | İşi |
+|---|---|---|
+| Tetik | Baş ve işaret parmağını birleştirme | Düğmeye basar, sarı halkayı tutup çeker, yere tutunca oraya gider |
+| A veya X | Paneldeki "Başlat" | Başlatır, durdurur |
+| B veya Y | Paneldeki "Paneli kapat", sonra "Paneli aç" | Paneli kapatır, açar |
+| Çubuk yana | Kendi dönmek | 30° döndürür |
+| Çubuk ileri | | Gösterilen yere götürür |
+| Yan tuş | | Paneli tutup taşır |
+
+Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir kararmayla olur. VR kısmı yalnızca Meta'nın taklit aracıyla (IWER) bilgisayarda denendi, gerçek gözlükte denenmedi.
 
 ## Görseller
 

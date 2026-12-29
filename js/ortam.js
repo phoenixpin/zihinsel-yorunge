@@ -107,7 +107,8 @@
 
     // Atış dairesi (gülle atmadaki gibi 2,135 m) ve zemine çekilmiş uzaklık çizgileri
     float r = length(p);
-    vec3 beton = vec3(.42, .41, .385) * (.86 + .2 * dalga(p * 9.) + .1 * dalga(p * 61.));
+    float kum = 1. - smoothstep(.002, .012, pr);
+    vec3 beton = vec3(.43, .42, .395) * (.72 + .16 * dalga(p * 1.7) + .2 * dalga(p * 9.) + .14 * dalga(p * 61.) + kum * .3 * (dalga(p * 240.) - .5)) * (1. - .16 * smoothstep(.8, 1.05, r));
     float cember = serit(r - 1.0675, .02, pr);
     renk = mix(renk, mix(beton, vec3(.75), cember), daire * (1. - smoothstep(1.07, 1.07 + pr, r)));
     float boya = 0.;
@@ -150,6 +151,14 @@
     });
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.computeBoundingSphere();
+    return mesh;
+  }
+  // Yay: x ekseni boyunca, a ile b arasında
+  function coil(material, a, b, radius, turns) {
+    const THREE = AFRAME.THREE, P = [];
+    for (let i = 0; i <= turns * 12; i++) { const t = i / (turns * 12), k = t * turns * 2 * Math.PI; P.push(new THREE.Vector3(a + (b - a) * t, Math.cos(k) * radius, Math.sin(k) * radius)); }
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), turns * 14, 0.0034, 6), material);
+    mesh.castShadow = true;
     return mesh;
   }
   function box(material, w, h, d, x, y, z) {
@@ -278,6 +287,7 @@
       const THREE = AFRAME.THREE, metal = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
       this.m = {
         steel: metal('#dfe4e5', 0.45, 0.35), dark: metal('#3c4347', 0.5, 0.6), yellow: metal('#e3b21c', 0.45, 0.1),
+        chrome: metal('#eef1f2', 0.16, 0.92), brass: metal('#c1913c', 0.28, 0.85), rubber: metal('#1c1f21', 0.9, 0),
         red: metal('#c4281f', 0.5, 0), white: metal('#f1f1ec', 0.5, 0), copper: metal('#b5652b', 0.35, 0.7),
         wood: new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvas(512, 512, (c, w, h) => {
           for (let i = 0; i < 16; i++) {
@@ -290,7 +300,8 @@
         }) }),
         // Açı ölçer: atış açısı buradan da okunur.
         dial: new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, map: canvas(1024, 1024, (c, w) => {
-          c.fillStyle = '#f4f3ee'; c.fillRect(0, 0, w, w);
+          c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, w, w);
+          c.strokeStyle = '#c4281f'; c.lineWidth = 7; c.beginPath(); c.arc(0, w, 700, -Math.PI / 2, 0); c.stroke();
           c.strokeStyle = c.fillStyle = '#1c1f21'; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.font = '600 74px ' + root.Yazi.FONT;
           for (let a = 0; a <= 90; a++) {
@@ -303,7 +314,7 @@
       };
       const d = this.m.dial.map;
       d.repeat.set(2, 2); d.offset.set(-1, -1); d.wrapS = d.wrapT = THREE.RepeatWrapping;
-      this.shiny.push(this.m.steel, this.m.dark, this.m.yellow, this.m.red, this.m.white, this.m.copper);
+      this.shiny.push(this.m.steel, this.m.dark, this.m.yellow, this.m.red, this.m.white, this.m.copper, this.m.chrome, this.m.brass);
     },
 
     /* Gözlemcinin çevresindeki otlar. Her 2 metrelik karenin otları kendine özgüdür;
@@ -330,7 +341,7 @@
       this.grassKey = key;
       const THREE = AFRAME.THREE, m = new THREE.Matrix4(), c = new THREE.Color(), q = new THREE.Quaternion();
       const up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
-      const max = this.blades.instanceMatrix.count, R = this.mobile ? 12 : 18, each = this.mobile ? 42 : 52;
+      const max = this.blades.instanceMatrix.count, R = this.mobile ? 12 : 18, each = (this.mobile ? 42 : 52) * (this.lush ?? 1);
       let n = 0;
       for (let i = -R; i < R; i += 2) for (let j = -R; j < R; j += 2) {
         const x0 = cx + i, z0 = cz + j, far = Math.hypot(i + 1, j + 1) / R;
@@ -450,6 +461,15 @@
       }
     },
 
+    // Görüntü kalitesi (kalite.js): 0 yüksek, 1 orta, 2 hafif
+    quality(level) {
+      this.lush = [1, 0.55, 0.25][level]; this.grassKey = '';
+      const m = this.space.mesh.material, steps = [this.mobile ? 9 : 16, 9, 6][level];
+      if (m.defines.ADIM !== steps) { m.defines.ADIM = steps; m.needsUpdate = true; }
+      const size = level === 2 ? 1024 : 2048, s = this.sun.shadow;
+      if (s.mapSize.x !== size) { s.mapSize.set(size, size); if (s.map) { s.map.dispose(); s.map = null; } s.needsUpdate = true; }
+    },
+
     texture(name, use) {
       const src = (root.Gorseller || {})[name], have = this.textures[name];
       if (!src) return false;
@@ -546,9 +566,9 @@
       const key = JSON.stringify([h, tur, units, h > KULE && this.planet]);
       if (key === this.key) return;
       this.key = key; this.h = h;
-      // Jalon düzeneğin yakınında ama gözlemcinin önünü kapatmayacak bir yerdedir.
+      // Jalon elin uzanacağı yerdedir: üstündeki sarı halkadan yükseklik ayarlanır (tutma.js). Yerde ve kulede aynı yerde durur.
       const upright = tur === 'dusey' || tur === 'serbest';
-      this.pole.position.set(...(h > 0 ? [-0.75, h, upright ? -1.35 : 2.4] : upright ? [2.5, 0, 0.2] : [2.4, 0, 1.7]));
+      this.pole.position.set(-0.75, h, upright ? -1.35 : 2.4);
       this.rig.position.y = this.stand.position.y = h;
       this.buildTower(h);
       this.buildRig(h, tur, units);
@@ -623,26 +643,42 @@
         const bars = [];
         if (vertical) for (const z of [-0.6, -1.0]) bars.push([[h > 0 ? DECK.x1 - 0.5 : -0.35, under, z], [reach + 0.35, under, z], 0.025]);
         else throwers.forEach(u => { for (const s of [-1, 1]) bars.push([[h > 0 ? -1.75 : -1.45, under, u.z + s * 0.17], [0.42, under, u.z + s * 0.17], 0.022]); });
+        // Rayların altındaki takozlar ve uçlarındaki lastik tamponlar
+        const ties = vertical ? [] : throwers.flatMap(u => [-1.25, -0.65, 0.2].map(x => [[x, under - 0.012, u.z - 0.24], [x, under - 0.012, u.z + 0.24], 0.016]));
+        const ends = bars.flatMap(([p, q, w]) => { const d = Math.sign(q[0] - p[0]); return [[[q[0] - d * 0.004, q[1], q[2]], [q[0] + d * 0.022, q[1], q[2]], w * 1.25], [[p[0] + d * 0.004, p[1], p[2]], [p[0] - d * 0.022, p[1], p[2]], w * 1.25]]; });
+        this.stand.add(rods(this.m.rubber, ends)); if (ties.length) this.stand.add(rods(dark, ties));
         this.stand.add(rods(steel, bars));
       }
       throwers.forEach((u, k) => {
         const g = new THREE.Group(), r = u.r, arm = new THREE.Group(), zr = r * 0.72, y = -r - 0.004, tint = this.tint(units.indexOf(u));
-        const dial = new THREE.Mesh(new THREE.CircleGeometry(0.46, 40, 0, Math.PI / 2), this.m.dial);
-        dial.position.set(0, r, -0.12); dial.castShadow = dial.receiveShadow = true;
+        // Açıölçer: 14 mm kalınlığında levha, önünde ölçek, kenarında metal şerit, ortasında pirinç mil
+        const { chrome, brass, rubber } = this.m, dial = new THREE.Group(), side = new THREE.Shape();
+        side.moveTo(0, 0); side.lineTo(0.468, 0); side.absarc(0, 0, 0.468, 0, Math.PI / 2, false); side.lineTo(0, 0);
+        const board = new THREE.Mesh(new THREE.ExtrudeGeometry(side, { depth: 0.014, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 40 }), steel);
+        const face = new THREE.Mesh(new THREE.CircleGeometry(0.46, 48, 0, Math.PI / 2), this.m.dial);
+        board.position.z = -0.0165; face.position.z = 0.0008; board.castShadow = true; board.receiveShadow = face.receiveShadow = true;
+        dial.add(board, face, rods(brass, [[[0, 0, -0.024], [0, 0, 0.012], 0.02], [[0, 0, 0.01], [0, 0, 0.018], 0.011]]));
+        dial.position.set(0, r, -0.12);
         // Kızak: açı ölçeri ve kolu taşıyan alçak çerçeve; ortası topun yolu için açıktır.
         const frame = [[[-0.3, 0.03, -0.12], [0.36, 0.03, -0.12], 0.014], [[-0.3, 0.03, 0.12], [0.36, 0.03, 0.12], 0.014],
           [[-0.3, 0.03, -0.12], [-0.3, 0.03, 0.12], 0.014], [[0.36, 0.03, -0.12], [0.36, 0.03, 0.12], 0.014],
-          [[-0.02, 0.03, -0.12], [-0.02, r, -0.12], 0.016], [[-0.02, 0.03, 0.12], [-0.02, r, 0.12], 0.016]];
+          [[-0.02, 0.03, 0.12], [-0.02, r, 0.12], 0.016]];
+        const bolts = [[-0.3, -0.12], [0.36, -0.12], [-0.3, 0.12], [0.36, 0.12]]; // köşe cıvataları ve lastik ayaklar
+        g.add(rods(brass, bolts.map(([x, z]) => [[x, 0.03, z], [x, 0.052, z], 0.0085])), rods(rubber, bolts.map(([x, z]) => [[x, -0.004, z], [x, 0.02, z], 0.021])));
         if (vertical) frame.push([[-0.3, 0.02, -1.02], [-0.3, 0.02, 0.12], 0.016], [[0.36, 0.02, -1.02], [0.36, 0.02, 0.12], 0.016]);
         g.add(dial, rods(dark, frame));
         // Kol: topu taşıyan iki kısa kılavuz çubuk, arkasında yaylı itici, ucunda renkli halka
-        arm.add(rods(steel, [[[-0.05, y, -zr], [0.3, y, -zr], 0.008], [[-0.05, y, zr], [0.3, y, zr], 0.008]]));
+        arm.add(rods(chrome, [[[-0.05, y, -zr], [0.3, y, -zr], 0.0085], [[-0.05, y, zr], [0.3, y, zr], 0.0085]]));
         const back = Math.min(0.2, u.angle > 0 && !vertical && !(h > 0) ? 0.05 : 0.2);
-        arm.add(rods(dark, [[[-r - 0.014, 0, 0], [-r, 0, 0], r * 0.85], [[-r - 0.014 - back, 0, 0], [-r - 0.014, 0, 0], r * 0.42],
-          [[-0.02, 0, -0.12], [-0.02, y, -zr], 0.007], [[-0.02, 0, 0.12], [-0.02, y, zr], 0.007]]));
+        // İtici: lastik yüzlü tabla, arkasında yay, yayın içinde mil, en arkada pirinç topuz
+        const rear = -r - 0.018 - back;
+        arm.add(rods(dark, [[[-r - 0.018, 0, 0], [-r - 0.006, 0, 0], r * 0.86], [[rear - 0.012, 0, 0], [rear, 0, 0], r * 0.8],
+          [[-0.02, 0, 0.12], [-0.02, y, zr], 0.007], [[-0.02, 0, -0.1], [-0.02, y, -zr], 0.007]]),
+          rods(rubber, [[[-r - 0.006, 0, 0], [-r, 0, 0], r * 0.78]]), rods(chrome, [[[rear - 0.03, 0, 0], [-r - 0.018, 0, 0], r * 0.22]]),
+          rods(brass, [[[rear - 0.045, 0, 0], [rear - 0.028, 0, 0], r * 0.42]]), coil(chrome, rear, -r - 0.018, r * 0.58, back > 0.1 ? 9 : 4));
         const tip = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.008, 10, 32), tint);
         tip.rotation.y = Math.PI / 2; tip.position.x = 0.3; tip.castShadow = true;
-        const needle = box(tint, 0.46, 0.008, 0.004, 0.23, 0, -0.112);
+        const needle = box(tint, 0.46, 0.008, 0.004, 0.23, 0, -0.114);
         arm.add(tip, needle);
         arm.position.y = r;
         arm.rotation.z = u.angle * RAD;

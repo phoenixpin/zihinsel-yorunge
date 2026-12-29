@@ -13,6 +13,8 @@
     egik: { v0: 20, angle: 45, h: 0, angleB: 60 }
   };
 
+  const SMALL = { h: 20, v0: 30, v0b: 30 }; // sürgünün tek tek gezdiği küçük değerlerin sonu
+
   class Deney {
     constructor(params) {
       const tur = params.tur || 'serbest';
@@ -62,6 +64,40 @@
 
     // Değişkenlerin en büyük değeri. Hız sınırı, yerden dik atılan topu tam atmosfer sınırına çıkaran hızdır.
     max(key) { return key === 'h' ? F.LIMIT : key === 'm1' || key === 'm2' ? 10 : key.startsWith('v0') ? Math.floor(F.speedFor(F.LIMIT, this.g)) : 90; }
+
+    min(key) { return key === 'h' ? (this.params.tur === 'serbest' || this.params.tur === 'yatay' ? 1 : 0) : key[0] === 'm' ? 1 : 5; }
+
+    /* Sürgü çizgisi (0-1000). İlk %40'ı küçük değerleri tek tek gezer (0-20 m, 5-30 m/s); kalanı katlanarak
+       atmosfer sınırına çıkar. Böylece hem 3 metre hem 60 kilometre aynı çizgiyle seçilir.
+       Sayfadaki sürgü, VR paneli ve sahnedeki yükseklik halkası bunu ortak kullanır. */
+    toLine(key, x) {
+      const min = this.min(key), max = this.max(key), mid = SMALL[key] || max, at = SMALL[key] ? 400 : 1000;
+      return x <= mid ? (x - min) / (mid - min) * at : at + Math.log(x / mid) / Math.log(max / mid) * (1000 - at);
+    }
+    // fine: elle çekerken küçük değerler de akıcı değişsin
+    fromLine(key, s, fine) {
+      const min = this.min(key), max = this.max(key), mid = SMALL[key] || max, at = SMALL[key] ? 400 : 1000;
+      if (s <= at) { const x = min + (mid - min) * Math.max(0, s) / at; return fine ? Math.round(x * 10) / 10 : Math.round(x); }
+      if (s >= 1000) return max;
+      const x = mid * (max / mid) ** ((s - at) / (1000 - at)), q = x < 100 ? (fine ? 1 : 5) : x < 1000 ? (fine ? 5 : 20) : x < 10000 ? (fine ? 50 : 500) : 1000;
+      return Math.min(max, Math.round(x / q) * q);
+    }
+    // Bir basışın değiştirdiği miktar sayının büyüklüğüne uyar: 1, 10, 100, 1.000
+    nudge(key, by) {
+      const x = this.params[key] - (by < 0 ? 0.05 : 0), q = key[0] === 'm' || key.startsWith('angle') || x < 100 ? 1 : x < 1000 ? 10 : x < 10000 ? 100 : 1000;
+      return Math.round(Math.max(this.min(key), Math.min(this.max(key), this.params[key] + by * q)) * 10) / 10;
+    }
+
+    // VR'da sayfadan çıkmadan başka bir atış türüne geçer. Gezegen, kütle ve oynatma hızı kalır.
+    switchTo(tur) {
+      const { gravity, m1, rate } = this.params;
+      for (const k of Object.keys(this.params)) delete this.params[k];
+      Object.assign(this.params, { tur, gravity, m1, m2: 1, compare: false, rate, stopTop: false }, TURLER[tur]);
+      this.first = { ...this.params };
+      this.records = []; this.runs = [];
+      this.t = this.reach = 0; this.state = 'hazir';
+      this.emit('params');
+    }
 
     onChange(fn) { this.listeners.push(fn); }
     emit(what) { this.listeners.forEach(fn => fn(what)); }

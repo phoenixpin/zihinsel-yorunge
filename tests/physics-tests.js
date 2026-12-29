@@ -117,6 +117,17 @@ d.toggle(); d.set('rate', 0.25); d.step(1); near('ağır çekim', d.t, 0.75, 1e-
 d.set('rate', 1); for (let i = 0; i < 200; i++) d.step(1 / 60);
 assert.equal(d.state, 'bitti'); near('yerde', d.now.y, 0, 1e-9);
 d.set('m1', 10); assert.equal(d.state, 'hazir'); near('kütle süreyi değiştirmez', d.T, 2.019, 0.0005);
+// Ortak sürgü: iki yönde aynı değeri verir, uçlarda sınırdadır
+const c3 = new Deney({ tur: 'dusey' });
+for (const [key, list] of [['h', [0, 3, 20, 40, 500, 7000, 60000, 100000]], ['v0', [5, 12, 30, 60, 400, 1400]], ['m1', [1, 4, 10]]]) for (const x of list) near('sürgü ' + key + ' ' + x, c3.fromLine(key, c3.toLine(key, x)), x, x < 100 ? 0 : 0.05 * x);
+near('sürgü en alt', c3.fromLine('h', -50), 0, 0); near('sürgü en üst', c3.fromLine('v0', 1200), 1400, 0); near('elle ince ayar', c3.fromLine('h', 101, true), 5.1, 1e-9);
+near('ok düğmesi', c3.nudge('h', 1), c3.params.h + 1, 0); c3.set('h', 5000); near('ok düğmesi büyükte', c3.nudge('h', -1), 4900, 0); near('en az yükseklik', new Deney({ tur: 'yatay' }).min('h'), 1, 0);
+// VR'da atış türü değiştirme: sonuç, o türün sayfasını açmakla aynıdır
+for (const tur of ['serbest', 'dusey', 'yatay', 'egik']) {
+  const s = new Deney({ tur: 'egik' }); s.set('gravity', 'mars'); s.set('m1', 3); s.set('compare', true); s.seek(1); s.switchTo(tur);
+  const o = new Deney({ tur }); o.set('gravity', 'mars'); o.set('m1', 3);
+  assert.deepEqual(s.params, o.params, 'tür değiştirme ' + tur); near('süre ' + tur, s.T, o.T, 1e-12); assert.equal(s.state, 'hazir'); assert.equal(s.changed, false);
+}
 // Yayın: sayfalardaki dosya ekleri güncel mi? (eski ve yeni dosyalar tarayıcıda karışmasın)
 assert.deepEqual(require('../tools/surum.js').stale(), [], 'Önce şunu çalıştır: node tools/surum.js');
 console.log(`${n + 22} kontrolün hepsi geçti.`);

@@ -12,7 +12,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 
 ## Kurallar
 
-- Önce bilgisayar tarayıcısı hedeflenir, sonra telefon. VR kodu durur ve bozulmamalıdır, ama şu an gözlük yok; VR'a yeni iş yapma.
+- Bilgisayar, telefon ve Meta Quest birlikte hedeflenir: yeni bir etkileşim üçünde de çalışmalı. Ellerinde gözlük olmayabilir; VR değişikliğini IWER (`npm i iwer`, proje dışında) ile taklit ederek dene.
 - Derleme adımı yok: düz `<script>` dosyaları, A-Frame 1.8.0 (`vendor/`). Sayfalar çift tıklayınca (`file://`) açılmalı, bu yüzden ES modülü ve `fetch` kullanma.
 - Hesaplar `js/physics.js` içinde kalır; sahne ve arayüz formül içermez. `physics.js` dört atış türünü de kapsar.
 - Dört sayfa aynı kodu kullanır; sayfa yalnızca `<body data-tur="serbest | dusey | yatay | egik">` ile ayrılır. Bütün arayüz HTML'i `js/sayfa.js` içinde bir kez yazılıdır. Başlangıç değerleri `simulation.js` içindeki `TURLER` tablosundadır.
@@ -48,10 +48,16 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Sahnedeki yazılar koyu zeminli etikettir; renkler `scene.js` `COLORS` ve `INKS`, paneldeki karşılıkları `style.css` başındadır. Birini değiştirirsen diğerini de değiştir.
 - Sahne ölçeği 1 birim = 1 metre. Küçültme; düşüş yavaş görünür.
 - Sahnedeki yazıları `labels.js` ile yaz: A-Frame'in kendi yazı tipinde ş, ğ, ı, İ yok.
-- VR panelini bilgisayarda görmek için adrese `?panel=1` ekle.
+- Sahnede tutulan yerler (`tutma.js`) fareden, parmaktan, kumandadan ve elden aynı ışını alır; yeni bir tutma yeri eklersen `knobs`'a ekle, girişleri ayrı ayrı yazma. Ok çekilirken kadraj ve ölçek sabittir (`hold`).
+- Sürgü eğrisi ve adımlar `Deney.toLine`, `fromLine`, `nudge` içindedir; sayfa, VR paneli ve halka ortak kullanır.
+- VR'da görüntü asla kaydırılmaz: yer, yükseklik, gezegen ve bakış değişikliği `gozlem-noktasi` `blink` ile kararma arasında yapılır. "Topla birlikte" bakışı VR'da yoktur (baş döndürür).
+- VR'da atış türü `Deney.switchTo` ile sayfa değişmeden değişir; gözlükten çıkınca `controls.js` o türün sayfasını aynı değerlerle açar.
+- VR paneli (`vr-panel.js`) tek tuvaldir; düğmeler çizilirken `items`'a yazılır. Çıplak elde tuş yoktur: kumanda tuşuyla yapılan her işin panelde de yolu olmalı. Bilgisayarda görmek için adrese `?panel=1` ekle.
+- Tuval saydamlaşmamalı (`uzay.js` `blendSrcAlpha`); yoksa arkadaki sayfa görünür.
+- Görüntü kalitesi `kalite.js`'tedir; ağır bir çizim eklersen `ortam.js` `quality` düzeylerine de kat.
 - Değişiklikten sonra önce `node tools/surum.js` (dosya adreslerindeki `?v=` eklerini yeniler; yoksa yayında eski ve yeni dosyalar karışır), sonra `node tests/physics-tests.js` çalıştır ve sayfayı tarayıcıda aç.
 - `dist/` elle değiştirilmez: `node tools/tek-dosya.js` ile yeniden üretilir.
 
 Yayın: https://phoenixpin.github.io/zihinsel-yorunge/ (`main` dalına gönderilen her kayıt birkaç dakikada yayına girer). Depo herkese açıktır: kişisel bilgi ve Word rehberi eklenmez.
 
-Henüz yok: tahmin ve geri bildirim ekranları (`learning.js`), gerçek telefonda deneme, gerçek gözlükte test.
+Tahmin ve soru ekranları yapılmayacak (kullanıcının kararı). Henüz yok: gerçek telefonda ve gerçek gözlükte deneme.

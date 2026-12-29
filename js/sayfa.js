@@ -6,6 +6,13 @@
   try { gravity = sessionStorage.getItem('gezegen') || gravity; } catch {} // atışlar arasında gezerken gezegen değişmesin
   root.deney = new root.Deney({ tur, gravity: root.Fizik.GRAVITY[gravity] ? gravity : 'dunya' });
 
+  // VR'da başka bir atış türüne geçilip çıkıldıysa o deneyin değerleri bu sayfaya taşınır (controls.js).
+  try {
+    const p = JSON.parse(sessionStorage.getItem('aktar') || 'null');
+    sessionStorage.removeItem('aktar');
+    if (p && p.tur === tur) for (const k in p) if (k !== 'tur') root.deney.set(k, p[k]);
+  } catch {}
+
   const SAYFALAR = [['serbest', 'serbest-dusme', 'Serbest düşme'], ['dusey', 'dusey-atis', 'Düşey atış'], ['yatay', 'yatay-atis', 'Yatay atış'], ['egik', 'egik-atis', 'Eğik atış']];
   const slider = (id, name, min, max, ball = '') => `
     <div class="alan"><label for="${id}"><span>${ball && `<i class="top b${ball}"></i>`}${name}</span> <output id="${id}Deger"></output></label>
@@ -49,6 +56,8 @@
   const close = p => `<button type="button" class="kapat" data-panel="${p}" aria-label="${PANEL[p]} panelini kapat" title="${PANEL[p]} panelini kapat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${YON[p]}"/></svg></button>`;
   const tab = p => `<div class="tutamak" data-kenar="${p}"><button type="button" data-panel="${p}" title="${PANEL[p]} panelini aç">${PANEL[p]}</button>${p === 'sag' ? '<button type="button" class="grafikDugme" aria-pressed="false" title="G tuşu">Grafikler</button>' : ''}</div>`;
 
+  root.Sayfalar = Object.fromEntries(SAYFALAR.map(([t, f]) => [t, f + '.html']));
+
   document.body.insertAdjacentHTML('afterbegin', `
 <header class="ust">
   <a class="ad" href="../index.html">Zihinsel Yörünge</a>
@@ -56,7 +65,7 @@
   <div class="araclar">
     <button id="yardimAc" type="button" title="H tuşu">Yardım</button>
     <button id="ayarAc" type="button" aria-expanded="false" aria-controls="ayarMenu">Ayarlar</button>
-    <button id="vr" type="button" hidden>VR'da aç</button>
+    <button id="vr" class="baslat" type="button" hidden>VR'da aç</button>
     ${close('ust')}
   </div>
 </header>
@@ -64,17 +73,16 @@
 <div id="ayarMenu" role="group" aria-label="Ayarlar" hidden>
   ${[['buyuk', 'Büyük yazı', 'Panelleri ve sahnedeki yazıları büyütür.'], ['ses', 'Ses', 'Atış ve yere değme sesi.'], ['tamEkran', 'Tam ekran', 'Tarayıcının çubuklarını gizler.']].map(([id, n, d]) =>
     `<label class="ayar"><span>${n}<small>${d}</small></span><input id="${id}" type="checkbox" role="switch"></label>`).join('')}
+  <div class="ayar kaliteAyar"><span>Görüntü kalitesi<small>Otomatik, bilgisayar yavaşsa kendiliğinden hafifler.</small></span>${choice('kalite', [['oto', 'Otomatik', 1], ['yuksek', 'Yüksek'], ['hafif', 'Hafif']], 'Görüntü kalitesi')}</div>
 </div>
 ${tab('ust')}
 
 <main class="sahne" aria-label="Üç boyutlu deney sahnesi">
-  <a-scene id="sahne" embedded ortam atis-sahnesi xr-mode-ui="enabled: false" renderer="antialias: true; colorManagement: true"
+  <a-scene id="sahne" embedded ortam atis-sahnesi tutma kalite xr-mode-ui="enabled: false" webxr="optionalFeatures: hand-tracking" renderer="antialias: true; colorManagement: true; foveationLevel: 1"
     light="defaultLightsEnabled: false" loading-screen="enabled: false" keyboard-shortcuts="enterVR: false">
-    <a-entity gozlem-noktasi>
+    <a-entity gozlem-noktasi kumanda>
       <a-entity camera="fov: 60; near: 0.05; far: 8000000" look-controls="enabled: false; mouseEnabled: false; touchEnabled: false; magicWindowTrackingEnabled: false"></a-entity>
-      <a-entity vr-panel position="0 0.95 -1.1" rotation="-32 0 0"></a-entity>
-      ${['right', 'left'].map(hand => `<a-entity laser-controls="hand: ${hand}; model: false" raycaster="objects: .vr-dugme; far: 5; lineColor: #1b64be"
-        isaret-yonu><a-entity class="kumanda" geometry="primitive: box; width: 0.035; height: 0.035; depth: 0.13" material="color: #33403a"></a-entity></a-entity>`).join('')}
+      <a-entity vr-panel></a-entity>
     </a-entity>
   </a-scene>
   <p class="olcek" id="olcek"></p>
@@ -175,17 +183,19 @@ ${tab('sag')}
 <dialog id="yardim" aria-labelledby="yardimBaslik">
   <h2 id="yardimBaslik">Nasıl kullanılır?</h2>
   <ol>
-    <li>Soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla değiştirebilir veya çizgiyi çekebilirsin. Yükseklik 100 km'ye, atmosfer sınırına kadar çıkar; kutuya "40 km" de yazabilirsin.</li>
+    <li>${tur === 'serbest' ? '' : `Hız okunu sarı halkasından tutup çek: ${tur === 'egik' ? 'hem hız hem açı değişir' : 'hız değişir'}. `}Direkteki sarı halkayı yukarı çekince yükselirsin.</li>
+    <li>İstersen soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla değiştirebilir veya çizgiyi çekebilirsin. Yükseklik 100 km'ye, atmosfer sınırına kadar çıkar; kutuya "40 km" de yazabilirsin.</li>
     <li>${tur === 'serbest' ? 'Başlat düğmesiyle topu bırak.' : 'Başlat düğmesiyle topu at.'} Alttaki çubukla istediğin ana geri dönebilirsin.</li>
     <li>Sonuçları sağda oku. Bir değeri değiştirip yeniden dene, "Denemeler" sekmesinde karşılaştır.</li>
     <li>Sağ üstteki göz simgesi bütün arayüzü gizler; panelleri köşelerindeki okla tek tek de kapatabilirsin. Grafiğin üzerinde sürüklersen top o ana gider.</li>
   </ol>
   <table>
     <tbody>
-      ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D', 'Sahada yürü (Shift ile koş)'], ['P', 'Bütün arayüzü gizle, göster'], ['G', 'Canlı grafikleri aç, kapat'], ['H', 'Bu yardımı aç'],
-        ['Sayı kutusunda ↑ ↓', 'Artır, azalt (Shift ile onda biri kadar)'], ['Fareyle çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
+      ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D veya yere tıkla', 'Sahada yürü (Shift ile koş)'], [', ve .', 'Durmuşken bir adım geri, ileri'], ['P', 'Bütün arayüzü gizle, göster'], ['G', 'Canlı grafikleri aç, kapat'], ['H', 'Bu yardımı aç'],
+        ['Sayı kutusunda ↑ ↓', 'Artır, azalt (Shift ile onda biri kadar)'], ['Çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
     </tbody>
   </table>
+  <p id="vrYardim" hidden><b>Gözlükte:</b> tetikle (çıplak elde baş ve işaret parmağını birleştirerek) düğmelere bas, sarı halkaları tut, yere tutup oraya git. A veya X başlatır, B veya Y paneli açar. Çubuğu yana itince dönersin.</p>
   <p class="kaynak">Dünya'nın uydu görüntüsü: Sentinel-2 cloudless, <a href="https://s2maps.eu">s2maps.eu</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017), CC BY 4.0. Mars: NASA/JPL/USGS. Ay: NASA/GSFC/Arizona State University.</p>
   <form method="dialog"><button id="yardimKapat">Kapat</button></form>
 </dialog>`);

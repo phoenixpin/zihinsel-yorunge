@@ -175,6 +175,7 @@
         uniforms: this.u, defines: { ADIM: mobile ? 9 : 16 }, side: THREE.BackSide, depthTest: false, depthWrite: false,
         // Karışım elle verilir: saydam sayılsaydı döşeme ve balondan sonra, onların üstüne çizilirdi.
         blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, // tuval saydamlaşmasın; yoksa arkadaki sayfa görünür
         vertexShader: 'varying vec3 vYon; void main() { vYon = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: FRAG }));
       this.mesh.renderOrder = -9.5;
       this.mesh.frustumCulled = false;
