@@ -26,6 +26,10 @@
     if (c) c.show[views[id]] = e.target.checked;
   });
 
+  // Bilgisayarda ayarlar hep açıktır; telefonda öğrenci açıp kapatır.
+  const narrow = matchMedia('(max-width: 980px)');
+  narrow.addEventListener('change', () => { if (!narrow.matches) $('ayarlar').open = true; });
+
   // Düğmeler ve klavye
   $('baslat').addEventListener('click', () => sim.toggle());
   $('sifirla').addEventListener('click', () => sim.reset());

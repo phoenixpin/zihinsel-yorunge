@@ -67,9 +67,38 @@ table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-nu
 th, td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--line); }
 th { font-weight: 600; font-size: 13px; }
 
+.ayarlar > summary { display: none; }
+.dokunma { display: none; }
+@media (pointer: coarse) {
+  .fare { display: none; } .dokunma { display: inline; }
+  .onay { min-height: 44px; } input[type=range] { height: 40px; }
+}
+
+/* Telefon ve dar ekran: sahne ile düğmeler üstte sabit kalır, ayarlar altlarında kayar.
+   Böylece bir değer değişirken sonucu aynı anda görünür. */
 @media (max-width: 980px) {
-  .duzen { display: block; height: auto; }
-  .sahne { height: 62vh; }
+  .duzen { --sahne: 46dvh; display: flex; flex-direction: column; height: auto; }
+  .sol { display: contents; }
+  .sol > * { margin-inline: 16px; }
+  .sol h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  nav { order: 1; display: flex; justify-content: space-between; gap: 4px 12px; margin-block: 0; padding: 4px 0; border: 0; }
+  nav a { line-height: 40px; white-space: nowrap; }
+  .sahne { order: 2; position: sticky; top: 0; z-index: 2; height: var(--sahne); }
+  .dugmeler { order: 3; position: sticky; top: var(--sahne); z-index: 2; margin: 0; padding: 8px 16px; background: #fff;
+    border-bottom: 1px solid var(--line); }
+  #vr { order: 4; width: auto; margin-block: 12px 0; }
+  .ayarlar { order: 5; margin-top: 8px; }
+  .ayarlar > summary { display: list-item; min-height: 44px; line-height: 44px; }
+  .sag { order: 6; padding: 12px 16px 32px; overflow: visible; border-top: 1px solid var(--line); margin-top: 12px; }
+}
+@media (max-width: 380px) { nav a { font-size: 14px; } nav { gap: 4px 8px; } }
+
+/* Yatay tutulan telefon: sahne solda, denetimler sağda */
+@media (max-width: 980px) and (orientation: landscape) and (max-height: 520px) {
+  .duzen { padding-left: 58vw; }
+  .sahne { position: fixed; left: 0; top: 0; width: 58vw; height: 100dvh; }
+  .dugmeler { top: 0; order: 0; }
+  nav { flex-wrap: wrap; }
 }
 
 /* Giriş sayfası */

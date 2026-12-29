@@ -268,22 +268,25 @@
       const canvasReady = () => {
         const c = this.el.sceneEl.canvas;
         c.style.touchAction = 'none';
-        c.addEventListener('pointerdown', e => { this.drag = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
+        const pointers = new Map();
+        const spread = () => { const [p, q] = [...pointers.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+        const zoomBy = k => { this.zoom = Math.max(0.4, Math.min(1.8, this.zoom * k)); };
+        c.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); });
         c.addEventListener('pointermove', e => {
-          if (!this.drag) return;
-          this.yaw -= (e.clientX - this.drag[0]) * 0.006;
-          this.pitch += (e.clientY - this.drag[1]) * 0.005;
-          this.yaw = Math.max(-1.2, Math.min(1.2, this.yaw));
-          this.pitch = Math.max(0.02, Math.min(1.2, this.pitch));
-          this.drag = [e.clientX, e.clientY];
+          const last = pointers.get(e.pointerId);
+          if (!last) return;
+          const before = pointers.size === 2 ? spread() : 0;
+          pointers.set(e.pointerId, [e.clientX, e.clientY]);
+          // İki parmak yaklaştırır, tek parmak veya fare çevirir.
+          if (before) { zoomBy(before / Math.max(1, spread())); return; }
+          if (pointers.size > 1) return;
+          this.yaw = Math.max(-1.2, Math.min(1.2, this.yaw - (e.clientX - last[0]) * 0.006));
+          this.pitch = Math.max(0.02, Math.min(1.2, this.pitch + (e.clientY - last[1]) * 0.005));
         });
-        const end = () => { this.drag = null; };
+        const end = e => pointers.delete(e.pointerId);
         c.addEventListener('pointerup', end);
         c.addEventListener('pointercancel', end);
-        c.addEventListener('wheel', e => {
-          e.preventDefault();
-          this.zoom = Math.max(0.4, Math.min(1.8, this.zoom * Math.exp(e.deltaY * 0.001)));
-        }, { passive: false });
+        c.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(e.deltaY * 0.001)); }, { passive: false });
       };
       if (this.el.sceneEl.canvas) canvasReady();
       else this.el.sceneEl.addEventListener('render-target-loaded', canvasReady);

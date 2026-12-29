@@ -19,7 +19,7 @@
 </head>
 <body>
 <div class="duzen">
-  <aside>
+  <aside class="sol">
     <nav aria-label="Simülasyonlar">
       <a href="serbest-dusme.html">Serbest düşme</a>
       <a href="dusey-atis.html" aria-current="page">Düşey atış</a>
@@ -33,6 +33,8 @@
     </div>
     <button id="vr" type="button" hidden>VR'da aç</button>
 
+    <details class="ayarlar" id="ayarlar" open>
+    <summary>Ayarlar</summary>
     <div class="alan">
       <label for="ilkHiz">İlk hız, v₀ <output id="ilkHizDeger"></output></label>
       <input id="ilkHiz" type="range" min="5" max="30" step="1">
@@ -76,6 +78,7 @@
     <label class="onay"><input id="ivmeOku" type="checkbox" checked> İvme oku</label>
     <label class="onay"><input id="iz" type="checkbox" checked> <span>İz (<span id="izAralik">0,25</span> s aralıklı)</span></label>
     <label class="onay"><input id="tepedeDur" type="checkbox"> Tepe noktasında durdur</label>
+    </details>
   </aside>
 
   <main class="sahne">
@@ -95,10 +98,10 @@
           isaret-yonu><a-entity class="kumanda" geometry="primitive: box; width: 0.035; height: 0.035; depth: 0.13" material="color: #33403a"></a-entity></a-entity>
       </a-entity>
     </a-scene>
-    <p class="ipucu-sahne">Sürükle: çevir. Tekerlek: yaklaş. Boşluk: başlat veya durdur. R: sıfırla.</p>
+    <p class="ipucu-sahne"><span class="fare">Sürükle: çevir. Tekerlek: yaklaş. Boşluk: başlat veya durdur. R: sıfırla.</span><span class="dokunma">Parmağınla çevir, iki parmakla yaklaştır.</span></p>
   </main>
 
-  <aside>
+  <aside class="sag">
     <p id="durum" role="status">Hazır</p>
     <dl class="olcumler">
       <div><dt>Süre, t</dt><dd><span id="oT"></span> <small>s</small></dd></div>
