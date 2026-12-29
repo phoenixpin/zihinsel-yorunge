@@ -12,8 +12,12 @@ h2 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
 .sahne a-scene { width: 100%; height: 100%; display: block; }
 .sahne canvas { cursor: grab; }
 .sahne canvas:active { cursor: grabbing; }
+.olcek { position: absolute; left: 12px; top: 10px; margin: 0; padding: 4px 9px; border-radius: 6px; font-size: 13px;
+  background: rgba(255,255,255,.86); color: #26302a; pointer-events: none; }
+.olcek:empty { display: none; }
 .ipucu-sahne { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; margin: 0; font-size: 13px;
-  color: #33403a; pointer-events: none; }
+  color: #26302a; pointer-events: none; }
+.ipucu-sahne span { padding: 4px 9px; border-radius: 6px; background: rgba(255,255,255,.72); }
 
 nav { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 nav a { color: var(--blue); font-size: 15px; line-height: 28px; text-decoration: none; }

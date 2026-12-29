@@ -29,7 +29,10 @@
     return Math.max(0, v0 * Math.sin(angle * Math.PI / 180)) / g;
   }
 
-  const api = { GRAVITY, calculateMotion, flightTime, apexTime };
+  // Kütlesi m olan dolu demir kürenin yarıçapı (m). Yoğunluk 7870 kg/m³.
+  function ironRadius(m) { return Math.cbrt(3 * m / (4 * Math.PI * 7870)); }
+
+  const api = { GRAVITY, calculateMotion, flightTime, apexTime, ironRadius };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Fizik = api;
 })(typeof self !== 'undefined' ? self : this);

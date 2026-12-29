@@ -30,6 +30,10 @@
   const narrow = matchMedia('(max-width: 980px)');
   narrow.addEventListener('change', () => { if (!narrow.matches) $('ayarlar').open = true; });
 
+  // Bakış yeri (gerçekçi sahası olan sayfalarda)
+  const view = () => scene.components['atis-sahnesi'];
+  document.querySelectorAll('input[name=bakis]').forEach(r => r.addEventListener('change', () => view() && view().setNear(r.value === 'yakin')));
+
   // Düğmeler ve klavye
   $('baslat').addEventListener('click', () => sim.toggle());
   $('sifirla').addEventListener('click', () => sim.reset());
@@ -105,12 +109,18 @@
   }, e => e[0]);
   let rows = -1;
 
+  function showScale() {
+    const o = $('olcek'), text = o && view() ? view().scaleNote() : '';
+    if (o && o.textContent !== text) o.textContent = text;
+  }
+
   function readouts() {
     const now = sim.now;
     for (const id in outputs) $(id).textContent = sayi(outputs[id](now), 2);
     const text = stateText();
     if ($('durum').textContent !== text) $('durum').textContent = text;
     charts.forEach(c => c.draw());
+    showScale();
     const n = Math.floor(sim.t / sim.strobe) + (sim.t >= sim.duration(0) ? 1000 : 0);
     if (n !== rows) { rows = n; fillTable($('tablo'), sim); }
   }
@@ -124,6 +134,7 @@
     }
     document.querySelectorAll('input[name=yercekimi]').forEach(r => { r.checked = r.value === p.gravity; });
     document.querySelectorAll('input[name=hiz]').forEach(r => { r.checked = Number(r.value) === p.rate; });
+    document.querySelectorAll('input[name=bakis]').forEach(r => { r.checked = !!view() && (r.value === 'yakin') === view().near; });
     $('ikinci').checked = p.compare;
     $('ikinciKutle').hidden = $('anahtar').hidden = !p.compare;
     const c = scene.components['atis-sahnesi'];
@@ -139,6 +150,7 @@
   sim.onChange(what => {
     if (what !== 'tick') everything();
     else if (sim.state === 'calisiyor') readouts();
+    else showScale(); // yaklaşınca büyütme değişir
   });
   everything();
   if (scene.hasLoaded) everything(); else scene.addEventListener('loaded', everything);

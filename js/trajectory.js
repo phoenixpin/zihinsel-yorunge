@@ -33,16 +33,17 @@
       parent.add(this.dots, this.apex, this.landing);
     }
 
-    // x0: cismin sahnedeki başlangıç yeri, r: çizilen yarıçap, S: yazı ve çizgi ölçeği
-    build(sim, i, x0, r, S) {
+    // x0: cismin sahnedeki başlangıç yeri, r: çizilen yarıçap, at(x, y): o noktadaki yazı ve çizgi ölçeği,
+    // edge: menzil yazısının konacağı saha kenarı (z); verilmezse yazı yatay cetvelin altına gelir
+    build(sim, i, x0, r, at, edge) {
       const THREE = AFRAME.THREE, { sayi, makeLabel } = root.Yazi;
       [this.dots, this.apex, this.landing].forEach(clear);
       if (this.tube) { this.tube.removeFromParent(); this.tube.geometry.dispose(); this.tube.material.dispose(); this.tube = null; }
       const T = this.T = sim.duration(i), top = this.top = sim.topTime(i), tur = sim.params.tur;
-      const size = Math.min(0.13 * S, r * 0.4);
+      const dot0 = Math.min(0.13, r * 0.4 / at(x0, sim.params.h)); // nokta, topun kendisinden küçük kalır
       for (let k = 0; k * sim.strobe < T; k++) {
-        const t = k * sim.strobe, s = sim.at(t, i), falling = tur === 'dusey' && t > top;
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12),
+        const t = k * sim.strobe, s = sim.at(t, i), falling = tur === 'dusey' && t > top, S = at(x0 + s.x, s.y);
+        const dot = new THREE.Mesh(new THREE.SphereGeometry(dot0 * S, 16, 12),
           new THREE.MeshBasicMaterial({ color: this.color, transparent: true, opacity: falling ? 0.35 : 0.55 }));
         // Düşey atışta iniş izi çıkış izinin üstüne binmesin diye biraz yana çizilir.
         dot.position.set(x0 + (sim.planar ? s.x : falling ? 0.32 * S : 0), s.y, 0);
@@ -50,7 +51,7 @@
         this.dots.add(dot);
       }
       const H = sim.top(i), R = sim.range(i);
-      const text = (group, str, x, y, center) => {
+      const text = (group, str, x, y, center, S) => {
         const l = makeLabel(0.8 * S, this.ink);
         l.write(str, center);
         l.position.set(x, y, 0);
@@ -63,19 +64,27 @@
           const s = sim.at(u * T, i);
           return v.set(x0 + s.x, Math.max(0, s.y), 0);
         };
-        this.tube = new THREE.Mesh(new THREE.TubeGeometry(curve, SEGMENTS, 0.045 * S, SIDES),
+        const R1 = at(x0 + R, 0), geometry = new THREE.TubeGeometry(curve, SEGMENTS, 1, SIDES), pos = geometry.attributes.position;
+        const c = new THREE.Vector3(), q = new THREE.Vector3();
+        for (let k = 0; k < pos.count; k++) { // kalınlık, bulunduğu yerin ölçeğine göre
+          curve.getPoint(Math.floor(k / (SIDES + 1)) / SEGMENTS, c);
+          q.fromBufferAttribute(pos, k).sub(c).multiplyScalar(0.045 * at(c.x, c.y)).add(c);
+          pos.setXYZ(k, q.x, q.y, q.z);
+        }
+        this.tube = new THREE.Mesh(geometry,
           new THREE.MeshBasicMaterial({ color: this.color }));
         this.dots.parent.add(this.tube);
-        text(this.landing, 'R = ' + sayi(R, 2) + ' m', x0 + R, (i ? -3.4 : -2.4) * S, true);
+        text(this.landing, 'R = ' + sayi(R, 2) + ' m', x0 + R, (edge ? (i ? -2.1 : -1.1) : i ? -3.4 : -2.4) * R1, true, R1);
+        if (edge) this.landing.children[0].position.z = edge;
       }
       if (top > 0) {
-        const x = x0 + (sim.planar ? sim.at(top, i).x : 0);
+        const x = x0 + (sim.planar ? sim.at(top, i).x : 0), S = at(x, H);
         if (sim.planar) dashes(this.apex, x, 0, x, H, S, this.color);
         else dashes(this.apex, x - 1.2 * S, H, x + 1.6 * S, H, S, this.color);
         // İki yörünge varken alçak olanın yazısı eğrinin altına, yüksek olanınki üstüne gelir.
         const below = sim.planar && sim.params.compare && H < sim.maxHeight;
         text(this.apex, 'hₘₐₓ = ' + sayi(H, 2) + ' m', x + (sim.planar ? 0 : 0.4 * S),
-          below ? H - 0.8 * S : sim.planar ? H + (r * 2 + 1.6 * S) : H + r * 2 + 1.2 * S, sim.planar);
+          below ? H - 0.8 * S : sim.planar ? H + (r * 2 + 1.6 * S) : H + r * 2 + 1.2 * S, sim.planar, S);
       }
     }
 

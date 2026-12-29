@@ -47,11 +47,14 @@
           sim.emit('view');
         }]
       ];
+      // Panel sahneden önce kurulur; sahne bileşenine ancak düğme çizilirken bakılabilir.
+      const real = this.el.sceneEl.hasAttribute('ortam'), scene = () => this.el.sceneEl.components['atis-sahnesi'];
+      if (real) buttons.push([() => scene().near ? 'Yandan bak' : 'Yakından bak', () => scene().setNear(!scene().near)]);
       if (sim.topTime(0) > 0) buttons.push([() => sim.params.stopTop ? 'Tepede dur ✓' : 'Tepede dur',
         () => sim.set('stopTop', !sim.params.stopTop)]);
 
       const rows = steppers.length + Math.ceil((buttons.length - steppers.length) / 3);
-      const height = 0.34 + 0.16 * rows;
+      const height = 0.34 + 0.16 * rows + (real ? 0.09 : 0);
       // Satır eklenince panel yukarı doğru da büyür, kucağa inmez.
       this.el.object3D.position.y += 0.06 * (rows - 2);
       this.back = this.plane(1.18, height, 0, 0.33 - height / 2, -0.01, () => ({ bg: '#ffffff' }));
@@ -73,6 +76,7 @@
       });
       buttons.slice(steppers.length).forEach((b, i) => this.button(0.36, -0.37 + 0.37 * (i % 3),
         -0.06 - 0.16 * (steppers.length + Math.floor(i / 3)), ...b));
+      if (real) this.plane(1.1, 0.08, 0, 0.385 - height, 0, () => ({ bg: '#ffffff', size: 0.62, text: scene().scaleNote() }));
       this.forced = new URLSearchParams(location.search).has('panel');
     },
 
@@ -85,6 +89,7 @@
       map.anisotropy = 4;
       el.setObject3D('mesh', new THREE.Mesh(new THREE.PlaneGeometry(w, h),
         new THREE.MeshBasicMaterial({ map, transparent: true })));
+      el.getObject3D('mesh').renderOrder = 20 + this.items.length; // okların ve yazıların önünde
       el.object3D.position.set(x, y, z);
       this.el.appendChild(el);
       const item = { el, canvas, map, content, hover: false, last: null };
@@ -123,9 +128,13 @@
     tick() {
       const vr = this.el.sceneEl.is('vr-mode'), on = vr || this.forced, o = this.el.object3D;
       if (!this.home) this.home = { y: o.position.y, z: o.position.z, tilt: o.rotation.x };
+      // Fırlatıcının yanındayken panel sağa alınır, düzeneğin önünü kapatmaz.
+      const view = this.el.sceneEl.components['atis-sahnesi'], turn = vr && view && view.near ? -0.95 : 0;
       // ?panel=1: bilgisayarda kamera panelin altında kaldığı için panel tam karşıya alınır.
-      o.position.set(0, vr ? this.home.y : 0, vr ? this.home.z : -2);
-      o.rotation.x = vr ? this.home.tilt : 0;
+      if (vr) o.position.set(this.home.z * Math.sin(turn), this.home.y, this.home.z * Math.cos(turn));
+      else o.position.set(0, 0, -2);
+      o.rotation.order = 'YXZ';
+      o.rotation.set(vr ? this.home.tilt : 0, turn, 0);
       this.el.object3D.visible = on;
       if (on) this.items.forEach(i => this.paint(i));
     }

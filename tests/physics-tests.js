@@ -2,7 +2,7 @@
    Kapalı formüller, aynı formülle değil, ivmeden yola çıkan bağımsız bir sayısal
    çözümle (küçük zaman adımlarıyla toplama) ve rehberdeki değerlerle karşılaştırılır. */
 const assert = require('node:assert');
-const { calculateMotion, flightTime, GRAVITY } = require('../js/physics.js');
+const { calculateMotion, flightTime, ironRadius, GRAVITY } = require('../js/physics.js');
 const { Deney } = require('../js/simulation.js');
 
 // Yalnızca "ivme = -g" bilgisini kullanır.
@@ -53,6 +53,9 @@ for (const g of ['dunya', 'mars', 'ay']) for (const [tur, params] of [
 const egik = new Deney({ tur: 'egik' });
 near('eğik atış süresi', egik.T, 2.883, 0.0005); near('eğik atış yüksekliği', egik.top(), 10.194, 0.0005);
 near('düşey atış 20 m/s', new Deney({ tur: 'dusey', v0: 20 }).top(), 20.387, 0.0005);
+// Demir topun boyu: kütle = yoğunluk × hacim sağlanmalı; 1 kg'lık topun çapı 6,2 cm
+for (const m of [1, 4, 10]) near(`demir top ${m} kg`, 7870 * 4 / 3 * Math.PI * ironRadius(m) ** 3, m, 1e-9);
+near('1 kg demir topun çapı', 2 * ironRadius(1), 0.0624, 0.0001);
 // Karşılaştırmalar
 const yatay = new Deney({ tur: 'yatay', compare: true });
 near('atılan ve bırakılan aynı anda düşer', yatay.duration(0), yatay.duration(1), 0);
