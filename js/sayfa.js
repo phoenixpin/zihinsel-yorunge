@@ -193,7 +193,7 @@ ${tab('sag')}
     <p>Karekodu okutan veya bağlantıyı açan herkes bu değerlerle başlar, sonra istediğini değiştirebilir.</p>
     <label for="paylasAdres">Bağlantı</label>
     <input id="paylasAdres" type="text" readonly>
-    <form method="dialog" class="eylem"><button id="paylasKopyala" class="baslat" type="button">Bağlantıyı kopyala</button><button id="paylasGonder" type="button" hidden>Gönder</button><button>Kapat</button></form>
+    <form method="dialog" class="eylem"><button id="paylasKopyala" class="baslat" type="button" autofocus>Bağlantıyı kopyala</button><button id="paylasGonder" type="button" hidden>Gönder</button><button>Kapat</button></form>
   </div>
 </dialog>
 

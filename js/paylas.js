@@ -37,9 +37,9 @@
     $('paylasGonder').hidden = !(navigator.share && matchMedia('(pointer: coarse)').matches);
     draw(text);
     box.showModal();
-    $('paylasKopyala').focus({ focusVisible: false });
   });
   $('paylasAdres').addEventListener('focus', () => $('paylasAdres').select());
+  $('paylasAdres').addEventListener('blur', () => { $('paylasAdres').scrollLeft = 0; }); // uzun adres sona kayıp boş görünmesin
   $('paylasKopyala').addEventListener('click', async () => {
     let done = false;
     try { await navigator.clipboard.writeText($('paylasAdres').value); done = true; } catch {
