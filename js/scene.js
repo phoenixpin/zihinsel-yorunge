@@ -1,0 +1,314 @@
+/* scene.js: 3B laboratuvar. 1 sahne birimi = 1 metre; hareket gerçek süresindedir. */
+(function (root) {
+  const COLORS = { c1: '#257de0', c2: '#f47230', v: '#6a4ce2', vx: '#0b7f74', vy: '#b8327c', a: '#191919' };
+  const INKS = ['#1b5fae', '#b04a12'];  // cisim renklerinin yazıda okunan koyuları
+  const V_SCALE = 0.17, A_SCALE = 0.22; // m/s ve m/s² başına ok boyu (m)
+  const V_SCALE_PLANAR = 0.14;         // yatay ve eğik atışta hız oku
+  const VR_DISTANCE = 13;              // VR'da gözlem noktasının en küçük uzaklığı (m)
+  const RULER_X = -6;
+
+  // Aynı yoğunlukta küreler: yarıçap kütlenin küp köküyle artar.
+  const radius = m => 0.28 * Math.cbrt(m);
+
+  /* Görünecek alan ve ölçek. scale: yazı, ok ve cisim boylarının çarpanı; bakış
+     uzaklığıyla orantılıdır, böylece 3 metrelik ve 300 metrelik atışlar aynı okunur. */
+  function frame(sim, aspect, vr) {
+    const H = sim.maxHeight, X = sim.maxRange;
+    const distance = Math.max(VR_DISTANCE, 0.65 * H, 0.65 * X);
+    let S = Math.max(0.42, (H + 4) / 24);
+    if (sim.planar) S = Math.max(S, X / Math.max(8, 27 * aspect - 8));
+    if (vr) S = 0.85 * distance / VR_DISTANCE;
+    // En sağdaki hız oku da görüntüye sığmalı.
+    const fastest = Math.max(...sim.bodies.map(i => sim.at(0, i).vx));
+    const wide = 9 * Math.max(S, 0.55);
+    const left = sim.planar ? -(sim.params.tur === 'yatay' ? 7.6 : 6) * S : -wide;
+    const right = sim.planar ? Math.max(8 * S, X + (2.4 + fastest * V_SCALE_PLANAR) * S) : wide;
+    return { S, left, right, top: H + 2.6 * S, bottom: -5 * S, distance };
+  }
+
+  AFRAME.registerComponent('atis-sahnesi', {
+    init() {
+      const THREE = AFRAME.THREE;
+      this.sim = root.deney;
+      this.show = { trace: true, velocity: true, components: true, acceleration: true };
+      this.world = new THREE.Group();
+      this.ruler = new THREE.Group();
+      this.arcs = new THREE.Group();
+      this.world.add(this.ruler, this.arcs);
+      this.el.object3D.add(this.world);
+
+      this.balls = [0, 1].map(i => {
+        const color = COLORS['c' + (i + 1)];
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32),
+          new THREE.MeshStandardMaterial({ color, roughness: 0.45 }));
+        const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 40),
+          new THREE.MeshBasicMaterial({ color: '#23301f', transparent: true, depthWrite: false }));
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.012;
+        const arrow = c => root.Vektor.makeArrow(COLORS[c]), label = c => root.Yazi.makeLabel(0.8, COLORS[c]);
+        const b = { i, ball, shadow, vx: arrow('vx'), vy: arrow('vy'), v: arrow('v'), a: arrow('a'),
+          vText: label('v'), vxText: label('vx'), vyText: label('vy'), aText: label('a'), name: root.Yazi.makeLabel(0.8) };
+        const { i: _, ...objects } = b;
+        this.world.add(...Object.values(objects));
+        b.path = new root.Yorunge(this.world, color, INKS[i]);
+        return b;
+      });
+
+      this.sim.onChange(what => { if (what !== 'tick') this.layout(); });
+      this.el.addEventListener('enter-vr', () => this.layout());
+      this.el.addEventListener('exit-vr', () => this.layout());
+      this.layout();
+    },
+
+    aspect() {
+      const c = this.el.canvas;
+      return c && c.clientHeight ? c.clientWidth / c.clientHeight : 1;
+    },
+
+    // Değişkenler veya pencere değişince cetveli, topları ve yörüngeleri yeniden yerleştir.
+    layout() {
+      const vr = this.el.is('vr-mode'), { rate, stopTop, ...rest } = this.sim.params;
+      this.lastAspect = this.aspect();
+      this.frame = frame(this.sim, this.lastAspect, vr);
+      this.scale = this.frame.S;
+      const key = JSON.stringify([rest, this.scale]);
+      if (key !== this.key) {
+        this.key = key;
+        this.buildRulers();
+        this.buildArcs();
+        this.balls.forEach(b => this.buildBall(b));
+      }
+      const ground = document.getElementById('zemin');
+      if (ground) {
+        const k = Math.max(1, this.scale, (this.frame.right - this.frame.left) / 40);
+        ground.object3D.scale.set(k, k, 1);
+        ground.object3D.position.x = this.center();
+        // Zemin önce çizilir ve derinlik yazmaz; uzaktan bakınca gölgelerle titreşmez.
+        const mesh = ground.getObject3D('mesh');
+        if (mesh) mesh.renderOrder = -1;
+      }
+      this.draw();
+    },
+    center() { return (this.frame.left + this.frame.right) / 2; },
+
+    buildRulers() {
+      const THREE = AFRAME.THREE, S = this.scale, { sim } = this, { h, tur } = sim.params;
+      const { sayi, makeLabel, niceStep, decimals } = root.Yazi, H = sim.maxHeight;
+      root.Cizim.clear(this.ruler);
+      const box = (w, hh, x, y, color) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, 0.05 * S),
+          new THREE.MeshBasicMaterial({ color }));
+        m.position.set(x, y, 0);
+        this.ruler.add(m);
+      };
+      const text = (str, x, y, centered) => {
+        const t = makeLabel(0.85 * S, '#33403a');
+        t.write(str, centered);
+        t.position.set(x, y, 0);
+        this.ruler.add(t);
+      };
+
+      // Yükseklik cetveli
+      const x = sim.planar ? (tur === 'yatay' ? -5 : -3.4) * S : RULER_X * Math.max(S, 0.55);
+      const big = H > 20 ? niceStep(H, 5) : H > 10 ? 5 : H > 4 ? 2 : 1;
+      const small = H > 20 ? big / 5 : 1;
+      const count = Math.max(1, Math.ceil(H / small - 1e-9)), height = count * small;
+      const odd = Math.abs(h / big - Math.round(h / big)) > 1e-9; // h, ana çizgilerden birinde değil
+      box(0.08 * S, height, x, height / 2, '#4d5a52');
+      for (let k = 0; k <= count; k++) {
+        const y = k * small, main = k % Math.round(big / small) === 0;
+        box((main ? 0.7 : 0.35) * S, 0.05 * S, x - (main ? 0.35 : 0.175) * S, y, '#4d5a52');
+        if (main && !(odd && Math.abs(h - y) < big * 0.6 && Math.abs(h - y) < 1.2 * S)) text(sayi(y, decimals(big)) + ' m', x - 2.6 * S, y);
+      }
+      // Bırakılma veya atılma yüksekliği
+      if (h > 0) {
+        root.Cizim.dashes(this.ruler, x, h, sim.planar ? 1.5 * S : 4.6 * Math.max(S, 0.55), h, S, '#7d8a82');
+        if (odd) text(sayi(h, 0) + ' m', x - 2.6 * S, h);
+      }
+
+      // Yatay uzaklık cetveli
+      if (!sim.planar) return;
+      const X = Math.max(sim.maxRange, 2 * S), step = niceStep(Math.max(X / 5, 2.8 * S), 1), part = step / 5;
+      const n = Math.ceil(X / part - 1e-9), length = n * part;
+      box(length, 0.08 * S, length / 2, 0, '#4d5a52');
+      for (let k = 0; k <= n; k++) {
+        const main = k % 5 === 0, len = (main ? 0.6 : 0.3) * S;
+        box(0.05 * S, len, k * part, -len / 2, '#4d5a52');
+        if (main) text(sayi(k * part, decimals(step)) + (k ? ' m' : ''), k * part, -1.15 * S, true);
+      }
+    },
+
+    // Eğik atışta atış açısını gösteren yaylar (deney başlamadan önce)
+    buildArcs() {
+      const THREE = AFRAME.THREE, S = this.scale, { sim } = this;
+      root.Cizim.clear(this.arcs);
+      if (sim.params.tur !== 'egik') return;
+      sim.bodies.forEach(i => {
+        const { angle, h } = sim.launch(i), rad = angle * Math.PI / 180, R = (i ? 3.9 : 1.7) * S;
+        const y = h + radius(sim.params.m1) * Math.max(S, 0.45);
+        const mat = () => new THREE.MeshBasicMaterial({ color: COLORS['c' + (i + 1)], depthTest: false, transparent: true });
+        const arc = new THREE.Mesh(new THREE.RingGeometry(R - 0.04 * S, R + 0.04 * S, 48, 1, 0, rad), mat());
+        const base = new THREE.Mesh(new THREE.PlaneGeometry(R + 0.6 * S, 0.05 * S), mat());
+        arc.position.set(0, y, 0); base.position.set((R + 0.6 * S) / 2, y, 0);
+        arc.renderOrder = base.renderOrder = 7;
+        this.arcs.add(arc, base);
+        const t = root.Yazi.makeLabel(0.8 * S, INKS[i]);
+        t.write('θ = ' + angle + '°');
+        t.position.set(Math.cos(rad / 2) * R + 0.3 * S, y + Math.sin(rad / 2) * R, 0);
+        this.arcs.add(t);
+      });
+    },
+
+    buildBall(b) {
+      const S = this.scale, { sim } = this, { compare, tur, m1, m2 } = sim.params, { sayi } = root.Yazi;
+      const start = sim.launch(b.i);
+      b.on = b.i === 0 || compare;
+      b.r = radius(start.m) * Math.max(S, 0.45);
+      const w = Math.max(S, 0.55);
+      if (sim.planar) b.x0 = b.i && tur === 'yatay' ? -2.2 * S : 0;
+      else b.x0 = compare ? (b.i ? 3.4 : -1.4) * w : 0;
+      b.ball.scale.setScalar(b.r);
+      b.ball.position.z = b.i && tur === 'egik' ? -0.2 * b.r : 0;
+      let name = sayi(start.m, 0) + ' kg';
+      if (compare && tur !== 'serbest') {
+        const tag = { dusey: start.v0 + ' m/s', yatay: b.i ? 'Bırakılan' : 'Atılan', egik: start.angle + '°' }[tur];
+        name = m1 === m2 ? tag : tag + ', ' + name;
+      }
+      [b.name, b.vText, b.vxText, b.vyText, b.aText].forEach(t => t.scale.set(0.8 * S * 512 / 96, 0.8 * S, 1));
+      b.name.write(name, sim.planar);
+      b.path.build(sim, b.i, b.x0, b.r, S);
+    },
+
+    // Yükseklik topun alt noktasına göredir; böylece y = 0 yere değme anıdır.
+    draw() {
+      const S = this.scale, { sim, show } = this, { sayi } = root.Yazi, moving = sim.state !== 'hazir';
+      this.arcs.visible = !moving;
+      this.balls.forEach(b => {
+        const on = b.on, now = sim.at(sim.t, b.i);
+        const y = Math.max(0, now.y), cy = y + b.r, x = b.x0 + (sim.planar ? now.x : 0);
+        b.ball.visible = b.shadow.visible = b.name.visible = on;
+        b.ball.position.x = b.shadow.position.x = x;
+        b.ball.position.y = cy;
+        const near = Math.max(0, 1 - y / sim.maxHeight);
+        b.shadow.scale.setScalar(b.r * (1.5 - 0.4 * near));
+        b.shadow.material.opacity = 0.12 + 0.28 * near;
+        b.path.update(sim.t, on, show.trace, moving);
+
+        // Yükselirken hız oku yukarıdadır; ad cismin altına geçer.
+        const nameY = now.vy > 0 ? cy - b.r - 0.5 * S : cy + b.r + 0.5 * S;
+        // Yatay ve eğik atışta yere değen cismin okları kalkar, menzil yazısına yer açılır.
+        const flying = on && !(sim.planar && sim.t >= sim.duration(b.i));
+        const ax = x - b.r - 0.3 * S;
+        b.a.position.set(ax, cy, 0.01);
+        b.a.setLength(now.ay * A_SCALE * S, S);
+        b.a.visible = flying && show.acceleration;
+        b.aText.visible = flying && show.acceleration && !(sim.planar && b.i);
+        if (sim.planar) {
+          b.aText.write('a');
+          b.aText.position.set(ax - 0.75 * S, cy + now.ay * A_SCALE * S * 0.6, 0);
+          this.drawPlanarVelocity(b, now, x, cy, flying, nameY);
+          return;
+        }
+        b.aText.write('a = ' + sayi(Math.abs(now.ay), 2) + ' m/s²');
+        b.aText.position.set(ax - 3.3 * S, cy + now.ay * A_SCALE * S - 0.5 * S, 0);
+
+        const vx = x + b.r + 0.3 * S;
+        b.name.position.set(x - b.r * 0.6, nameY, 0);
+        b.v.position.set(vx, cy, 0.01);
+        b.v.setLength(now.vy * V_SCALE * S, S);
+        b.v.visible = b.v.visible && on && show.velocity;
+        b.vText.visible = on && show.velocity;
+        b.vText.write('v = ' + sayi(Math.abs(now.vy), 1) + ' m/s');
+        b.vText.position.set(vx + 0.25 * S, cy + 0.35 * S, 0);
+        b.vx.visible = b.vy.visible = b.vxText.visible = b.vyText.visible = false;
+      });
+    },
+
+    // Yatay ve eğik atış: hız oku cismin merkezinden, bileşenleriyle birlikte çizilir.
+    drawPlanarVelocity(b, now, x, cy, flying, nameY) {
+      const S = this.scale, k = V_SCALE_PLANAR * S, { show, sim } = this, first = b.i === 0;
+      const dx = now.vx * k, dy = now.vy * k;
+      b.name.position.set(now.vy > 0 ? x + 0.6 * S : x, nameY, 0);
+      // Eğik atışta iki cisim aynı yerden çıkar; başlarken adlar üst üste binmesin.
+      const waiting = sim.params.tur === 'egik' && sim.state === 'hazir';
+      if (waiting) b.name.visible = false;
+      const arrow = (a, ux, uy, on) => {
+        a.position.set(x, cy, 0.01);
+        a.setVector(ux, uy, S);
+        a.visible = a.visible && flying && on;
+      };
+      arrow(b.v, dx, dy, show.velocity);
+      const parts = show.components && first && Math.abs(dx) > 0.02 && Math.abs(dy) > 0.02;
+      arrow(b.vx, dx, 0, parts);
+      arrow(b.vy, 0, dy, parts);
+      b.vText.visible = b.v.visible && first && !(waiting && sim.params.compare);
+      b.vText.write('v = ' + root.Yazi.sayi(now.speed, 1) + ' m/s', true);
+      const side = dy > 0 ? 1 : -1;
+      b.vText.position.set(x + dx, cy + dy + 0.55 * side * S, 0);
+      b.vxText.visible = b.vx.visible; b.vyText.visible = b.vy.visible;
+      b.vxText.write('vₓ'); b.vyText.write('vᵧ', true);
+      b.vxText.position.set(x + dx + 0.1 * S, cy, 0);
+      b.vyText.position.set(x, cy + dy + 0.4 * side * S, 0);
+    },
+
+    tick(time, delta) {
+      if (Math.abs(this.aspect() - this.lastAspect) > 0.01) this.layout();
+      // Sekme arka plandayken biriken uzun süreyi tek karede atlatma.
+      this.sim.step(Math.min(delta, 250) / 1000);
+      this.draw();
+      this.sim.emit('tick');
+    }
+  });
+
+  /* Gözlem noktası. Bilgisayarda: sürükleyerek çevresinde dön, tekerlekle yaklaş.
+     VR'da: sabit nokta; bakış yönünü ve göz yüksekliğini gözlük verir. */
+  AFRAME.registerComponent('gozlem-noktasi', {
+    init() {
+      this.yaw = root.deney.planar ? 0.14 : 0.32; this.pitch = 0.1; this.zoom = 1;
+      const canvasReady = () => {
+        const c = this.el.sceneEl.canvas;
+        c.style.touchAction = 'none';
+        c.addEventListener('pointerdown', e => { this.drag = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); });
+        c.addEventListener('pointermove', e => {
+          if (!this.drag) return;
+          this.yaw -= (e.clientX - this.drag[0]) * 0.006;
+          this.pitch += (e.clientY - this.drag[1]) * 0.005;
+          this.yaw = Math.max(-1.2, Math.min(1.2, this.yaw));
+          this.pitch = Math.max(0.02, Math.min(1.2, this.pitch));
+          this.drag = [e.clientX, e.clientY];
+        });
+        const end = () => { this.drag = null; };
+        c.addEventListener('pointerup', end);
+        c.addEventListener('pointercancel', end);
+        c.addEventListener('wheel', e => {
+          e.preventDefault();
+          this.zoom = Math.max(0.4, Math.min(1.8, this.zoom * Math.exp(e.deltaY * 0.001)));
+        }, { passive: false });
+      };
+      if (this.el.sceneEl.canvas) canvasReady();
+      else this.el.sceneEl.addEventListener('render-target-loaded', canvasReady);
+    },
+    tick() {
+      const o = this.el.object3D, scene = this.el.sceneEl;
+      const view = scene.components['atis-sahnesi'];
+      if (!view || !view.frame) return;
+      const { left, right, top, bottom, distance } = view.frame, cx = view.center();
+      if (scene.is('vr-mode')) { o.position.set(cx, 0, distance); o.rotation.set(0, 0, 0); return; }
+      const cam = scene.camera;
+      if (!cam) return;
+      const tan = Math.tan(cam.fov * Math.PI / 360);
+      const dist = Math.max((top - bottom) / 2 / tan, (right - left) / 2 / (tan * cam.aspect)) * 1.04 * this.zoom;
+      // Geniş atışlarda ekranın altı üstü boş kalır; cismin yolu ortaya alınır.
+      const half = dist / 1.04 / this.zoom * tan;
+      const cy = root.deney.planar ? Math.max(top - half, Math.min(bottom + half, root.deney.maxHeight / 2)) : (top + bottom) / 2;
+      o.rotation.order = 'YXZ';
+      o.rotation.set(-this.pitch, this.yaw, 0);
+      o.position.set(
+        cx + Math.sin(this.yaw) * Math.cos(this.pitch) * dist,
+        Math.max(0.3, cy + Math.sin(this.pitch) * dist),
+        Math.cos(this.yaw) * Math.cos(this.pitch) * dist);
+    }
+  });
+
+  root.Sahne = { COLORS };
+})(self);

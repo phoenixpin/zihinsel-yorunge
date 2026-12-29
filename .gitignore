@@ -1,0 +1,3 @@
+.DS_Store
+# node tools/tek-dosya.js ile yeniden üretilir
+dist/

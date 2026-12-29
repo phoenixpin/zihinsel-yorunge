@@ -1,0 +1,79 @@
+/* Çalıştırma: node tests/physics-tests.js
+   Kapalı formüller, aynı formülle değil, ivmeden yola çıkan bağımsız bir sayısal
+   çözümle (küçük zaman adımlarıyla toplama) ve rehberdeki değerlerle karşılaştırılır. */
+const assert = require('node:assert');
+const { calculateMotion, flightTime, GRAVITY } = require('../js/physics.js');
+const { Deney } = require('../js/simulation.js');
+
+// Yalnızca "ivme = -g" bilgisini kullanır.
+function numericFall(v0, angle, h, g, dt = 1e-5) {
+  const a = angle * Math.PI / 180;
+  let x = 0, y = h, vx = v0 * Math.cos(a), vy = v0 * Math.sin(a), t = 0, top = h;
+  for (;;) {
+    const vNew = vy - g * dt, yNew = y + (vy + vNew) / 2 * dt;
+    if (yNew <= 0 && vNew < 0) { const f = y / (y - yNew); return { t: t + f * dt, x: x + f * vx * dt, vy: vy - g * f * dt, top }; }
+    y = yNew; vy = vNew; x += vx * dt; t += dt; top = Math.max(top, y);
+  }
+}
+let n = 0;
+const near = (name, got, want, tol) => {
+  assert.ok(Math.abs(got - want) <= tol, `${name}: ${got}, beklenen ${want}`);
+  n++;
+};
+
+for (const [name, g] of Object.entries(GRAVITY)) for (const h of [1, 5, 12, 20]) {
+  const num = numericFall(0, 0, h, g), T = flightTime(0, 0, h, g);
+  near(`süre ${name} ${h} m`, T, num.t, 1e-4);
+  near(`hız ${name} ${h} m`, calculateMotion(T, 0, 0, h, g).vy, num.vy, 1e-3);
+}
+// Rehber, bölüm 9: 20 m'den düşüş tablosu
+for (const [t, y, v] of [[0, 20, 0], [0.25, 19.693, -2.453], [0.5, 18.774, -4.905], [0.75, 17.241, -7.357], [1, 15.095, -9.81],
+  [1.25, 12.336, -12.263], [1.5, 8.964, -14.715], [1.75, 4.978, -17.168], [2, 0.38, -19.62]]) {
+  const m = calculateMotion(t, 0, 0, 20);
+  near(`tablo y(${t})`, m.y, y, 0.00051); near(`tablo v(${t})`, m.vy, v, 0.00051);
+}
+// Rehber, bölüm 11: ortak modülün diğer atışlarda da kullanılacak değerleri
+near('serbest düşme süresi', flightTime(0, 0, 20), 2.019, 0.0005);
+near('yatay atış menzili', calculateMotion(flightTime(10, 0, 20), 10, 0, 20).x, 20.193, 0.001);
+near('eğik atış menzili', calculateMotion(flightTime(20, 45, 0), 20, 45, 0).x, 40.775, 0.001);
+near('eğik atış sayısal menzil', numericFall(20, 45, 0, 9.81).x, 40.775, 0.001);
+near('düşey atış yüksekliği', numericFall(20, 90, 0, 9.81).top, 20.387, 0.001);
+
+// Üç atışın bütün değişken aralığı, bağımsız sayısal çözümle
+for (const g of ['dunya', 'mars', 'ay']) for (const [tur, params] of [
+  ['dusey', { v0: 5, h: 0 }], ['dusey', { v0: 15, h: 0 }], ['dusey', { v0: 30, h: 20 }],
+  ['yatay', { v0: 5, h: 1 }], ['yatay', { v0: 10, h: 20 }], ['yatay', { v0: 30, h: 12 }],
+  ['egik', { v0: 5, angle: 5, h: 0 }], ['egik', { v0: 20, angle: 60, h: 0 }], ['egik', { v0: 30, angle: 45, h: 20 }], ['egik', { v0: 20, angle: 90, h: 7 }]]) {
+  const e = new Deney({ tur, gravity: g, ...params }), p = e.params, name = `${tur} ${g} ${JSON.stringify(params)}`;
+  const num = numericFall(p.v0, p.angle, p.h, e.g, 1e-4);
+  near(name + ' süre', e.T, num.t, 1e-3); near(name + ' menzil', e.range(), num.x, 0.02);
+  near(name + ' yükseklik', e.top(), num.top, 1e-3); near(name + ' son düşey hız', e.at(e.T).vy, num.vy, 1e-2);
+}
+// Rehber, bölüm 11: eğik atış süresi ve yüksekliği, düşey atış yüksekliği
+const egik = new Deney({ tur: 'egik' });
+near('eğik atış süresi', egik.T, 2.883, 0.0005); near('eğik atış yüksekliği', egik.top(), 10.194, 0.0005);
+near('düşey atış 20 m/s', new Deney({ tur: 'dusey', v0: 20 }).top(), 20.387, 0.0005);
+// Karşılaştırmalar
+const yatay = new Deney({ tur: 'yatay', compare: true });
+near('atılan ve bırakılan aynı anda düşer', yatay.duration(0), yatay.duration(1), 0);
+near('bırakılan yatayda ilerlemez', yatay.range(1), 0, 0);
+const iki = new Deney({ tur: 'egik', angle: 30, angleB: 60, compare: true });
+near('30° ve 60° aynı menzil', iki.range(0), iki.range(1), 1e-9);
+near('erken düşen cisim yerde kalır', iki.at(iki.T, 0).y, 0, 1e-9);
+// Tepe noktasında durma: düşey hız sıfır, ivme −g; sonra devam edilebilir
+const tepe = new Deney({ tur: 'dusey', stopTop: true });
+tepe.toggle(); for (let i = 0; i < 300; i++) tepe.step(1 / 60);
+assert.equal(tepe.state, 'durakladi'); near('tepede hız', tepe.now.vy, 0, 1e-9); near('tepede ivme', tepe.now.ay, -9.81, 0);
+tepe.toggle(); for (let i = 0; i < 300; i++) tepe.step(1 / 60);
+assert.equal(tepe.state, 'bitti');
+
+// Deney: durdurma zamanı dondurur, cisim zeminin altına geçmez, kütle sonucu değiştirmez
+const d = new Deney({ h: 20 });
+d.toggle(); for (let i = 0; i < 30; i++) d.step(1 / 60);
+near('0,5 s', d.t, 0.5, 1e-9);
+d.toggle(); d.step(1); near('durdurulmuş', d.t, 0.5, 1e-9);
+d.toggle(); d.set('rate', 0.25); d.step(1); near('ağır çekim', d.t, 0.75, 1e-9);
+d.set('rate', 1); for (let i = 0; i < 200; i++) d.step(1 / 60);
+assert.equal(d.state, 'bitti'); near('yerde', d.now.y, 0, 1e-9);
+d.set('m1', 10); assert.equal(d.state, 'hazir'); near('kütle süreyi değiştirmez', d.T, 2.019, 0.0005);
+console.log(`${n + 4} kontrolün hepsi geçti.`);
