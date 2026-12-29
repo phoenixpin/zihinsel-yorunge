@@ -2,7 +2,7 @@
    Kapalı formüller, aynı formülle değil, ivmeden yola çıkan bağımsız bir sayısal
    çözümle (küçük zaman adımlarıyla toplama) ve rehberdeki değerlerle karşılaştırılır. */
 const assert = require('node:assert');
-const { calculateMotion, flightTime, ironRadius, GRAVITY } = require('../js/physics.js');
+const { calculateMotion, flightTime, ironRadius, speedFor, gravityRatio, LIMIT, RADIUS, GRAVITY } = require('../js/physics.js');
 const { Deney } = require('../js/simulation.js');
 
 // Yalnızca "ivme = -g" bilgisini kullanır.
@@ -90,6 +90,17 @@ assert.equal(o.changed, true); o.restore(); assert.equal(o.changed, false); near
 const w = new Deney({ tur: 'egik' }); w.seek(2); w.seek(0.5); near('görülen en ileri an', w.reach, 2, 0);
 w.toggle(); w.step(0.1); near('sürerken de korunur', w.reach, 2, 0); w.set('v0', 21); near('değer değişince sıfırlanır', w.reach, 0, 0);
 run(w); near('atış sonunda', w.reach, w.T, 1e-9); w.toggle(); near('yeniden atınca sıfırlanır', w.reach, 0, 0);
+
+// Atmosfer sınırı: büyük değerlerde de formüller bağımsız sayısal çözümle aynı kalır
+for (const [tur, params] of [['serbest', { h: 100000 }], ['dusey', { v0: 1400, h: 0 }], ['egik', { v0: 1400, angle: 45, h: 0 }], ['yatay', { v0: 1000, h: 40000 }]]) for (const g of ['dunya', 'mars', 'ay']) {
+  const e = new Deney({ tur, ...params }); e.set('gravity', g);
+  const p = e.params, num = numericFall(p.v0, p.angle, p.h, e.g, 1e-3), name = `büyük ${tur} ${g}`;
+  near(name + ' süre', e.T, num.t, 0.01); near(name + ' menzil', e.range(), num.x, 10); near(name + ' yükseklik', e.top(), num.top, 0.1);
+  assert.ok(e.top() <= LIMIT + 1e-6 || p.h > 0); n++; // yerden atılan top sınırı aşamaz
+}
+near('sınıra çıkaran hız', speedFor(LIMIT, 9.81), 1400.71, 0.01);
+const ayda = new Deney({ tur: 'dusey', v0: 1400 }); ayda.set('gravity', 'ay'); near('Ay\'da hız sınırı', ayda.params.v0, 569, 0);
+near('100 km\'de gerçek g oranı', gravityRatio(LIMIT, RADIUS.dunya), 0.9693, 0.0001);
 
 // Deney: durdurma zamanı dondurur, cisim zeminin altına geçmez, kütle sonucu değiştirmez
 const d = new Deney({ h: 20 });

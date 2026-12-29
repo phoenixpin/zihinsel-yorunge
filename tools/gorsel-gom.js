@@ -6,7 +6,10 @@ const dir = path.join(__dirname, '..', 'assets', 'textures');
 const PAKET = {
   'gorseller.js': ['gok', 'cim'],                                        // her sayfada, önce
   'gezegenler.js': ['ay', 'ay_gok', 'dunya', 'mars', 'mars_gok'],        // arkadan yüklenir
-  'genis/gok-genis.js': ['genis/gok_genis']                              // yalnızca geniş ekranda
+  'genis/gok-genis.js': ['genis/gok_genis'],                             // yalnızca geniş ekranda
+  'uydu/uydu-dunya.js': [0, 1, 2, 3, 4].map(i => 'uydu/dunya' + i),      // yükseğe çıkılınca
+  'uydu/uydu-mars.js': [0, 1, 2].map(i => 'uydu/mars' + i),
+  'uydu/uydu-ay.js': [0, 1, 2].map(i => 'uydu/ay' + i)
 };
 for (const [file, names] of Object.entries(PAKET)) {
   const lines = names.map(n => `  ${path.basename(n)}: 'data:image/jpeg;base64,${fs.readFileSync(path.join(dir, n + '.jpg')).toString('base64')}'`);

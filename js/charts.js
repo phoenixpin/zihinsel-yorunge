@@ -12,8 +12,9 @@
   const { niceStep, decimals } = root.Yazi;
 
   class Grafik {
-    constructor(svg, sim, pick, unit, range) {
-      Object.assign(this, { svg, sim, pick, unit, range, hover: null });
+    // pick: durumdan çizilecek değer; range: [en küçük, en büyük]; unit: ipucundaki birim
+    constructor(svg, sim) {
+      Object.assign(this, { svg, sim, pick: s => s.y, unit: '', range: () => [0, 1], hover: null });
       new ResizeObserver(() => { this.key = null; this.draw(); }).observe(svg);
       // Sayfa büyütülmüşse ekrandaki genişlik ile çizim genişliği farklıdır; oranla düzeltilir.
       const time = e => { const r = svg.getBoundingClientRect(); return this.inv((e.clientX - r.left) * svg.clientWidth / r.width); };
@@ -39,11 +40,12 @@
       const W = svg.clientWidth, H = svg.clientHeight;
       if (!W || !H) return false;
       svg.replaceChildren();
-      const L = 44, R = 12, T = 8, B = 20;
       const ts = niceStep(sim.T, 5), tMax = Math.ceil(sim.T / ts - 1e-9) * ts;
       let [lo, hi] = this.range(sim);
       const s = niceStep(hi - lo, 3);
       lo = Math.floor(lo / s + 1e-9) * s; hi = Math.ceil(hi / s - 1e-9) * s;
+      const names = []; for (let k = Math.round(lo / s); k <= Math.round(hi / s); k++) names.push(sayi(k * s, decimals(s)));
+      const L = Math.max(44, 12 + 7.4 * Math.max(...names.map(n => n.length))), R = 12, T = 8, B = 20; // sol boşluk en uzun sayıya göre
       const X = t => L + t / tMax * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
       this.X = X; this.Y = Y; this.top = T; this.bottom = H - B;
       this.inv = px => Math.max(0, (px - L) / (W - L - R) * tMax);
@@ -117,9 +119,10 @@
     body.replaceChildren(...times.filter(t => t <= sim.t + 1e-9).map(t => {
       const s = sim.at(t), tr = document.createElement('tr');
       const y = Math.max(0, s.y);
+      const far = Math.max(sim.maxHeight, sim.maxRange) >= 1000, d = far ? 1 : sim.planar ? 2 : 3; // büyük sayılarda basamak azalır
       const cells = sim.planar
-        ? [sayi(t, 2), sayi(s.x, 2), sayi(y, 2), sayi(s.vx, 2), sayi(s.vy, 2)]
-        : [sayi(t, 3), sayi(y, 3), sayi(s.vy, 3), sayi(s.ay, 2)];
+        ? [sayi(t, far ? 1 : 2), sayi(s.x, far ? 0 : 2), sayi(y, far ? 0 : 2), sayi(s.vx, d), sayi(s.vy, d)]
+        : [sayi(t, d), sayi(y, far ? 0 : 3), sayi(s.vy, d), sayi(s.ay, 2)];
       cells.forEach(x => {
         const td = document.createElement('td'); td.textContent = x; tr.appendChild(td);
       });

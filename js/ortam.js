@@ -9,6 +9,8 @@
   /* Kulenin üst döşemesi. Atış noktası (x = 0) döşemenin dışındadır: dik atılıp geri inen veya
      bırakılan top kuleye çarpmadan yere ulaşır. */
   const DECK = { x0: -5.4, x1: -0.5, z0: -1.6, z1: 4.4 };
+  const KULE = 100;                      // iskele kulenin en büyük boyu (m); üstünde balon taşır
+  const BALON = 53700;                   // balonla çıkılan rekor yükseklik (m; JAXA, 2013)
   const JALON = 2;                       // jalonun boyu (m)
 
   /* Zemin renkleri doğrusal ışık değeridir; doku, ortalamasına (ort) bölünüp bu renklerle çarpılır.
@@ -169,6 +171,7 @@
       this.group.add(this.tower, this.stand, this.rig, this.pole);
       scene.object3D.add(this.group);
       this.mobile = AFRAME.utils.device.isMobile() || AFRAME.utils.device.isMobileVR();
+      this.space = new root.Uzay(this.group, this.mobile);
       this.lights(); this.sky(); this.ground(); this.materials(); this.grass(); this.rocks(); this.dust(); this.buildPole();
       scene.systems.shadow.setShadowMapEnabled(true);
       renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -181,9 +184,25 @@
     // Geniş ekranda gökyüzünün iki kat ayrıntılısı arkadan yüklenir.
     loadWide() {
       if (this.mobile || !matchMedia('(min-width: 981px)').matches || this.el.renderer.capabilities.maxTextureSize < 8192) return;
+      const go = () => { this.fetch('genis/gok-genis'); this.high(); };
+      if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    },
+    fetch(name) {
+      this.asked = this.asked || new Set();
+      if (this.asked.has(name)) return;
+      this.asked.add(name);
       const s = document.createElement('script');
-      s.src = '../assets/textures/genis/gok-genis.js'; s.async = true;
-      addEventListener('load', () => document.head.appendChild(s), { once: true });
+      s.src = `../assets/textures/${name}.js`; s.async = true;
+      document.head.appendChild(s);
+    },
+    // Yüksekten görünüşün uydu katmanları; ilk gerektiğinde yüklenir. Hepsi gelince birden gösterilir.
+    high() {
+      const name = this.planet, names = this.space.layers(name);
+      if (this.layered === name) return;
+      if (!names.every(n => (root.Gorseller || {})[n])) { this.fetch('uydu/uydu-' + name); return; }
+      this.layered = name;
+      let left = names.length;
+      names.forEach((n, i) => this.texture(n, t => { if (this.planet !== name) return; this.space.setLayer(i, t); if (!--left) this.space.setCount(names.length); }));
     },
 
     lights() {
@@ -385,7 +404,7 @@
     },
     // i. top (x, z) noktasında m kilogramla ve v süratiyle yere çarptı.
     impact(i, x, z, m, v, g) {
-      const P = GEZEGEN[this.planet], d = this.puffs[i], rnd = random(911 + i * 77), power = Math.min(1.5, 0.35 + 0.028 * v * Math.cbrt(m));
+      const P = GEZEGEN[this.planet], d = this.puffs[i], rnd = random(911 + i * 77), power = Math.min(5, 0.35 + 0.028 * v * Math.cbrt(m));
       Object.assign(d, { t: 0, x, z, g, air: P.hava });
       for (let k = 0; k < d.v.length; k += 3) {
         const a = rnd() * 6.283, up = (0.5 + 1.9 * rnd()) * power, out = (0.25 + 0.95 * rnd()) * power;
@@ -422,7 +441,7 @@
       entry.map = new THREE.TextureLoader().load(src, t => {
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = Math.min(8, this.el.renderer.capabilities.getMaxAnisotropy());
-        if (!/gok/.test(name)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        if (!/gok|\d$/.test(name)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
         entry.ready = true;
         entry.wait.splice(0).forEach(f => f(t));
       });
@@ -438,6 +457,8 @@
       u.golgeKoyu.value = P.golge; u.gunesSin.value = Math.sin(e); u.gunesCos.value = Math.cos(e);
       this.sun.color.set(P.isik[0]); this.sun.intensity = P.isik[1] / Math.sin(e) * Math.sin(62 * RAD); // yatay zemin her yerde benzer aydınlıkta
       this.fill.color.set(P.yer[0]); this.fill.groundColor.set(P.yer[1]); this.fill.intensity = P.yer[2];
+      this.space.setPlanet(name, e);
+      this.layered = '';
       const rocky = name !== 'dunya';
       this.stones.visible = this.stoneShadows.visible = rocky;
       if (rocky) this.placeRocks(P);
@@ -446,6 +467,7 @@
     },
     // Eldeki görselleri geçerli gezegene giydirir. Gezegen bu arada değiştiyse geç gelen görsel yok sayılır.
     dress() {
+      if (this.asked && this.asked.has('uydu/uydu-' + this.planet)) this.high();
       const name = this.planet, P = GEZEGEN[name], u = this.u, dome = this.dome.material, mine = f => t => { if (this.planet === name) f(t); };
       const note = document.getElementById('acilis'); // gökyüzü gelene kadar görünen yazı
       const cover = mine(t => { if (note) note.hidden = true; dome.map = t; dome.color.set('#ffffff'); dome.needsUpdate = true; this.reflect(name, t.image); });
@@ -480,10 +502,11 @@
     /* Güneş, yandan bakan gözlemcinin tam arkasındadır; gölgeler ondan uzağa düşer.
        Böylece topun gölgesi topla aynı x değerinde kalır ve yatay hareketi gösterir. */
     aim() {
-      const h = this.h || 0, s = this.sun, e = GEZEGEN[this.planet].gunes * RAD, reach = 6 + h * 0.75;
-      s.target.position.set(-1.5, h / 2, 0);
-      s.position.set(-1.5, h / 2 + Math.sin(e) * 50, Math.cos(e) * 50);
-      Object.assign(s.shadow.camera, { left: -8, right: 8, top: reach + 3, bottom: -reach - 3, near: 1, far: 110 });
+      const h = this.h || 0, s = this.sun, e = GEZEGEN[this.planet].gunes * RAD, tall = h <= KULE;
+      const mid = tall ? h / 2 : h, reach = tall ? 6 + h * 0.75 : 9, D = tall ? 50 + h : 50; // balonda yalnızca döşemenin gölgesi vardır
+      s.target.position.set(-1.5, mid, 0);
+      s.position.set(-1.5, mid + Math.sin(e) * D, Math.cos(e) * D);
+      Object.assign(s.shadow.camera, { left: -8, right: 8, top: reach + 3, bottom: -reach - 3, near: 1, far: 2 * D + 10 });
       s.shadow.camera.updateProjectionMatrix();
       s.shadow.needsUpdate = true;
     },
@@ -496,9 +519,11 @@
       const u = this.u;
       u.uzunluk.value = length; u.anaAralik.value = major; u.araAralik.value = minor; u.cizgi.value = line;
       u.daire.value = h > 0 ? 0 : 1;
-      u.ufuk.value = Math.max(420, span * 6);
+      // Çayır yalnızca yakın çevredir; ötesini uzay.js çizer.
+      u.ufuk.value = Math.min(2500, Math.max(420, span * 6));
+      if (span > 250 || h > 60) this.high();
       this.floor.scale.setScalar(u.ufuk.value * 1.05);
-      const key = JSON.stringify([h, tur, units]);
+      const key = JSON.stringify([h, tur, units, h > KULE && this.planet]);
       if (key === this.key) return;
       this.key = key; this.h = h;
       // Jalon düzeneğin yakınında ama gözlemcinin önünü kapatmayacak bir yerdedir.
@@ -510,13 +535,18 @@
       this.aim();
     },
 
-    // Yüksekliği ayara göre değişen iskele kule
+    // Yüksekliği ayara göre değişen iskele kule; 100 metrenin üstünde balonun taşıdığı döşeme
     buildTower(h) {
       empty(this.tower);
       if (!(h > 0)) return;
-      const { x0, x1, z0, z1 } = DECK, steel = [], rail = [], floors = h < 0.6 ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.12) / (floors || 1);
+      const { x0, x1, z0, z1 } = DECK, steel = [], rail = [], floors = h < 0.6 || h > KULE ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.12) / (floors || 1);
       const xs = [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], zs = [z0 + 0.1, (z0 + z1) / 2, z1 - 0.1];
-      for (const x of xs) for (const z of zs) if (x !== xs[1] || z !== zs[1]) steel.push([[x, 0, z], [x, h - 0.05, z], 0.05]);
+      if (h <= KULE) for (const x of xs) for (const z of zs) if (x !== xs[1] || z !== zs[1]) steel.push([[x, 0, z], [x, h - 0.05, z], 0.05]);
+      if (h > KULE) {
+        for (const z of zs) steel.push([[xs[0], h - 0.14, z], [xs[2], h - 0.14, z], 0.06]);
+        for (const x of xs) steel.push([[x, h - 0.14, zs[0]], [x, h - 0.14, zs[2]], 0.06]);
+        if (this.planet === 'dunya' && h <= BALON) this.buildBalloon(h, steel);
+      }
       // Her katta yatay kuşak ve iki gözde birbirine ters çapraz
       for (let k = 1; k <= floors; k++) {
         const y = k * step, y0 = y - step;
@@ -538,6 +568,20 @@
       }
       this.tower.add(rods(this.m.steel, steel), rods(this.m.yellow, rail),
         box(this.m.wood, x1 - x0, 0.06, z1 - z0, (x0 + x1) / 2, h - 0.03, (z0 + z1) / 2));
+    },
+
+    /* Helyum balonu. Hava inceldikçe gaz genleşir; balon yerde dar ve uzun, yukarıda geniş ve yuvarlaktır. */
+    buildBalloon(h, ropes) {
+      const THREE = AFRAME.THREE, { x0, x1, z0, z1 } = DECK, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = smooth(h / 35000);
+      const ring = h + 11, neck = h + 17, r = 5.5 + 19 * k, tall = r * (2.5 - 0.75 * k);
+      for (const x of [x0 + 0.1, x1 - 0.1]) for (const z of [z0 + 0.1, z1 - 0.1]) ropes.push([[x, h, z], [cx, ring, cz], 0.022]);
+      ropes.push([[cx, ring, cz], [cx, neck, cz], 0.03]);
+      const outline = [];
+      for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * Math.PI; outline.push(new THREE.Vector2(Math.max(0.05, r * Math.sin(a) ** (1 + 0.6 * (1 - t))), tall * (1 - Math.cos(a)) / 2)); }
+      const skin = this.m.skin || (this.m.skin = new THREE.MeshStandardMaterial({ color: '#f4f4f0', emissive: '#8f969c', emissiveIntensity: 0.4, roughness: 0.42, metalness: 0, transparent: true, opacity: 0.93, side: THREE.DoubleSide }));
+      const balloon = new THREE.Mesh(new THREE.LatheGeometry(outline, 80), skin);
+      balloon.position.set(cx, neck, cz);
+      this.tower.add(balloon);
     },
 
     /* Atış düzeneği. stand: yerinde duran parçalar (raylar, mıknatıs kolu); rig: fırlatıcılar.
@@ -612,11 +656,15 @@
     ballShadow(i, x, y, z, r, on) {
       const e = GEZEGEN[this.planet].gunes * RAD, height = y + r;
       // Güneşin gökteki genişliği gölgenin kenarını yükseklikle yumuşatır (Dünya ve Ay'da 0,53°).
-      this.u.golge.value[i].set(x, z - height / Math.tan(e), on ? r : 0, 0.0047 * height / Math.sin(e));
+      this.u.golge.value[i].set(x, z - height / Math.tan(e), on && height < 400 ? r : 0, 0.0047 * height / Math.sin(e));
     },
 
-    // eye: gözün yeri; near: gözlemci yerde ve yakında mı?
-    follow(eye, near) {
+    // eye: gözün yeri; near: gözlemci yerde ve yakında mı? under: gezegen küresinin sahneye değdiği nokta
+    follow(eye, near, under) {
+      const high = this.space.follow(eye, under);
+      if (high) this.high();
+      this.dome.visible = high < 1;
+      this.floor.visible = eye.y < this.u.ufuk.value;
       this.dome.position.copy(eye);
       this.earth.position.copy(eye).add(this.earthAt);
       this.earth.lookAt(eye);
@@ -627,5 +675,5 @@
     }
   });
 
-  root.Ortam = { DECK, LANE, GEZEGEN };
+  root.Ortam = { DECK, LANE, KULE, BALON, GEZEGEN };
 })(self);

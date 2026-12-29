@@ -23,7 +23,7 @@
     if (sim.planar) S = Math.max(S, X / Math.max(8, 27 * aspect - 9));
     if (vr) S = 0.85 * distance / VR_DISTANCE;
     S *= big;
-    const mast = Math.min(-3.2 * S, h > 0 ? root.Ortam.DECK.x0 - 1.4 - 0.6 * S : -1.6);
+    const mast = Math.min((sim.planar ? -3.2 : -4.8) * S, h > 0 ? root.Ortam.DECK.x0 - 1.4 - 0.6 * S : -1.6);
     const right = sim.planar ? Math.max(8 * S, X + 3.2 * S) : (sim.params.compare ? gap : 0) + 5.5 * S;
     return { S, mast, left: mast - 3 * S, right, distance,
       top: h > 0 ? Math.max(H + 2.6 * S, h + 2 + 2.2 * S) : H + 2.6 * S, bottom: (h > 0 ? -2.6 : -1.8) * S }; // kulenin öne taşan ayakları ve korkuluğu da sığsın
@@ -61,6 +61,11 @@
         this.world.add(...Object.values(objects));
         return { i, ...objects, path: new root.Yorunge(this.world, COLORS[c], INKS[c]) };
       });
+      this.pin = root.Yazi.makeLabel(1);
+      this.pin.write('▾ Atış yeri', 'center');
+      this.pin.center.y = -0.1;
+      this.pin.visible = false;
+      this.el.object3D.add(this.pin);
       this.old = new root.Yorunge(this.world, '#ffffff', '#e4eae5', true); // önceki atış
 
       this.sim.onChange(what => { if (what !== 'tick') this.layout(); });
@@ -137,7 +142,7 @@
     // Topun gerçek boyu ve o an kaç kat büyük çizildiği
     scaleNote() {
       const b = this.balls[0], { sayi } = root.Yazi;
-      if (!b.k) return '';
+      if (!b.k || !this.world.visible) return '';
       const size = 'çapı ' + sayi(root.Fizik.ironRadius(b.mass) * 200, 0) + ' cm';
       return b.k < 1.05 ? `Demir top gerçek boyunda (${size})`
         : `Demir top ${sayi(b.k, b.k < 9.95 ? 1 : 0)} kat büyük çiziliyor (gerçek ${size})`;
@@ -148,6 +153,9 @@
       const { sim } = this, { rate, stopTop, ...rest } = sim.params, f = this.free();
       this.real.setPlanet(rest.gravity);
       this.lastSize = f.W + 'x' + f.H;
+      // Hız oku, atıştaki en büyük hıza göre küçülür; 1.400 m/s'de de ekrana sığar.
+      const fastest = Math.max(...sim.bodies.flatMap(i => [sim.at(0, i).speed, sim.at(sim.duration(i), i).speed]));
+      this.vScale = V_SCALE * Math.min(1, 38 / fastest);
       const old = this.show.ghost && rest.tur !== 'serbest' ? sim.ghost : null;
       this.frame = frame(sim, f.w / f.h, this.el.is('vr-mode'), this.gap(), old, this.big);
       this.scale = this.frame.S;
@@ -194,7 +202,9 @@
        bakarken kırmızı beyaz kuşaklı ölçü direğinden okunur. */
     buildRulers(at) {
       const THREE = AFRAME.THREE, S = this.scale, { sim, near } = this, H = sim.maxHeight, { h } = sim.params;
-      const { sayi, makeLabel, niceStep, decimals } = root.Yazi, { step, length } = this.groundScale(), { LANE } = root.Ortam;
+      const { sayi, birim, makeLabel, niceStep, decimals } = root.Yazi, { step, part, length } = this.groundScale(), { LANE } = root.Ortam;
+      // Cetveldeki bütün sayılar aynı birimdedir: en büyüğü 10 km'yi geçiyorsa kilometre.
+      const scale = (top, gap) => { const [k, unit] = birim(top); return x => sayi(x / k, decimals(gap / k)) + ' ' + unit; };
       root.Cizim.clear(this.ruler);
       const text = (str, x, y, z, k, align) => {
         const t = makeLabel(0.8 * k);
@@ -208,15 +218,24 @@
         const e = this.stand, side = near ? -LANE : LANE, list = [];
         for (let n = Math.floor(length / step + 1e-9); n >= (near ? 1 : 0); n--) list.push(n * step);
         if (this.view === 'dusus') list.reverse();
+        const along = scale(length, step);
         for (const x of list) {
           const k = at(x, 0, side), bearing = Math.atan2(side - e.z, x - e.x);
           if (near && this.view !== 'top' && last !== Infinity && Math.abs(turn(bearing - last)) < 0.15) continue;
           last = bearing;
-          text(sayi(x, decimals(step)) + (x ? ' m' : ''), x, near ? 0.5 * k : -0.15 * S, side, k, 'center');
+          text(x ? along(x) : '0', x, near ? 0.5 * k : -0.15 * S, side, k, 'center');
         }
       }
       if (near) return;
 
+      if (length > 1000) { // zemindeki çizgiler bu uzaklıktan görünmez; cetvel ayrıca çizilir
+        const white = new THREE.MeshBasicMaterial({ color: '#ffffff' }), bar = (w, d, x) => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02 * S, d), white);
+          m.position.set(x, 0, 0); this.ruler.add(m);
+        };
+        bar(length, 0.06 * S, length / 2);
+        for (let n = 0; n * part <= length + 1e-6; n++) bar(0.05 * S, (n % 5 ? 0.5 : 1.1) * S, n * part);
+      }
       const x = this.frame.mast, big = H > 20 ? niceStep(H, 5) : H > 10 ? 5 : H > 4 ? 2 : 1;
       const small = H > 20 ? big / 5 : 1, count = Math.max(1, Math.ceil(H / small - 1e-9)), w = Math.max(0.05, 0.13 * S);
       for (let k = 0; k < count; k++) {
@@ -224,10 +243,11 @@
         m.position.set(x, (k + 0.5) * small, 0);
         this.ruler.add(m);
       }
+      const up = scale(count * small, big);
       const odd = h > 0 && Math.abs(h / big - Math.round(h / big)) > 1e-9; // h, ana çizgilerden birinde değil
       for (let y = 0; y <= count * small + 1e-9; y += big)
-        if (!(odd && Math.abs(h - y) < 1.1 * S)) text(sayi(y, decimals(big)) + ' m', x - 0.35 * S, y, 0, S, 'right');
-      if (odd) text(root.Yazi.kisa(h) + ' m', x - 0.35 * S, h, 0, S, 'right');
+        if (!(odd && Math.abs(h - y) < 1.1 * S)) text(up(y), x - 0.35 * S, y, 0, S, 'right');
+      if (odd) text(root.Yazi.mesafe(h, h >= 10000 ? 1 : Number.isInteger(h) ? 0 : 1), x - 0.35 * S, h, 0, S, 'right');
       if (h > 0) root.Cizim.dashes(this.ruler, x, h, root.Ortam.DECK.x0, h, 0, S, '#ffffff', 0.8);
     },
 
@@ -279,7 +299,7 @@
 
       if (planar) {
         // Oklar cismin merkezinden gerçek yönlerinde çıkar; bileşenler ancak ayırt edilecek boydaysa çizilir.
-        const dx = now.vx * V_SCALE * S, dy = now.vy * V_SCALE * S, sgn = dy >= 0 ? 1 : -1;
+        const dx = now.vx * this.vScale * S, dy = now.vy * this.vScale * S, sgn = dy >= 0 ? 1 : -1;
         const parts = flying && show.components && i === 0 && Math.abs(dx) > 0.3 * S && Math.abs(dy) > 0.3 * S;
         const arrow = (a, ux, uy, visible) => { a.position.set(x, cy, z); a.setVector(ux, uy, S); a.visible = a.visible && visible; };
         arrow(b.v, dx, dy, flying && show.velocity);
@@ -293,7 +313,7 @@
       } else {
         // Düşey harekette oklar topun yanında durur; iki cisim varsa her birininki dış yanındadır.
         const side = compare && i === 0 ? -1 : 1, aside = compare ? side : -1, va = rr + 0.35, aa = rr + (compare ? 0.85 : 0.35);
-        put(b.v, 0, 0, side * va, 0); b.v.setLength(now.vy * V_SCALE * S, S); b.v.visible = b.v.visible && flying && show.velocity;
+        put(b.v, 0, 0, side * va, 0); b.v.setLength(now.vy * this.vScale * S, S); b.v.visible = b.v.visible && flying && show.velocity;
         put(b.a, 0, 0, aside * aa, 0); b.a.setLength(now.ay * A_SCALE * S, S); b.a.visible = b.a.visible && flying && show.acceleration;
         const out = Math.max(va, compare ? aa : 0) + 0.3;
         label(b.vText, speed, flying && show.velocity, side > 0 ? 'left' : 'right'); put(b.vText, 0, 0, side * out, 0.4);
@@ -333,7 +353,7 @@
       // Sekme arka plandayken biriken uzun süreyi tek karede atlatma.
       const seconds = Math.min(delta, 250) / 1000;
       sim.step(seconds);
-      if (running && started && sim.t > 0) root.Ses.launch(sim.launch(0).v0, sim.params.gravity);
+      if (running && started && sim.t > 0) root.Ses.launch(sim.launch(0).v0, sim.params.gravity, sim.params.h);
       this.balls.forEach(b => this.contact(b, running));
       this.real.blow(seconds * sim.params.rate);
       this.draw();
@@ -349,6 +369,7 @@
      VR'da bakış yönünü ve göz yüksekliğini gözlük verir. */
   AFRAME.registerComponent('gozlem-noktasi', {
     init() {
+      this.fit = 30; // yandan bakışta deneyin sığdığı uzaklık (m)
       this.orbit = { yaw: root.deney.planar ? 0.14 : 0.24, pitch: -0.04, zoom: 1 };
       this.look = { yaw: 0, pitch: 0, zoom: 1, free: false };
       this.keys = new Set();
@@ -366,7 +387,8 @@
       const spread = () => { const [p, q] = [...pointers.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
       const zoomBy = k => {
         if (this.scene().near) this.look.zoom = clamp(this.look.zoom * k, 0.3, 1.25);
-        else this.orbit.zoom = clamp(this.orbit.zoom * k, 0.35, 1.8);
+        // Yandan bakarken uzaklaşma atmosfer sınırına kadar sürer; ilerledikçe hızlanır.
+        else { const z = this.orbit.zoom; this.orbit.zoom = clamp(z * (z > 1.8 || (z > 1.7 && k > 1) ? k ** 3 : k), 0.35, Math.max(1.8, 2.8 * root.Fizik.LIMIT / this.fit)); }
       };
       c.addEventListener('pointerdown', e => {
         if (document.activeElement) document.activeElement.blur();
@@ -447,9 +469,12 @@
       if (s.view === 'yan') {
         const { left, right, top, bottom } = s.frame, tan = Math.tan(22.5 * RAD), tv = tan * f.h / f.H, th = tan * f.w / f.H;
         const fit = Math.max((top - bottom) / 2 / tv, (right - left) / 2 / th) * 1.03, dist = fit * orbit.zoom, half = fit * tv;
-        const cy = Math.max(top - half, half * 0.52); // zemin çizgisi alt dörtte bire gelir, üstte gökyüzü kalır
-        return { x: (left + right) / 2 + Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * dist, y: Math.max(1.2, cy + Math.sin(orbit.pitch) * dist),
-          z: Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * dist, yaw: orbit.yaw, pitch: -orbit.pitch, fov: 45, ground: dist < 25 };
+        this.fit = fit;
+        // Çok uzaklaşınca göz yükselir ve atış yerine yukarıdan bakar.
+        const far = clamp(Math.log(orbit.zoom / 1.8) / Math.log(12), 0, 1), climb = orbit.pitch + 0.4 * far * far * (3 - 2 * far);
+        const cy = mix(Math.max(top - half, half * 0.52), 0, far); // zemin çizgisi alt dörtte bire gelir, üstte gökyüzü kalır
+        return { x: (left + right) / 2 + Math.sin(orbit.yaw) * Math.cos(climb) * dist, y: Math.max(1.2, cy + Math.sin(climb) * dist),
+          z: Math.cos(orbit.yaw) * Math.cos(climb) * dist, yaw: orbit.yaw, pitch: -climb, fov: 45, ground: dist < 25, dist };
       }
       // Dar ekranda görüş açısı büyür ki düzenek de topun yolu da kadraja girsin.
       const wide = clamp(Math.max(Math.tan(FOV * RAD / 2), 0.5 * f.H / f.w), 0.4, 0.9), fov = 2 * Math.atan(wide * look.zoom) / RAD;
@@ -485,7 +510,7 @@
         cam.getWorldPosition(s.eye);
         s.right.set(Math.cos(o.rotation.y), 0, -Math.sin(o.rotation.y));
         s.up.set(0, 1, 0);
-        s.real.follow(s.eye, st.y === 0);
+        s.real.follow(s.eye, st.y === 0, { x: s.eye.x, z: s.eye.z });
         return;
       }
       if (this.view !== s.view) { // bakış yeri değişti: kamera yeni yerine yumuşakça gider
@@ -497,7 +522,7 @@
       const goal = this.pose(seconds);
       let p = goal;
       const blend = (a, k) => ({ x: mix(a.x, goal.x, k), y: mix(a.y, goal.y, k), z: mix(a.z, goal.z, k), yaw: a.yaw + turn(goal.yaw - a.yaw) * k,
-        pitch: mix(a.pitch, goal.pitch, k), fov: mix(a.fov, goal.fov, k), ground: goal.ground });
+        pitch: mix(a.pitch, goal.pitch, k), fov: mix(a.fov, goal.fov, k), ground: goal.ground, dist: goal.dist });
       if (this.from) {
         this.k = Math.min(1, this.k + seconds / 0.9);
         p = blend(this.from, this.k * this.k * (3 - 2 * this.k));
@@ -515,13 +540,18 @@
       const glide = this.calm ? 1 : 1 - Math.exp(-seconds * 11); // panel açılıp kapanınca görüntü sıçramaz, kayar
       off.x += ((i.right - i.left) / 2 - off.x) * glide; off.y += ((i.bottom - i.top) / 2 - off.y) * glide;
       const ox = Math.round(off.x), oy = Math.round(off.y);
-      const key = [f.W, f.H, ox, oy, p.fov.toFixed(3)].join();
+      const near = this.from || !p.dist ? 0.05 : Math.max(0.05, p.dist * 1e-3);
+      const key = [f.W, f.H, ox, oy, p.fov.toFixed(3), near.toPrecision(2)].join();
       if (key !== this.lens || !cam.view) {
         this.lens = key;
-        cam.fov = p.fov;
+        cam.fov = p.fov; cam.near = near;
         cam.setViewOffset(f.W, f.H, ox, oy, f.W, f.H);
       }
-      s.real.follow(s.eye, p.ground && p.y < 14);
+      // Çok uzaktan deney tek nokta kalır; yerini bir etiket gösterir.
+      const afar = !!p.dist && this.orbit.zoom >= 9;
+      s.world.visible = !afar; s.pin.visible = afar;
+      if (afar) s.pin.setSize(0.034 * p.dist);
+      s.real.follow(s.eye, p.ground && p.y < 14, s.view === 'yan' ? { x: s.sim.maxRange / 2, z: 0 } : { x: s.eye.x, z: s.eye.z });
     }
   });
 

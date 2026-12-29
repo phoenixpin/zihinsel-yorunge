@@ -42,7 +42,7 @@
     /* x0, z0: cismin sahnedeki başlangıç yeri, r: çizilen yarıçap, at(x, y): o noktadaki yazı ve
        çizgi ölçeği, edge: menzil yazısının konacağı saha kenarı (z) */
     build(sim, i, x0, z0, r, at, edge) {
-      const THREE = AFRAME.THREE, { sayi, makeLabel } = root.Yazi, { faded } = this;
+      const THREE = AFRAME.THREE, { mesafe, makeLabel } = root.Yazi, { faded } = this;
       this.empty();
       const T = this.T = sim.duration(i), top = this.top = sim.topTime(i), tur = sim.params.tur;
       const thin = Math.min(0.1, r * 0.38 / at(x0, sim.params.h)); // nokta, topun kendisinden küçük kalır
@@ -80,10 +80,10 @@
         }
         this.tube = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: this.color, transparent: faded, opacity: faded ? 0.6 : 1 }));
         this.dots.parent.add(this.tube);
-        text(this.landing, (faded ? 'önceki ' : 'R = ') + sayi(R, 2) + ' m', x0 + R, (i || faded ? -2.25 : -1.2) * R1, edge, R1);
+        text(this.landing, (faded ? 'önceki ' : 'R = ') + mesafe(R), x0 + R, (i || faded ? -2.25 : -1.2) * R1, edge, R1);
       }
       if (top > 0) {
-        const x = x0 + (sim.planar ? sim.at(top, i).x : 0), S = at(x, H), label = (faded ? 'önceki ' : 'h_{max} = ') + sayi(H, 2) + ' m';
+        const x = x0 + (sim.planar ? sim.at(top, i).x : 0), S = at(x, H), label = (faded ? 'önceki ' : 'h_{max} = ') + mesafe(H);
         if (sim.planar) {
           if (!faded) dashes(this.apex, x, 0, x, H, z0, S, this.color);
           // İki yörünge varken alçak olanın yazısı eğrinin altına, yüksek olanınki üstüne gelir.

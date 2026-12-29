@@ -21,8 +21,11 @@ Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve in
 | H | Yardımı açar |
 | Fare | Sürükleyince çevreye bakılır, tekerlek yaklaştırır, çift tık bakışı ilk hâline döndürür |
 
-Hız, yükseklik ve kütle üç yolla değişir: kutuya yazarak (12,5 gibi ondalık da olur), aşağı ve yukarı oklarla (birer birer, basılı tutunca sürer) veya çizgiyi çekerek. Klavyede kutunun içindeyken ↑ ↓ 1, Shift ile 0,1 değiştirir. Sınırın dışında yazılan değer en yakın sınıra çekilir ve bu söylenir.
-Her panel köşesindeki okla kapanır; yerinde onu geri açan küçük bir sekme kalır. **Seyir modunda** hepsi kapanır, köşede yalnızca Başlat/Durdur kalır; fareyi oynatınca öteki düğmeler gelir. "Grafikler" düğmesi canlı grafikleri sahnenin üstünde gösterir: grafiğin üzerinde sürükleyince top o ana gider, başlığına tıklayınca o grafik kapanıp ötekiler büyür.
+Hız, yükseklik ve kütle üç yolla değişir: kutuya yazarak ("12,5", "40.000" veya "40 km"), aşağı ve yukarı oklarla (adım sayının büyüklüğüne uyar: 1, 10, 100, 1.000; Shift ile onda biri) veya çizgiyi çekerek. Çizginin başı küçük değerleri tek tek gezer, sonu katlanarak artar. Sınırın dışında yazılan değer en yakın sınıra çekilir ve bu söylenir.
+Fare sahneye geçince paneller kendiliğinden çekilir, köşede yalnızca Başlat/Durdur kalır; fareyi ekranın kenarına götürünce geri gelirler. Ayarlar'dan kapatılabilir.
+Yandan bakarken tekerlekle atmosfer sınırına kadar uzaklaşılabilir.
+
+Her panel köşesindeki okla kapanır; yerinde onu geri açan küçük bir sekme kalır. **Seyir modunda** hepsi kapanır, köşede yalnızca Başlat/Durdur kalır; öteki düğmeler onun üstüne gelince açılır. "Grafikler" düğmesi canlı grafikleri sahnenin üstünde gösterir: grafiğin üzerinde sürükleyince top o ana gider, başlığına tıklayınca o grafik kapanıp ötekiler büyür.
 Büyük yazı, ses ve tam ekran sağ üstteki "Ayarlar" menüsündedir. "Büyük yazı" panelleri ve sahnedeki yazıları büyütür; sınıfta yansıtırken veya az gören öğrenci için uygundur.
 
 Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; tablo kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
@@ -48,6 +51,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/controls.js` | Denetimleri, ölçümleri ve grafikleri deneye bağlar |
 | `js/paneller.js` | Panellerin açılıp kapanması, seyir modu, sahne üstündeki grafikler, ayarlar menüsü |
 | `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, kule, fırlatıcı, mıknatıs, çarpma izi |
+| `js/uzay.js` | Yükseklerden görünüş: uydu görüntüsü, bulutlar, kavisli ufuk, kararan gökyüzü |
 | `js/scene.js` | Toplar, oklar, yazılar ve bakış yerleri |
 | `js/trajectory.js` | İz noktaları, yörünge çizgisi, tepe ve menzil işaretleri, önceki atış |
 | `js/vectors.js` | Hız ve ivme okları |
@@ -59,11 +63,14 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir (`dist/`): `node tools/tek-dosya.js` |
 | `tools/surum.js` | Her değişiklikten sonra çalıştırılır; tarayıcıların eski dosyaları kullanmasını önler: `node tools/surum.js` |
 | `tools/gorsel-gom.js` | Görselleri sayfanın okuyacağı dosyalara gömer: `node tools/gorsel-gom.js` |
+| `tools/uydu.js` | Uydu katmanlarını indirip atış yerine göre haritaya çevirir |
 | `tools/gezegen-gok.js` | Ay ve Mars ufkunu üretir |
 
 ## Fizik
 
 x = v₀ cos(θ) t, y = h + v₀ sin(θ) t − ½gt², vₓ = v₀ cos(θ), vᵧ = v₀ sin(θ) − gt. Serbest düşmede v₀ = 0, düşey atışta θ = 90°, yatay atışta θ = 0°. Yukarı yön pozitiftir, hava direnci yoktur. Yükseklik topun alt noktasından ölçülür.
+Yükseklik 100 km'ye kadar seçilebilir: Dünya'da atmosferin kabul edilen sınırı (Kármán çizgisi). Karşılaştırma için Mars ve Ay'da da aynıdır. Hız sınırı, yerden dik atılan topu tam bu yüksekliğe çıkaran hızdır (Dünya'da 1.400 m/s). g her yükseklikte sabit alınır ve sürtünme yoktur; gerçekte 100 km'de g yaklaşık %3 daha küçüktür, bu da panelde yazar. Hesap düz yer içindir; küre biçimli Dünya yalnızca görüntüdedir.
+100 metreye kadar topu kule, 53,7 km'ye kadar helyum balonu taşır (balonla çıkılan rekor yükseklik, JAXA 2013); üstündeki döşeme hayalidir ve öyle yazılır.
 Sahnede 1 birim 1 metredir ve "Gerçek hız" seçiliyken hareket gerçek süresinde olur.
 
 Toplar demirdir (1 kg'lık topun çapı 6 cm). Yakından gerçek boyundadır; uzaktan görünsün diye büyütüldüğünde kaç kat olduğu ekranda yazar.

@@ -19,7 +19,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - İkinci cisim serbest düşmede farklı kütleli, düşey atışta farklı hızlı, yatay atışta serbest bırakılan, eğik atışta farklı açılıdır (`Deney.launch(1)`). Sahne ve grafikler `at(t, i)`, `duration(i)`, `top(i)`, `range(i)` ile okur.
 - Değişken denetimleri `sayfa.js`'de `number` (kutu, oklar, çizgi) ile, açı ise `slider` ile kurulur. Değerler ondalıklı olabilir; ekrana `Yazi.kisa` ile yaz, tam sayı varsayma. Klavye ve ekran okuyucu kutuyu kullanır, çizgi ve ok düğmeleri sekme sırasında değildir.
 - Kutuya yazarken harf ve rakam kısayolları çalışmamalı; Boşluk yazılanı uygulayıp deneyi başlatır.
-- Paneller, seyir modu ve ayarlar menüsü `js/paneller.js` içindedir. Durum yalnızca `shut` kümesinde ve `card` değişkeninde tutulur; görünüş `body` sınıflarından (`k-sol`, `seyir`, `kartli`, `sakin`) gelir. Grafikler tek kopyadır, sağ panel ile kart arasında taşınır; ikinci kopya üretme.
+- Paneller, seyir modu ve ayarlar menüsü `js/paneller.js` içindedir. Durum yalnızca `shut` kümesinde (elle kapatılanlar), `away` (kendiliğinden gizlenme) ve `card` değişkenlerinde tutulur; görünüş `body` sınıflarından (`k-sol`, `seyir`, `kartli`, `dokundu`) gelir. Grafikler tek kopyadır, sağ panel ile kart arasında taşınır; ikinci kopya üretme.
 - Yeni bir ayar (erişilebilirlik, ses vb.) üst çubuğa değil Ayarlar menüsüne eklenir.
 - `controls.js` sayfada bulunmayan denetimi atlar. Denetim eklemek için `sayfa.js`'e uygun `id` ile eklemek yeter.
 - Yazı, ok ve top boyu bakış uzaklığıyla ölçeklenir (`scene.js`, `frame`, `scaleAt`, `magnify`); atış 3 metre de olsa 500 metre de olsa okunur kalmalı.
@@ -28,6 +28,11 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - İki cisim aynı yerden atılmaz: yatay ve eğik atışta ikincisi 45 cm arkadaki düzenekten çıkar, düşey harekette yan yana dururlar (`scene.js`, `place`).
 - Bakış yerleri (`scene.js`, `gozlem-noktasi`): `yakin`, `yan`, `dusus`, `top`. Kamera, panellerin arasında kalan boş alana ortalanır (`setInset`).
 - Hareket eden her şey `sim.t`'den hesaplanır; zaman çubuğu geri sarılınca fırlatıcı, iz ve çukur da geri döner. Yeni hareket eklerken buna uy.
+- Yükseklik sınırı `physics.js` `LIMIT` (100 km), hız sınırı `Deney.max(key)`. g sabit, sürtünme yok; bunu değiştirme (kullanıcının kararı). Gerçekten sapmayı `controls.js` `gravityNote` söyler.
+- Yükseklerden görünüş `js/uzay.js` içindeki tek gölgelendiricidir; göz 80 metreyi geçince belirir, 700 metrede fotoğraf gökyüzünün yerini alır. Opak listede, elle karışımla çizilir: `transparent: true` yaparsan döşemenin üstüne çizilir.
+- Deney düz yerde hesaplanır, görüntü küredir; `follow(..., under)` kürenin değme noktasını bakılan yerin altında tutar.
+- Uydu katmanları (`uydu/uydu-*.js`) yalnızca gerekince yüklenir. Sahne yönleri gerçektir: +x doğu, −z kuzey.
+- 100 m üstünü `mesafe` ile yaz; 10 km'den sonra kilometreye geçer.
 - Sahadaki her şey gerçek ölçüdedir. Top demirdir, boyu `physics.js` `ironRadius` ile kütleden hesaplanır; uzaktan görünsün diye büyütülürse kaç kat büyüdüğü ekranda yazar.
 - Güneş yandan bakan gözlemcinin arkasındadır; topun gölgesi bu yüzden topla aynı x değerinde kalır. Güneşin yönünü değiştirme.
 - Zemin çizgileri, kraterler ve top gölgesi `ortam.js` içindeki zemin gölgelendiricisinde çizilir; ayrı nesne ekleme.

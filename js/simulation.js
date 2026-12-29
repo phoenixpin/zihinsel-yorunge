@@ -55,7 +55,10 @@
     get maxHeight() { return Math.max(...this.bodies.map(i => this.top(i))); }
     get maxRange() { return this.planar ? Math.max(...this.bodies.map(i => this.range(i))) : 0; }
     // İz noktaları ve tablo satırları arasındaki süre (s); uzun uçuşlarda seyrekleşir.
-    get strobe() { return [0.25, 0.5, 1].find(s => this.T / s <= 24) || 2; }
+    get strobe() { return [0.25, 0.5, 1, 2, 5, 10, 20].find(s => this.T / s <= 24) || 50; }
+
+    // Değişkenlerin en büyük değeri. Hız sınırı, yerden dik atılan topu tam atmosfer sınırına çıkaran hızdır.
+    max(key) { return key === 'h' ? F.LIMIT : key === 'm1' || key === 'm2' ? 10 : key.startsWith('v0') ? Math.floor(F.speedFor(F.LIMIT, this.g)) : 90; }
 
     onChange(fn) { this.listeners.push(fn); }
     emit(what) { this.listeners.forEach(fn => fn(what)); }
@@ -108,6 +111,8 @@
     set(key, value) {
       if (this.params[key] === value) return;
       this.params[key] = value;
+      // Yer çekimi azalınca hız sınırı da düşer.
+      if (key === 'gravity') for (const k of ['v0', 'v0b']) if (this.params[k] > this.max(k)) this.params[k] = this.max(k);
       if (key !== 'rate' && key !== 'stopTop') { this.t = this.reach = 0; this.state = 'hazir'; }
       this.emit('params');
     }

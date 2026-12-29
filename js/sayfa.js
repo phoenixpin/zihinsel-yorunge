@@ -17,24 +17,26 @@
     return `
     <div class="alan sayi">
       <div class="bas"><label for="${id}Deger">${ball && `<i class="top b${ball}"></i>`}${name}</label>
-        <span class="kutu"><input id="${id}Deger" type="text" inputmode="decimal" autocomplete="off" role="spinbutton" aria-valuemin="${min}" aria-valuemax="${max}" aria-describedby="${id}Uyari"><span>${unit}</span></span></div>
+        <span class="kutu"><input id="${id}Deger" type="text" inputmode="decimal" autocomplete="off" role="spinbutton" aria-valuemin="${min}" aria-describedby="${id}Uyari"><span>${unit}</span></span></div>
       <div class="cek"><button type="button" class="adim" data-yon="-1" data-id="${id}" tabindex="-1" aria-label="${plain}: azalt">${ok(-1)}</button>
-        <input id="${id}" type="range" min="${min}" max="${max}" step="0.1" tabindex="-1" aria-hidden="true">
+        <input id="${id}" type="range" min="0" max="1000" step="1" data-min="${min}" data-max="${max}" tabindex="-1" aria-hidden="true">
         <button type="button" class="adim" data-yon="1" data-id="${id}" tabindex="-1" aria-label="${plain}: artır">${ok(1)}</button></div>
       <p class="uyari" id="${id}Uyari" aria-live="polite" hidden></p>
     </div>`;
   };
+  // Sık denenen yükseklikler: kule, dağ, uçak, stratosfer, atmosfer sınırı
+  const heights = `<div class="hazir" role="group" aria-label="Hazır yükseklikler">${[[20, '20 m'], [1000, '1 km'], [10000, '10 km'], [40000, '40 km'], [100000, '100 km']].map(([v, t]) => `<button type="button" data-h="${v}">${t}</button>`).join('')}</div><p class="dipnot tasiyici" id="tasiyici" hidden></p>`;
   const check = (id, name, on = true, ink = '') => `<label class="onay"><input id="${id}" type="checkbox"${on ? ' checked' : ''}> <span>${ink && `<i class="ok ${ink}"></i>`}${name}</span></label>`;
   const choice = (name, list, label) => `<div class="secim" role="radiogroup" aria-label="${label}">${list.map(([v, t, on, title]) =>
     `<label${title ? ` title="${title}"` : ''}><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
-  const value = (id, name, unit, ink = '') => `<div><dt>${ink && `<i class="ok ${ink}"></i>`}${name}</dt><dd><span id="${id}"></span> <small>${unit}</small></dd></div>`;
+  const value = (id, name, unit, ink = '') => `<div><dt>${ink && `<i class="ok ${ink}"></i>`}${name}</dt><dd><span id="${id}"></span> <small id="${id}Birim">${unit}</small></dd></div>`;
 
   const V0 = 'İlk hız, v<sub>0</sub>', H0 = 'Başlangıç yüksekliği, h<sub>0</sub>';
   const AYAR = {
-    serbest: number('yukseklik', 'Yükseklik, h', 'm', 1, 20),
-    dusey: number('ilkHiz', V0, 'm/s', 5, 30) + number('yukseklik', H0, 'm', 0, 20),
-    yatay: number('ilkHiz', V0, 'm/s', 5, 30) + number('yukseklik', 'Yükseklik, h', 'm', 1, 20),
-    egik: number('ilkHiz', V0, 'm/s', 5, 30) + slider('aci', 'Atış açısı, θ', 5, 90) + number('yukseklik', H0, 'm', 0, 20)
+    serbest: number('yukseklik', 'Yükseklik, h', 'm', 1, 20) + heights,
+    dusey: number('ilkHiz', V0, 'm/s', 5, 30) + number('yukseklik', H0, 'm', 0, 20) + heights,
+    yatay: number('ilkHiz', V0, 'm/s', 5, 30) + number('yukseklik', 'Yükseklik, h', 'm', 1, 20) + heights,
+    egik: number('ilkHiz', V0, 'm/s', 5, 30) + slider('aci', 'Atış açısı, θ', 5, 90) + number('yukseklik', H0, 'm', 0, 20) + heights
   }[tur];
   const IKINCI = {
     serbest: ['Farklı kütleli ikinci top', ''], dusey: ['Farklı hızla atılan ikinci top', number('ilkHiz2', 'İlk hızı', 'm/s', 5, 30, 2)],
@@ -60,7 +62,7 @@
   </div>
 </header>
 <div id="ayarMenu" role="group" aria-label="Ayarlar" hidden>
-  ${[['buyuk', 'Büyük yazı', 'Panelleri ve sahnedeki yazıları büyütür.'], ['ses', 'Ses', 'Atış ve yere değme sesi.'], ['tamEkran', 'Tam ekran', 'Tarayıcının çubuklarını gizler.']].map(([id, n, d]) =>
+  ${[['gizlen', 'Kendiliğinden gizlen', 'Fare sahneye geçince paneller çekilir, kenara gidince gelir.'], ['buyuk', 'Büyük yazı', 'Panelleri ve sahnedeki yazıları büyütür.'], ['ses', 'Ses', 'Atış ve yere değme sesi.'], ['tamEkran', 'Tam ekran', 'Tarayıcının çubuklarını gizler.']].map(([id, n, d]) =>
     `<label class="ayar"><span>${n}<small>${d}</small></span><input id="${id}" type="checkbox" role="switch"></label>`).join('')}
 </div>
 ${tab('ust')}
@@ -69,20 +71,21 @@ ${tab('ust')}
   <a-scene id="sahne" embedded ortam atis-sahnesi xr-mode-ui="enabled: false" renderer="antialias: true; colorManagement: true"
     light="defaultLightsEnabled: false" loading-screen="enabled: false" keyboard-shortcuts="enterVR: false">
     <a-entity gozlem-noktasi>
-      <a-entity camera="fov: 60; near: 0.05; far: 6000" look-controls="enabled: false; mouseEnabled: false; touchEnabled: false; magicWindowTrackingEnabled: false"></a-entity>
+      <a-entity camera="fov: 60; near: 0.05; far: 8000000" look-controls="enabled: false; mouseEnabled: false; touchEnabled: false; magicWindowTrackingEnabled: false"></a-entity>
       <a-entity vr-panel position="0 0.95 -1.1" rotation="-32 0 0"></a-entity>
       ${['right', 'left'].map(hand => `<a-entity laser-controls="hand: ${hand}; model: false" raycaster="objects: .vr-dugme; far: 5; lineColor: #1b64be"
         isaret-yonu><a-entity class="kumanda" geometry="primitive: box; width: 0.035; height: 0.035; depth: 0.13" material="color: #33403a"></a-entity></a-entity>`).join('')}
     </a-entity>
   </a-scene>
   <p class="olcek" id="olcek"></p>
+  <p class="irtifa" id="irtifa" hidden><b id="irtifaDeger"></b><span id="irtifaNot"></span></p>
   <p class="ipucu-sahne" id="ipucu"></p>
 </main>
 
 <section class="alt" aria-label="Oynatma ve bakış">
   <div class="satir">
     ${choice('bakis', [['yakin', tur === 'serbest' ? 'Bırakma yeri' : 'Fırlatma yeri', 1, '1 tuşu'], ['yan', 'Yandan', 0, '2 tuşu'], ['dusus', 'Düşme yeri', 0, '3 tuşu'], ['top', 'Topla birlikte', 0, '4 tuşu']], 'Bakış yeri')}
-    ${choice('hiz', [[1, 'Gerçek hız', 1], [0.5, '×0,5'], [0.25, '×0,25']], 'Oynatma hızı')}
+    ${choice('hiz', [[0.25, '×0,25'], [0.5, '×0,5'], [1, 'Gerçek hız', 1], [5, '×5'], [20, '×20']], 'Oynatma hızı')}
   </div>
   <div class="satir oynat">
     <button id="baslat" class="baslat" type="button">Başlat</button>
@@ -100,6 +103,7 @@ ${tab('alt')}
     <button id="miniSifirla" type="button" title="R tuşu">Sıfırla</button>
     <output id="miniZaman"></output>
     <button id="miniBakis" type="button" title="1, 2, 3, 4 tuşları"></button>
+    <button id="miniHiz" type="button" title="Oynatma hızı"></button>
     <button type="button" class="grafikDugme" aria-pressed="false" title="G tuşu">Grafikler</button>
     <button id="panelleriAc" type="button" title="P tuşu">Panelleri aç</button>
   </div>
@@ -171,7 +175,7 @@ ${tab('sag')}
 <dialog id="yardim" aria-labelledby="yardimBaslik">
   <h2 id="yardimBaslik">Nasıl kullanılır?</h2>
   <ol>
-    <li>Soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla birer birer değiştirebilir veya çizgiyi çekebilirsin.</li>
+    <li>Soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla değiştirebilir veya çizgiyi çekebilirsin. Yükseklik 100 km'ye, atmosfer sınırına kadar çıkar; kutuya "40 km" de yazabilirsin.</li>
     <li>${tur === 'serbest' ? 'Başlat düğmesiyle topu bırak.' : 'Başlat düğmesiyle topu at.'} Alttaki çubukla istediğin ana geri dönebilirsin.</li>
     <li>Sonuçları sağda oku. Bir değeri değiştirip yeniden dene, "Denemeler" sekmesinde karşılaştır.</li>
     <li>Panelleri köşelerindeki okla kapatabilirsin. Grafiğin üzerinde sürüklersen top o ana gider.</li>
@@ -179,9 +183,10 @@ ${tab('sag')}
   <table>
     <tbody>
       ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D', 'Sahada yürü (Shift ile koş)'], ['P', 'Seyir modu: bütün panelleri kapat, aç'], ['G', 'Canlı grafikleri aç, kapat'], ['H', 'Bu yardımı aç'],
-        ['Sayı kutusunda ↑ ↓', '1 artır, azalt (Shift ile 0,1)'], ['Fareyle çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
+        ['Sayı kutusunda ↑ ↓', 'Artır, azalt (Shift ile onda biri kadar)'], ['Fareyle çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
     </tbody>
   </table>
+  <p class="kaynak">Dünya'nın uydu görüntüsü: Sentinel-2 cloudless, <a href="https://s2maps.eu">s2maps.eu</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017), CC BY 4.0. Mars: NASA/JPL/USGS. Ay: NASA/GSFC/Arizona State University.</p>
   <form method="dialog"><button id="yardimKapat">Kapat</button></form>
 </dialog>`);
 })(self);

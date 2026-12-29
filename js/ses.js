@@ -33,16 +33,17 @@
       o.start(at); o.stop(at + length + 0.05);
     },
     // Fırlatıcının yayı veya mıknatısın bırakma tıkırtısı
-    launch(v0, planet) {
-      const k = AIR[planet];
-      if (!this.on || !ctx || !k) return;
+    // Yükseldikçe hava incelir, ses kısılır: her 8 km'de yaklaşık üçte birine iner.
+    launch(v0, planet, h = 0) {
+      const k = AIR[planet] * Math.exp(-h / 8000);
+      if (!this.on || !ctx || k < 0.005) return;
       const t = ctx.currentTime;
       this.burst(t, 2600, 3, 0.05, 0.25 * k);
       if (v0 > 0) { this.burst(t, 700, 1.2, 0.14, 0.4 * k); this.thump(t, 190, 80, 0.12, 0.25 * k); }
     },
     impact(m, v, distance, planet) {
       const k = AIR[planet];
-      if (!this.on || !ctx || !k) return;
+      if (!this.on || !ctx || !k || distance > 2500) return; // daha uzaktan duyulmaz
       const t = ctx.currentTime + distance / SPEED[planet];
       const level = Math.min(0.9, 0.12 + 0.03 * v * Math.cbrt(m)) * k / (1 + distance / 25);
       this.thump(t, 120 / Math.cbrt(m) + 30, 38, 0.22, level);

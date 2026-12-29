@@ -8,5 +8,7 @@ for (const page of fs.readdirSync(dir).filter(f => f.endsWith('.html'))) {
   const html = read(page)
     .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*">/g, (_, p) => `<style>\n${read(p)}</style>`)
     .replace(/<script (?:async fetchpriority="low" )?src="([^"?]+)[^"]*"><\/script>/g, (_, p) => `<script>\n${read(p).replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/m, '')}\n</script>`);
-  fs.writeFileSync(path.join(root, 'dist', page), html);
+  // Uydu katmanları normalde gerekince yüklenir; tek dosyada baştan içinde olmalı.
+  const uydu = ['dunya', 'mars', 'ay'].map(n => `<script>\n${read(`../assets/textures/uydu/uydu-${n}.js`)}</script>\n`).join('');
+  fs.writeFileSync(path.join(root, 'dist', page), html.replace('</body>', () => uydu + '</body>'));
 }

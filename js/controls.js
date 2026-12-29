@@ -1,6 +1,6 @@
 /* controls.js: sayfadaki denetimleri, ölçümleri ve grafikleri deneye bağlar. */
 (function (root) {
-  const sim = root.deney, { sayi, kisa } = root.Yazi, { Grafik, fillTable } = root.Grafikler, { tur } = sim.params;
+  const sim = root.deney, { sayi, kisa, birim, mesafe } = root.Yazi, { Grafik, fillTable } = root.Grafikler, { tur } = sim.params;
   const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
   const scene = $('sahne'), view = () => scene.components && scene.components['atis-sahnesi'];
   const store = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
@@ -12,24 +12,47 @@
     v0: ['ilkHiz', ' m/s'], v0b: ['ilkHiz2', ' m/s'], angle: ['aci', '°'], angleB: ['aci2', '°'],
     h: ['yukseklik', ' m'], m1: ['kutle1', ' kg'], m2: ['kutle2', ' kg']
   }, e => e[1][0]);
+  /* Çizginin ilk %40'ı küçük değerleri tek tek gezer (0-20 m, 5-30 m/s); kalanı katlanarak
+     atmosfer sınırına çıkar. Böylece hem 3 metre hem 60 kilometre aynı çizgiyle seçilir. */
+  const SMALL = { h: 20, v0: 30, v0b: 30 }, BEND = 400;
+  const ends = key => { const d = $(sliders[key][0]).dataset; return [Number(d.min), SMALL[key] || Number(d.max), sim.max(key)]; };
+  function fromLine(key, s) {
+    const [min, mid, max] = ends(key), at = SMALL[key] ? BEND : 1000;
+    if (s <= at) return Math.round(min + (mid - min) * s / at);
+    if (s >= 1000) return max;
+    const x = mid * (max / mid) ** ((s - at) / (1000 - at)), q = x < 100 ? 5 : x < 1000 ? 20 : x < 10000 ? 500 : 1000;
+    return Math.min(max, Math.round(x / q) * q);
+  }
+  function toLine(key, x) {
+    const [min, mid, max] = ends(key), at = SMALL[key] ? BEND : 1000;
+    return x <= mid ? (x - min) / (mid - min) * at : at + Math.log(x / mid) / Math.log(max / mid) * (1000 - at);
+  }
   const tenth = x => Math.round(x * 10) / 10;
   const box = id => { const b = $(id + 'Deger'); return b.tagName === 'INPUT' ? b : null; }; // açıda kutu yoktur
   for (const key in sliders) {
-    const [id, unit] = sliders[key], line = $(id), field = box(id), min = Number(line.min), max = Number(line.max);
-    // Çizgi tam sayılarda durur; ara değer kutuya yazılır.
-    line.addEventListener('input', () => { warn(id, ''); sim.set(key, Math.round(line.value)); line.value = sim.params[key]; });
-    if (!field) continue;
-    const parse = () => { const s = field.value.trim().replace(',', '.'); return s && isFinite(s) ? tenth(Number(s)) : NaN; };
-    const change = by => { warn(id, ''); field.dataset.yaz = ''; sim.set(key, tenth(Math.max(min, Math.min(max, sim.params[key] + by)))); everything(); };
+    const [id, unit] = sliders[key], line = $(id), field = box(id);
+    if (!field) { line.addEventListener('input', () => sim.set(key, Number(line.value))); continue; }
+    const min = Number(line.dataset.min), max = () => sim.max(key);
+    line.addEventListener('input', () => { warn(id, ''); sim.set(key, fromLine(key, Number(line.value))); });
+    // "12,5", "40.000", "40 km" ve "1.400 m/s" aynı kutuya yazılabilir.
+    const parse = () => {
+      let s = field.value.trim().toLowerCase().replace(/\s/g, ''), k = 1;
+      if (key === 'h' && s.endsWith('km')) { k = 1000; s = s.slice(0, -2); } else s = s.replace(/(m\/s|kg|m)$/, '');
+      s = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s.replace(',', '.');
+      return s && isFinite(s) ? tenth(Number(s) * k) : NaN;
+    };
+    // Bir basışın değiştirdiği miktar sayının büyüklüğüne uyar: 1, 10, 100, 1.000
+    const step = by => { const x = sim.params[key] - (by < 0 ? 0.05 : 0); return key[0] === 'm' || x < 100 ? 1 : x < 1000 ? 10 : x < 10000 ? 100 : 1000; };
+    const change = by => { warn(id, ''); field.dataset.yaz = ''; sim.set(key, tenth(Math.max(min, Math.min(max(), sim.params[key] + by * step(by))))); everything(); };
     // Yazarken geçerli her değer hemen uygulanır; kutudan çıkınca sınır denetlenir.
     field.addEventListener('focus', () => { warn(id, ''); field.select(); });
-    field.addEventListener('input', () => { field.dataset.yaz = 1; const x = parse(); if (x >= min && x <= max) { warn(id, ''); sim.set(key, x); } });
+    field.addEventListener('input', () => { field.dataset.yaz = 1; const x = parse(); if (x >= min && x <= max()) { warn(id, ''); sim.set(key, x); } });
     field.commit = () => {
       if (!field.dataset.yaz) return;
-      const x = parse(), fit = Math.max(min, Math.min(max, x));
+      const x = parse(), top = max(), fit = Math.max(min, Math.min(top, x));
       field.dataset.yaz = '';
-      if (isNaN(x)) warn(id, `Sayı yaz: ${min} ile ${max} arasında.`);
-      else { if (fit !== x) warn(id, `${min} ile ${max}${unit} arasında olabilir; ${fit} yapıldı.`); sim.set(key, fit); }
+      if (isNaN(x)) warn(id, `Sayı yaz: ${min} ile ${kisa(top)} arasında.`);
+      else { if (fit !== x) warn(id, x > top && key[0] !== 'm' ? `En çok ${kisa(top)}${unit}: atmosfer sınırı.` : `${min} ile ${kisa(top)}${unit} arasında olabilir; ${kisa(fit)} yapıldı.`); sim.set(key, fit); }
       everything();
     };
     field.addEventListener('blur', field.commit);
@@ -53,7 +76,14 @@
   function warn(id, text) { const w = $(id + 'Uyari'); if (w) { w.textContent = text; w.hidden = !text; } }
   $('basaDon').addEventListener('click', () => { for (const key in sliders) warn(sliders[key][0], ''); if (sim.changed) { sim.restore(); store('gezegen', sim.params.gravity); } });
   const radios = (name, use) => all(`input[name=${name}]`).forEach(r => r.addEventListener('change', () => use(r.value)));
-  radios('yercekimi', v => { sim.set('gravity', v); store('gezegen', v); });
+  radios('yercekimi', v => {
+    const before = { ...sim.params };
+    sim.set('gravity', v); store('gezegen', v);
+    for (const key of ['v0', 'v0b']) if (sliders[key]) warn(sliders[key][0], sim.params[key] < before[key] ? `Burada en çok ${kisa(sim.params[key])} m/s: daha hızlısı 100 km'yi aşar.` : '');
+  });
+  all('[data-h]').forEach(b => b.addEventListener('click', () => { warn('yukseklik', ''); sim.set('h', Number(b.dataset.h)); }));
+  const RATES = [0.25, 0.5, 1, 5, 20];
+  $('miniHiz').addEventListener('click', () => sim.set('rate', RATES[(RATES.indexOf(sim.params.rate) + 1) % RATES.length]));
   radios('hiz', v => sim.set('rate', Number(v)));
   $('ikinci').addEventListener('change', e => sim.set('compare', e.target.checked));
   if ($('tepedeDur')) $('tepedeDur').addEventListener('change', e => sim.set('stopTop', e.target.checked));
@@ -79,6 +109,15 @@
   document.addEventListener('bakildi', () => $('ipucu').classList.add('sonuk'));
   radios('bakis', v => { if (view()) view().setView(v); hint(v); });
   hint('yakin');
+  // Arayüz ilk kez kendiliğinden çekilince nasıl geri geleceği söylenir.
+  let told = read('kenar') === '1';
+  root.Paneller.onChange(() => {
+    if (told || !document.body.classList.contains('seyir') || touch) return;
+    told = true; store('kenar', 1);
+    $('ipucu').textContent = 'Paneller için fareyi ekranın kenarına götür.';
+    $('ipucu').classList.remove('sonuk');
+    setTimeout(() => $('ipucu').classList.add('sonuk'), 5000);
+  });
 
   const help = () => { if (!$('yardim').open) $('yardim').showModal(); };
   $('yardimAc').addEventListener('click', help);
@@ -153,17 +192,26 @@
     ]
   };
   const KEYS = ['Y', 'V', 'A'];
-  const charts = KEYS.map((k, i) => new Grafik($('grafik' + k), sim, ...AXES.y[i].slice(1)));
-  function axis(name) {
+  const charts = KEYS.map(k => new Grafik($('grafik' + k), sim));
+  let shown = 'y';
+  // Uzunluk ekseni büyük atışlarda kilometreye geçer.
+  function axis(name = shown) {
+    shown = name;
     KEYS.forEach((k, i) => {
-      const [title, pick, unit, range] = AXES[name][i];
+      let [title, pick, unit, range] = AXES[name][i];
+      if (unit === 'm' && birim(range()[1])[0] > 1) {
+        const [base, limits] = [pick, range];
+        title = title.replace('(m)', '(km)'); unit = 'km'; pick = s => base(s) / 1000; range = () => limits().map(x => x / 1000);
+      }
+      if (charts[i].title === title) return;
+      charts[i].title = title;
       $('baslik' + k).textContent = title;
       $('grafik' + k).setAttribute('aria-label', title + ' ile zaman grafiği');
       Object.assign(charts[i], { pick, unit, range, key: null });
       charts[i].draw();
     });
   }
-  radios('eksen', axis);
+  radios('eksen', v => axis(v));
   axis('y');
 
   const BUTTON = { hazir: 'Başlat', calisiyor: 'Durdur', durakladi: 'Devam et', bitti: 'Yeniden at' };
@@ -176,6 +224,7 @@
     if (sim.t >= sim.duration(0)) return '1. top yere değdi, 2. top havada';
     return top === 0 ? 'Düşüyor' : sim.t < top ? 'Yükseliyor' : 'Alçalıyor';
   }
+  const km = x => `<b>${mesafe(x)}</b>`;
   const m = (x, unit, d = 2) => `<b>${sayi(x, d)} ${unit}</b>`;
   function resultText() {
     const p = sim.params;
@@ -183,13 +232,13 @@
     const end = i => m(sim.at(sim.duration(i), i).speed, 'm/s');
     const one = i => ({
       serbest: () => `düşme süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
-      dusey: () => `en büyük yükseklik ${m(sim.top(i), 'm')}, uçuş süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
-      yatay: () => `menzil ${m(sim.range(i), 'm')}, uçuş süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
-      egik: () => `menzil ${m(sim.range(i), 'm')}, en büyük yükseklik ${m(sim.top(i), 'm')}, uçuş süresi ${m(sim.duration(i), 's')}`
+      dusey: () => `en büyük yükseklik ${km(sim.top(i))}, uçuş süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
+      yatay: () => `menzil ${km(sim.range(i))}, uçuş süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
+      egik: () => `menzil ${km(sim.range(i))}, en büyük yükseklik ${km(sim.top(i))}, uçuş süresi ${m(sim.duration(i), 's')}`
     })[tur]();
     if (!p.compare) { const s = one(0); return s[0].toLocaleUpperCase('tr-TR') + s.slice(1) + '.'; }
     if (tur === 'serbest') return `Kütleleri farklı olsa da iki top aynı anda, ${m(sim.T, 's')} sonra ve aynı süratle (${end(0)}) yere değdi.`;
-    if (tur === 'yatay') return `Atılan top ${m(sim.range(0), 'm')} uzağa düştü, bırakılan top olduğu yere. İkisi de ${m(sim.T, 's')} sonra, aynı anda yere değdi.`;
+    if (tur === 'yatay') return `Atılan top ${km(sim.range(0))} uzağa düştü, bırakılan top olduğu yere. İkisi de ${m(sim.T, 's')} sonra, aynı anda yere değdi.`;
     return `1. top: ${one(0)}.<br>2. top: ${one(1)}.`;
   }
 
@@ -228,12 +277,16 @@
 
   function readouts() {
     const now = sim.now;
-    for (const id in outputs) say($(id), sayi(outputs[id](now), 2));
+    for (const id in outputs) {
+      const x = outputs[id](now), [k, unit] = id === 'oX' || id === 'oY' ? birim(x) : [1, ''];
+      say($(id), sayi(x / k, 2));
+      if (unit) say($(id + 'Birim'), unit);
+    }
     say($('durum'), stateText());
     $('zaman').value = sim.t;
     $('zaman').setAttribute('aria-valuetext', sayi(sim.t, 2) + ' saniye');
     $('zaman').style.setProperty('--dolu', (sim.t / sim.T * 100).toFixed(2) + '%');
-    for (const id of ['zamanYazi', 'miniZaman']) say($(id), sayi(sim.t, 2) + ' / ' + sayi(sim.T, 2) + ' s');
+    for (const id of ['zamanYazi', 'miniZaman']) say($(id), sayi(sim.t, sim.T < 100 ? 2 : 0) + ' / ' + sayi(sim.T, sim.T < 100 ? 2 : 0) + ' s');
     if (root.Paneller.chartsVisible()) {
       charts.forEach(c => c.draw());
       // Her grafiğin başlığında o anki değer; iki top varsa ikisi de
@@ -243,20 +296,42 @@
     if (n !== rows && !$('bolmeVeri').hidden) { rows = n; fillTable($('tablo'), sim); }
     scaleNote();
   }
-  function scaleNote() { if (view()) say($('olcek'), view().scaleNote()); }
+  function scaleNote() { altitude(sim.now.y); if (view()) say($('olcek'), view().scaleNote()); }
+
+  /* Topun yüksekliği ve o yükseklikte ne olduğu. Yalnızca 100 metrenin üstündeki atışlarda görünür.
+     Everest 8.849 m, Ağrı Dağı 5.137 m, Burj Khalifa 828 m, Eyfel Kulesi 330 m; balon rekoru 53,7 km (JAXA, 2013). */
+  const PLACES = {
+    dunya: [[100000, 'Uzay: atmosfer sınırının üstü'], [76000, 'Göktaşlarının yanmaya başladığı yer'], [53700, 'Balonla çıkılabilen en yüksek yerin üstü'], [35000, 'Stratosferin üst kısmı'],
+      [15000, 'Ozon tabakası'], [12500, 'Yolcu uçaklarının üstü'], [9500, 'Yolcu uçaklarının uçtuğu yükseklik'], [8849, 'Everest\'in zirvesinden yüksek'], [5137, 'Ağrı Dağı\'nın zirvesinden yüksek'],
+      [2200, 'Alçak bulutların üstü'], [828, 'Burj Khalifa\'dan yüksek'], [330, 'Eyfel Kulesi\'nden yüksek']],
+    mars: [[22000, 'Olympus Dağı\'nın zirvesinden yüksek']], ay: []
+  };
+  function altitude(y) {
+    const v = view(), afar = !!v && v.pin.visible, p = $('irtifa'), high = afar || sim.maxHeight >= 100;
+    if (p.hidden === high) p.hidden = !high;
+    if (!high) return;
+    if (afar) { say($('irtifaDeger'), mesafe(v.eye.y, v.eye.y >= 10000 ? 1 : 0)); say($('irtifaNot'), 'Bakış yüksekliği'); return; }
+    say($('irtifaDeger'), mesafe(Math.max(0, y), y >= 10000 ? 1 : 0));
+    say($('irtifaNot'), (PLACES[sim.params.gravity].find(([h]) => y >= h) || [0, ''])[1]);
+  }
+  // g sabit alınır; yükseklerde gerçeğin ne kadar farklı olduğu açıkça söylenir.
+  function gravityNote() {
+    const H = sim.maxHeight, less = 1 - root.Fizik.gravityRatio(H, root.Fizik.RADIUS[sim.params.gravity]);
+    return less < 0.01 ? '' : ` g sabit alınır; gerçekte ${mesafe(H, 0)} yukarıda %${sayi(less * 100, 0)} daha küçüktür.`;
+  }
 
   const AIR = { dunya: 'Hava direnci hesaba katılmaz.', mars: 'Mars\'ın havası çok incedir. Hava direnci hesaba katılmaz.', ay: 'Ay\'da hava yoktur: ne hava direnci vardır ne de ses duyulur.' };
   function everything() {
     const p = sim.params, v = view();
     for (const key in sliders) {
       const [id, unit] = sliders[key], el = $(id);
-      el.value = p[key];
-      el.style.setProperty('--dolu', (p[key] - el.min) / (el.max - el.min) * 100 + '%');
       const field = box(id);
+      el.value = field ? toLine(key, p[key]) : p[key];
+      el.style.setProperty('--dolu', (el.value - el.min) / (el.max - el.min) * 100 + '%');
       if (!field) { $(id + 'Deger').textContent = kisa(p[key]) + unit; continue; }
       if (!field.dataset.yaz) field.value = kisa(p[key]); // yazılmakta olan metne dokunma
-      field.setAttribute('aria-valuenow', p[key]); field.setAttribute('aria-valuetext', kisa(p[key]) + unit);
-      all(`.adim[data-id=${id}]`).forEach(b => b.setAttribute('aria-disabled', p[key] === Number(b.dataset.yon > 0 ? el.max : el.min)));
+      field.setAttribute('aria-valuemax', sim.max(key)); field.setAttribute('aria-valuenow', p[key]); field.setAttribute('aria-valuetext', kisa(p[key]) + unit);
+      all(`.adim[data-id=${id}]`).forEach(b => b.setAttribute('aria-disabled', p[key] === (b.dataset.yon > 0 ? sim.max(key) : Number(el.dataset.min))));
     }
     const pick = (name, test) => all(`input[name=${name}]`).forEach(r => { r.checked = test(r.value); });
     pick('yercekimi', x => x === p.gravity);
@@ -269,7 +344,14 @@
     }
     if ($('tepedeDur')) $('tepedeDur').checked = p.stopTop;
     $('basaDon').setAttribute('aria-disabled', !sim.changed);
-    say($('havaNotu'), AIR[p.gravity]);
+    say($('havaNotu'), AIR[p.gravity] + gravityNote());
+    all('[data-h]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.h) === p.h));
+    // 100 metreyi aşınca topu kule taşıyamaz; neyin taşıdığı açıkça söylenir.
+    const { KULE, BALON } = root.Ortam, carrier = p.h <= KULE ? '' : p.gravity !== 'dunya' ? 'Bu yükseklikteki döşeme hayalidir.'
+      : p.h <= BALON ? 'Döşemeyi helyum balonu taşır.' : 'Balonlar en çok 53,7 km\'ye çıkabildi; buradaki döşeme hayalidir.';
+    say($('tasiyici'), carrier); $('tasiyici').hidden = !carrier;
+    axis();
+    say($('miniHiz'), 'Hız: ' + (p.rate === 1 ? 'gerçek' : '×' + String(p.rate).replace('.', ',')));
     $('izAralik').textContent = sayi(sim.strobe, { 0.25: 2, 0.5: 1 }[sim.strobe] || 0);
     $('zaman').max = sim.T;
     for (const id of ['baslat', 'miniBaslat']) $(id).textContent = BUTTON[sim.state];

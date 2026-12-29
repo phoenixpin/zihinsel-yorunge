@@ -32,7 +32,17 @@
   // Kütlesi m olan dolu demir kürenin yarıçapı (m). Yoğunluk 7870 kg/m³.
   function ironRadius(m) { return Math.cbrt(3 * m / (4 * Math.PI * 7870)); }
 
-  const api = { GRAVITY, calculateMotion, flightTime, apexTime, ironRadius };
+  // Gezegenlerin ortalama yarıçapı (m)
+  const RADIUS = { dunya: 6371000, mars: 3389500, ay: 1737400 };
+  /* Deneyin üst sınırı: Dünya'da atmosferin kabul edilen sınırı (Kármán çizgisi, 100 km).
+     Karşılaştırma yapılabilsin diye Mars ve Ay'da da aynıdır. */
+  const LIMIT = 100000;
+  // Yerden dik atılınca tam H yüksekliğine çıkan ilk hız
+  function speedFor(H, g) { return Math.sqrt(2 * g * H); }
+  // H yüksekliğinde gerçek yer çekiminin yüzeydekine oranı. Deneyde g sabit alınır; bu yalnızca bilgidir.
+  function gravityRatio(H, R) { return (R / (R + H)) ** 2; }
+
+  const api = { GRAVITY, RADIUS, LIMIT, calculateMotion, flightTime, apexTime, ironRadius, speedFor, gravityRatio };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Fizik = api;
 })(typeof self !== 'undefined' ? self : this);

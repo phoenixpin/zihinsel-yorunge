@@ -11,6 +11,10 @@
   // Ayarlanan değerler: tam sayıysa virgülsüz, değilse bir basamak (12 veya 12,5)
   const kisa = x => sayi(x, Number.isInteger(x) ? 0 : 1);
 
+  // Uzunluk: 10 km'ye kadar metre, sonrası kilometre
+  const birim = x => (Math.abs(x) < 10000 ? [1, 'm'] : [1000, 'km']);
+  const mesafe = (x, d = 2) => { const [k, u] = birim(x); return sayi(x / k, d) + ' ' + u; };
+
   // Kameraya dönük yazı. height: metre cinsinden etiket yüksekliği.
   function makeLabel(height, color = '#f2f5f2') {
     const THREE = AFRAME.THREE, canvas = document.createElement('canvas');
@@ -51,5 +55,5 @@
   };
   const decimals = step => [0, 1, 2, 3].find(d => Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) < 1e-9) ?? 4;
 
-  root.Yazi = { FONT, sayi, kisa, makeLabel, niceStep, decimals };
+  root.Yazi = { FONT, sayi, kisa, birim, mesafe, makeLabel, niceStep, decimals };
 })(self);
