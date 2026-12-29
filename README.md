@@ -54,6 +54,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/vr-panel.js` | VR'daki 3B kontrol paneli |
 | `tests/physics-tests.js` | Doğruluk testleri: `node tests/physics-tests.js` |
 | `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir (`dist/`): `node tools/tek-dosya.js` |
+| `tools/surum.js` | Her değişiklikten sonra çalıştırılır; tarayıcıların eski dosyaları kullanmasını önler: `node tools/surum.js` |
 | `tools/gorsel-gom.js` | Görselleri sayfanın okuyacağı dosyalara gömer: `node tools/gorsel-gom.js` |
 | `tools/gezegen-gok.js` | Ay ve Mars ufkunu üretir |
 

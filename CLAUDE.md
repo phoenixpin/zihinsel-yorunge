@@ -37,7 +37,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Sahne ölçeği 1 birim = 1 metre. Küçültme; düşüş yavaş görünür.
 - Sahnedeki yazıları `labels.js` ile yaz: A-Frame'in kendi yazı tipinde ş, ğ, ı, İ yok.
 - VR panelini bilgisayarda görmek için adrese `?panel=1` ekle.
-- Değişiklikten sonra `node tests/physics-tests.js` çalıştır ve sayfayı tarayıcıda aç.
+- Değişiklikten sonra önce `node tools/surum.js` (dosya adreslerindeki `?v=` eklerini yeniler; yoksa yayında eski ve yeni dosyalar karışır), sonra `node tests/physics-tests.js` çalıştır ve sayfayı tarayıcıda aç.
 - `dist/` elle değiştirilmez: `node tools/tek-dosya.js` ile yeniden üretilir.
 
 Yayın: https://phoenixpin.github.io/zihinsel-yorunge/ (`main` dalına gönderilen her kayıt birkaç dakikada yayına girer). Depo herkese açıktır: kişisel bilgi ve Word rehberi eklenmez.

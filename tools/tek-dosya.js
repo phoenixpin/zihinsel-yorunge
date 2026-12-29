@@ -6,7 +6,7 @@ const read = p => fs.readFileSync(path.join(dir, p), 'utf8');
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 for (const page of fs.readdirSync(dir).filter(f => f.endsWith('.html'))) {
   const html = read(page)
-    .replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, p) => `<style>\n${read(p)}</style>`)
-    .replace(/<script (?:async fetchpriority="low" )?src="([^"]+)"><\/script>/g, (_, p) => `<script>\n${read(p).replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/m, '')}\n</script>`);
+    .replace(/<link rel="stylesheet" href="([^"?]+)[^"]*">/g, (_, p) => `<style>\n${read(p)}</style>`)
+    .replace(/<script (?:async fetchpriority="low" )?src="([^"?]+)[^"]*"><\/script>/g, (_, p) => `<script>\n${read(p).replace(/<\/script/gi, '<\\/script').replace(/\/\/# sourceMappingURL=.*$/m, '')}\n</script>`);
   fs.writeFileSync(path.join(root, 'dist', page), html);
 }

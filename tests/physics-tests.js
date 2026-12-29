@@ -95,4 +95,6 @@ d.toggle(); d.set('rate', 0.25); d.step(1); near('ağır çekim', d.t, 0.75, 1e-
 d.set('rate', 1); for (let i = 0; i < 200; i++) d.step(1 / 60);
 assert.equal(d.state, 'bitti'); near('yerde', d.now.y, 0, 1e-9);
 d.set('m1', 10); assert.equal(d.state, 'hazir'); near('kütle süreyi değiştirmez', d.T, 2.019, 0.0005);
-console.log(`${n + 17} kontrolün hepsi geçti.`);
+// Yayın: sayfalardaki dosya ekleri güncel mi? (eski ve yeni dosyalar tarayıcıda karışmasın)
+assert.deepEqual(require('../tools/surum.js').stale(), [], 'Önce şunu çalıştır: node tools/surum.js');
+console.log(`${n + 18} kontrolün hepsi geçti.`);
