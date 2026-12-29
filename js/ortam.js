@@ -514,7 +514,7 @@
     buildTower(h) {
       empty(this.tower);
       if (!(h > 0)) return;
-      const { x0, x1, z0, z1 } = DECK, steel = [], rail = [], floors = Math.max(1, Math.round(h / 2)), step = (h - 0.12) / floors;
+      const { x0, x1, z0, z1 } = DECK, steel = [], rail = [], floors = h < 0.6 ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.12) / (floors || 1);
       const xs = [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], zs = [z0 + 0.1, (z0 + z1) / 2, z1 - 0.1];
       for (const x of xs) for (const z of zs) if (x !== xs[1] || z !== zs[1]) steel.push([[x, 0, z], [x, h - 0.05, z], 0.05]);
       // Her katta yatay kuşak ve iki gözde birbirine ters çapraz

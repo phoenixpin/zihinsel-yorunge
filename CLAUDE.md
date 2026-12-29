@@ -17,6 +17,8 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Hesaplar `js/physics.js` içinde kalır; sahne ve arayüz formül içermez. `physics.js` dört atış türünü de kapsar.
 - Dört sayfa aynı kodu kullanır; sayfa yalnızca `<body data-tur="serbest | dusey | yatay | egik">` ile ayrılır. Bütün arayüz HTML'i `js/sayfa.js` içinde bir kez yazılıdır. Başlangıç değerleri `simulation.js` içindeki `TURLER` tablosundadır.
 - İkinci cisim serbest düşmede farklı kütleli, düşey atışta farklı hızlı, yatay atışta serbest bırakılan, eğik atışta farklı açılıdır (`Deney.launch(1)`). Sahne ve grafikler `at(t, i)`, `duration(i)`, `top(i)`, `range(i)` ile okur.
+- Değişken denetimleri `sayfa.js`'de `number` (kutu, oklar, çizgi) ile, açı ise `slider` ile kurulur. Değerler ondalıklı olabilir; ekrana `Yazi.kisa` ile yaz, tam sayı varsayma. Klavye ve ekran okuyucu kutuyu kullanır, çizgi ve ok düğmeleri sekme sırasında değildir.
+- Kutuya yazarken harf ve rakam kısayolları çalışmamalı; Boşluk yazılanı uygulayıp deneyi başlatır.
 - `controls.js` sayfada bulunmayan denetimi atlar. Denetim eklemek için `sayfa.js`'e uygun `id` ile eklemek yeter.
 - Yazı, ok ve top boyu bakış uzaklığıyla ölçeklenir (`scene.js`, `frame`, `scaleAt`, `magnify`); atış 3 metre de olsa 500 metre de olsa okunur kalmalı.
 - Saha `js/ortam.js` içindedir; gezegenlerin bütün renk, ışık ve doku değerleri oradaki `GEZEGEN` tablosundadır. `<a-scene ... ortam atis-sahnesi>` sırası önemlidir, `ortam` önce gelir.

@@ -14,7 +14,7 @@
 
   /* Yandan bakışta görünecek alan ve ölçek. S: yazı ve okların çarpanı; bakış uzaklığıyla
      orantılıdır, böylece 3 metrelik ve 300 metrelik atışlar aynı okunur. */
-  function frame(sim, aspect, vr, gap, old) {
+  function frame(sim, aspect, vr, gap, old, big) {
     // Önceki atışın izi de sığsın; çok daha büyükse deney küçücük kalmasın diye taşmasına izin verilir.
     const both = (now, before) => Math.max(now, Math.min(before, 1.5 * now)), h = sim.params.h;
     const H = old ? both(sim.maxHeight, old.maxHeight) : sim.maxHeight, X = old ? both(sim.maxRange, old.maxRange) : sim.maxRange;
@@ -22,6 +22,7 @@
     let S = Math.max(0.36, (H + 4) / 25);
     if (sim.planar) S = Math.max(S, X / Math.max(8, 27 * aspect - 9));
     if (vr) S = 0.85 * distance / VR_DISTANCE;
+    S *= big;
     const mast = Math.min(-3.2 * S, h > 0 ? root.Ortam.DECK.x0 - 1.4 - 0.6 * S : -1.6);
     const right = sim.planar ? Math.max(8 * S, X + 3.2 * S) : (sim.params.compare ? gap : 0) + 5.5 * S;
     return { S, mast, left: mast - 3 * S, right, distance,
@@ -34,6 +35,7 @@
       this.sim = root.deney;
       this.real = this.el.components.ortam;
       this.view = 'yakin';                    // 'yan', 'yakin', 'dusus' veya 'top'
+      this.big = 1;                           // "Büyük yazı" açıkken yazı ve okların çarpanı
       this.near = true;                       // yandan bakış dışındakiler sahanın içindedir
       this.eye = new THREE.Vector3(0, 2, 30); // gözün yeri, ekranın sağ ve üst yönü; gozlem-noktasi yazar
       this.right = new THREE.Vector3(1, 0, 0);
@@ -74,6 +76,10 @@
       this.walk = { x: 0, z: 0 };
       this.layout();
       this.sim.emit('view');
+    },
+    setBig(on) {
+      this.big = on ? 1.35 : 1;
+      this.layout();
     },
     setInset(inset) {
       this.inset = inset;
@@ -117,7 +123,7 @@
 
     // (x, y, z) noktasındaki yazı ve ok ölçeği. Sahada dururken uzaklıkla büyür, ekranda aynı boyda görünür.
     scaleAt(x, y, z = 0, e = this.eye) {
-      return this.near ? Math.max(0.1, NEAR_SCALE * Math.hypot(x - e.x, y - e.y, z - e.z)) : this.scale;
+      return this.near ? this.big * Math.max(0.1, NEAR_SCALE * Math.hypot(x - e.x, y - e.y, z - e.z)) : this.scale;
     },
     /* Topun çizilen yarıçapı kaç kat büyütülür? Yakından gerçek boyundadır; uzakta görünmez olacağı
        için en az belli bir açıda görünecek kadar büyür. Büyütme her kütlede aynı orandadır. */
@@ -143,15 +149,15 @@
       this.real.setPlanet(rest.gravity);
       this.lastSize = f.W + 'x' + f.H;
       const old = this.show.ghost && rest.tur !== 'serbest' ? sim.ghost : null;
-      this.frame = frame(sim, f.w / f.h, this.el.is('vr-mode'), this.gap(), old);
+      this.frame = frame(sim, f.w / f.h, this.el.is('vr-mode'), this.gap(), old, this.big);
       this.scale = this.frame.S;
       const s = this.stand = this.station(), cell = this.near ? [Math.round(this.walk.x / 1.5), Math.round(this.walk.z / 1.5)] : 0;
-      const key = JSON.stringify([rest, this.scale, this.view, cell, old && old.params]);
+      const key = JSON.stringify([rest, this.scale, this.big, this.view, cell, old && old.params]);
       if (key === this.key) return;
       this.key = key;
       // Çizgi ve yazı boyları gözün durduğu yere göre bir kez hesaplanır.
       const from = { x: s.x, y: s.y + EYE, z: s.z };
-      const at = this.fixed = (x, y, z = 0) => this.view === 'top' ? CHASE_SCALE : this.scaleAt(x, y, z, from);
+      const at = this.fixed = (x, y, z = 0) => this.view === 'top' ? CHASE_SCALE * this.big : this.scaleAt(x, y, z, from);
       this.arrange();
       this.buildRulers(at);
       this.buildArcs(at);
@@ -221,7 +227,7 @@
       const odd = h > 0 && Math.abs(h / big - Math.round(h / big)) > 1e-9; // h, ana çizgilerden birinde değil
       for (let y = 0; y <= count * small + 1e-9; y += big)
         if (!(odd && Math.abs(h - y) < 1.1 * S)) text(sayi(y, decimals(big)) + ' m', x - 0.35 * S, y, 0, S, 'right');
-      if (odd) text(sayi(h, 0) + ' m', x - 0.35 * S, h, 0, S, 'right');
+      if (odd) text(root.Yazi.kisa(h) + ' m', x - 0.35 * S, h, 0, S, 'right');
       if (h > 0) root.Cizim.dashes(this.ruler, x, h, root.Ortam.DECK.x0, h, 0, S, '#ffffff', 0.8);
     },
 
@@ -298,12 +304,12 @@
 
       // Adlar yalnızca iki cisim karşılaştırılırken gerekir.
       const start = sim.launch(i), same = sim.params.m1 === sim.params.m2;
-      const tag = { serbest: '', dusey: start.v0 + ' m/s', yatay: i ? 'Bırakılan' : 'Atılan', egik: start.angle + '°' }[tur];
+      const tag = { serbest: '', dusey: root.Yazi.kisa(start.v0) + ' m/s', yatay: i ? 'Bırakılan' : 'Atılan', egik: start.angle + '°' }[tur];
       const landed = !flying && i && planar ? 0.95 : 0; // aynı yere düşen iki cismin adı üst üste binmesin
-      label(b.name, tag + (tag && same ? '' : (tag ? ', ' : '') + sayi(start.m, 0) + ' kg'), on && compare && !(planar && !moving), 'center');
+      label(b.name, tag + (tag && same ? '' : (tag ? ', ' : '') + root.Yazi.kisa(start.m) + ' kg'), on && compare && !(planar && !moving), 'center');
       if (planar) put(b.name, 0, 0, 0, flying && now.vy > 0 ? -rr - 0.7 : rr + 0.7 + landed);
       else { // düşey harekette ad, hız ve ivme yazıları topun dış yanında alt alta durur
-        b.name.write(tag || sayi(start.m, 0) + ' kg', i ? 'left' : 'right');
+        b.name.write(tag || root.Yazi.kisa(start.m) + ' kg', i ? 'left' : 'right');
         put(b.name, 0, 0, (i ? 1 : -1) * (flying ? rr + 1.5 : rr + 0.3), flying ? 1.45 : 0.5);
       }
     },

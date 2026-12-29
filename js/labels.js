@@ -8,6 +8,9 @@
     return (/^-[0,]+$/.test(s) ? s.slice(1) : s).replace('-', '−');
   };
 
+  // Ayarlanan değerler: tam sayıysa virgülsüz, değilse bir basamak (12 veya 12,5)
+  const kisa = x => sayi(x, Number.isInteger(x) ? 0 : 1);
+
   // Kameraya dönük yazı. height: metre cinsinden etiket yüksekliği.
   function makeLabel(height, color = '#f2f5f2') {
     const THREE = AFRAME.THREE, canvas = document.createElement('canvas');
@@ -48,5 +51,5 @@
   };
   const decimals = step => [0, 1, 2, 3].find(d => Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) < 1e-9) ?? 4;
 
-  root.Yazi = { FONT, sayi, makeLabel, niceStep, decimals };
+  root.Yazi = { FONT, sayi, kisa, makeLabel, niceStep, decimals };
 })(self);

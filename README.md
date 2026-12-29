@@ -17,7 +17,11 @@ Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve in
 | 1, 2, 3, 4 | Bakış yeri: fırlatma yeri, yandan, düşme yeri, topla birlikte |
 | W A S D veya oklar | Sahada yürür, Shift ile koşar |
 | P | Panelleri gizler, sahne bütün ekranı kaplar |
+| H | Yardımı açar |
 | Fare | Sürükleyince çevreye bakılır, tekerlek yaklaştırır, çift tık bakışı ilk hâline döndürür |
+
+Hız, yükseklik ve kütle üç yolla değişir: kutuya yazarak (12,5 gibi ondalık da olur), aşağı ve yukarı oklarla (birer birer, basılı tutunca sürer) veya çizgiyi çekerek. Klavyede kutunun içindeyken ↑ ↓ 1, Shift ile 0,1 değiştirir. Sınırın dışında yazılan değer en yakın sınıra çekilir ve bu söylenir.
+"Büyük yazı" düğmesi panelleri ve sahnedeki yazıları büyütür; sınıfta yansıtırken veya az gören öğrenci için uygundur.
 
 Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; tablo kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
 

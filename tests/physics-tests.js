@@ -81,6 +81,11 @@ k.seek(1); assert.equal(k.state, 'durakladi'); near('zaman çizelgesi', k.now.x,
 k.seek(0); assert.equal(k.state, 'hazir'); k.seek(99); assert.equal(k.state, 'bitti'); near('sona sarınca yerde', k.now.y, 0, 1e-9);
 assert.equal(k.records.length, 2); // çubuğu sona çekmek deneme sayılmaz
 
+// Kutuya yazılan ondalıklı değerler ve başlangıç değerlerine dönüş
+const o = new Deney({ tur: 'egik' }); o.set('v0', 12.5); o.set('h', 0.3); o.set('gravity', 'mars');
+const sayisal = numericFall(12.5, 45, 0.3, 3.71, 1e-4); near('ondalıklı süre', o.T, sayisal.t, 1e-3); near('ondalıklı menzil', o.range(), sayisal.x, 0.02);
+assert.equal(o.changed, true); o.restore(); assert.equal(o.changed, false); near('ilk değerlere dönüş', o.range(), 40.775, 0.001);
+
 // Deney: durdurma zamanı dondurur, cisim zeminin altına geçmez, kütle sonucu değiştirmez
 const d = new Deney({ h: 20 });
 d.toggle(); for (let i = 0; i < 30; i++) d.step(1 / 60);
@@ -90,4 +95,4 @@ d.toggle(); d.set('rate', 0.25); d.step(1); near('ağır çekim', d.t, 0.75, 1e-
 d.set('rate', 1); for (let i = 0; i < 200; i++) d.step(1 / 60);
 assert.equal(d.state, 'bitti'); near('yerde', d.now.y, 0, 1e-9);
 d.set('m1', 10); assert.equal(d.state, 'hazir'); near('kütle süreyi değiştirmez', d.T, 2.019, 0.0005);
-console.log(`${n + 15} kontrolün hepsi geçti.`);
+console.log(`${n + 17} kontrolün hepsi geçti.`);

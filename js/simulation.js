@@ -19,6 +19,7 @@
       this.params = Object.assign(
         { tur, gravity: 'dunya', m1: 1, m2: 1, compare: false, rate: 1, stopTop: false },
         TURLER[tur], params);
+      this.first = { ...this.params };
       this.listeners = [];
       this.records = [];     // sonuna kadar izlenen atışların sonuçları, en yenisi sonda
       this.runs = [];        // aynı atışların değerleri; önceki atışın izi buradan çizilir
@@ -66,6 +67,14 @@
       }
       this.emit('state');
     }
+    // Değişkenleri sayfanın ilk açıldığı değerlere döndürür; deneme listesi kalır.
+    restore() {
+      const { rate, stopTop, ...rest } = this.first;
+      Object.assign(this.params, rest);
+      this.reset();
+      this.emit('params');
+    }
+    get changed() { return Object.keys(this.first).some(k => k !== 'rate' && k !== 'stopTop' && this.params[k] !== this.first[k]); }
     reset() { this.t = 0; this.state = 'hazir'; this.emit('state'); }
     // Zaman çizelgesinden bir ana gitme; deney orada durur.
     seek(t) {

@@ -70,7 +70,7 @@
       steppers.forEach((key, row) => {
         const [name, unit, step, min, max] = STEPS[key], y = -0.06 - 0.16 * row;
         this.button(0.16, -0.47, y, () => '−', () => sim.set(key, Math.max(min, sim.params[key] - step)));
-        this.plane(0.34, 0.13, -0.2, y, 0, () => ({ bg: '#ffffff', text: name + ' = ' + Y.sayi(sim.params[key], 0) + unit }));
+        this.plane(0.34, 0.13, -0.2, y, 0, () => ({ bg: '#ffffff', text: name + ' = ' + Y.kisa(sim.params[key]) + unit }));
         this.button(0.16, 0.07, y, () => '+', () => sim.set(key, Math.min(max, sim.params[key] + step)));
         this.button(0.36, 0.37, y, ...buttons[row]);
       });

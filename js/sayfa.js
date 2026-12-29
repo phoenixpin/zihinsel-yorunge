@@ -10,6 +10,20 @@
   const slider = (id, name, min, max, ball = '') => `
     <div class="alan"><label for="${id}"><span>${ball && `<i class="top b${ball}"></i>`}${name}</span> <output id="${id}Deger"></output></label>
       <input id="${id}" type="range" min="${min}" max="${max}" step="1"></div>`;
+  // Sayı kutusu, aşağı ve yukarı ok ve çizgi. Klavyede ve ekran okuyucuda kutu kullanılır; çizgi fare içindir.
+  const ok = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d > 0 ? 'M3 10.5L8 5.5L13 10.5' : 'M3 5.5L8 10.5L13 5.5'}"/></svg>`;
+  const number = (id, name, unit, min, max, ball = '') => {
+    const plain = name.replace(/<[^>]+>/g, '');
+    return `
+    <div class="alan sayi">
+      <div class="bas"><label for="${id}Deger">${ball && `<i class="top b${ball}"></i>`}${name}</label>
+        <span class="kutu"><input id="${id}Deger" type="text" inputmode="decimal" autocomplete="off" role="spinbutton" aria-valuemin="${min}" aria-valuemax="${max}" aria-describedby="${id}Uyari"><span>${unit}</span></span></div>
+      <div class="cek"><button type="button" class="adim" data-yon="-1" data-id="${id}" tabindex="-1" aria-label="${plain}: azalt">${ok(-1)}</button>
+        <input id="${id}" type="range" min="${min}" max="${max}" step="0.1" tabindex="-1" aria-hidden="true">
+        <button type="button" class="adim" data-yon="1" data-id="${id}" tabindex="-1" aria-label="${plain}: artır">${ok(1)}</button></div>
+      <p class="uyari" id="${id}Uyari" aria-live="polite" hidden></p>
+    </div>`;
+  };
   const check = (id, name, on = true, ink = '') => `<label class="onay"><input id="${id}" type="checkbox"${on ? ' checked' : ''}> <span>${ink && `<i class="ok ${ink}"></i>`}${name}</span></label>`;
   const choice = (name, list, label) => `<div class="secim" role="radiogroup" aria-label="${label}">${list.map(([v, t, on, title]) =>
     `<label${title ? ` title="${title}"` : ''}><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
@@ -17,13 +31,13 @@
 
   const V0 = 'İlk hız, v<sub>0</sub>', H0 = 'Başlangıç yüksekliği, h<sub>0</sub>';
   const AYAR = {
-    serbest: slider('yukseklik', 'Yükseklik, h', 1, 20),
-    dusey: slider('ilkHiz', V0, 5, 30) + slider('yukseklik', H0, 0, 20),
-    yatay: slider('ilkHiz', V0, 5, 30) + slider('yukseklik', 'Yükseklik, h', 1, 20),
-    egik: slider('ilkHiz', V0, 5, 30) + slider('aci', 'Atış açısı, θ', 5, 90) + slider('yukseklik', H0, 0, 20)
+    serbest: number('yukseklik', 'Yükseklik, h', 'm', 1, 20),
+    dusey: number('ilkHiz', V0, 'm/s', 5, 30) + number('yukseklik', H0, 'm', 0, 20),
+    yatay: number('ilkHiz', V0, 'm/s', 5, 30) + number('yukseklik', 'Yükseklik, h', 'm', 1, 20),
+    egik: number('ilkHiz', V0, 'm/s', 5, 30) + slider('aci', 'Atış açısı, θ', 5, 90) + number('yukseklik', H0, 'm', 0, 20)
   }[tur];
   const IKINCI = {
-    serbest: ['Farklı kütleli ikinci top', ''], dusey: ['Farklı hızla atılan ikinci top', slider('ilkHiz2', 'İlk hızı', 5, 30, 2)],
+    serbest: ['Farklı kütleli ikinci top', ''], dusey: ['Farklı hızla atılan ikinci top', number('ilkHiz2', 'İlk hızı', 'm/s', 5, 30, 2)],
     yatay: ['Aynı anda bırakılan ikinci top', ''], egik: ['Farklı açıyla atılan ikinci top', slider('aci2', 'Atış açısı', 5, 90, 2)]
   }[tur];
 
@@ -32,6 +46,8 @@
   <a class="ad" href="../index.html">Zihinsel Yörünge</a>
   <nav aria-label="Simülasyonlar">${SAYFALAR.map(([t, f, n]) => `<a href="${f}.html"${t === tur ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
   <div class="araclar">
+    <button id="yardimAc" type="button" title="H tuşu">Yardım</button>
+    <button id="buyuk" type="button" aria-pressed="false">Büyük yazı</button>
     <button id="ses" type="button" aria-pressed="true">Ses açık</button>
     <button id="paneller" type="button" aria-pressed="false" title="P tuşu">Panelleri gizle</button>
     <button id="tamEkran" type="button">Tam ekran</button>
@@ -39,7 +55,7 @@
   </div>
 </header>
 
-<main class="sahne">
+<main class="sahne" aria-label="Üç boyutlu deney sahnesi">
   <a-scene id="sahne" embedded ortam atis-sahnesi xr-mode-ui="enabled: false" renderer="antialias: true; colorManagement: true"
     light="defaultLightsEnabled: false" loading-screen="enabled: false" keyboard-shortcuts="enterVR: false">
     <a-entity gozlem-noktasi>
@@ -74,20 +90,21 @@
     <p class="dipnot" id="havaNotu"></p>
   </fieldset>
   ${AYAR}
-  ${slider('kutle1', 'Kütle, m', 1, 10, 1)}
+  ${number('kutle1', 'Kütle, m', 'kg', 1, 10, 1)}
   <div class="ikinci">
     ${check('ikinci', IKINCI[0], false)}
-    <div id="ikinciAyar" hidden>${IKINCI[1]}${slider('kutle2', 'Kütlesi', 1, 10, 2)}</div>
+    <div id="ikinciAyar" hidden>${IKINCI[1]}${number('kutle2', 'Kütlesi', 'kg', 1, 10, 2)}</div>
+    ${tur === 'dusey' || tur === 'egik' ? check('tepedeDur', 'Tepe noktasında durdur', false) : ''}
   </div>
-  <fieldset class="alan gorunum">
-    <legend>Sahnede göster</legend>
+  <details class="gorunum">
+    <summary>Sahnede göster</summary>
     ${check('hizOku', planar ? 'Hız oku' : 'Hız', true, 'v')}
     ${planar ? check('bilesenler', 'Hızın bileşenleri', true, 'vx vy') : ''}
     ${check('ivmeOku', planar ? 'İvme oku' : 'İvme', true, 'a')}
     ${check('iz', `Topun izi (<span id="izAralik"></span> s arayla nokta)`)}
     ${tur === 'serbest' ? '' : check('onceki', 'Önceki atışın izi')}
-    ${tur === 'dusey' || tur === 'egik' ? check('tepedeDur', 'Tepe noktasında durdur', false) : ''}
-  </fieldset>
+  </details>
+  <button id="basaDon" type="button">Başlangıç değerlerine dön</button>
 </aside>
 
 <aside class="sag" id="sag" aria-label="Ölçümler">
@@ -118,5 +135,21 @@
     <table id="denemeTablo" hidden><thead><tr><th>Atış</th>${planar ? '<th>Menzil (m)</th>' : ''}${tur === 'serbest' ? '<th>Son sürat (m/s)</th>' : '<th>h<sub>max</sub> (m)</th>'}<th>Süre (s)</th></tr></thead><tbody id="denemeler"></tbody></table>
     <button id="kopyala" type="button" hidden>Tabloyu kopyala</button>
   </div>
-</aside>`);
+</aside>
+
+<dialog id="yardim" aria-labelledby="yardimBaslik">
+  <h2 id="yardimBaslik">Nasıl kullanılır?</h2>
+  <ol>
+    <li>Soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla birer birer değiştirebilir veya çizgiyi çekebilirsin.</li>
+    <li>${tur === 'serbest' ? 'Başlat düğmesiyle topu bırak.' : 'Başlat düğmesiyle topu at.'} Alttaki çubukla istediğin ana geri dönebilirsin.</li>
+    <li>Sonuçları sağda oku. Bir değeri değiştirip yeniden dene, "Denemeler" sekmesinde karşılaştır.</li>
+  </ol>
+  <table>
+    <tbody>
+      ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D', 'Sahada yürü (Shift ile koş)'], ['P', 'Panelleri gizle, göster'], ['H', 'Bu yardımı aç'],
+        ['Sayı kutusunda ↑ ↓', '1 artır, azalt (Shift ile 0,1)'], ['Fareyle çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
+    </tbody>
+  </table>
+  <form method="dialog"><button id="yardimKapat">Kapat</button></form>
+</dialog>`);
 })(self);
