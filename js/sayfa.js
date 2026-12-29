@@ -143,6 +143,7 @@ ${tab('sol')}
 ${tab('sag')}
 <aside class="sag" id="sag" aria-label="Ölçümler">
   <div class="baslik"><p id="durum" role="status">Hazır</p>${close('sag')}</div>
+  <p class="olculen" id="olculen" hidden></p>
   <dl class="olcumler">
     ${value('oT', 'Süre, t', 's')}${value('oHiz', 'Sürat, v', 'm/s', 'v')}
     ${planar ? value('oX', 'Yatay konum, x', 'm') : ''}${value('oY', 'Yükseklik, y', 'm')}

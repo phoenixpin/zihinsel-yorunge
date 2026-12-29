@@ -221,7 +221,7 @@
     if (sim.state === 'hazir') return tur === 'serbest' ? 'Bırakılmaya hazır' : 'Atılmaya hazır';
     if (sim.state === 'bitti') return 'Yere değdiği andaki değerler';
     if (sim.state === 'durakladi') return top > 0 && Math.abs(sim.t - top) < 1e-9 ? 'Tepe noktasında durduruldu' : 'Durduruldu';
-    if (sim.t >= sim.duration(0)) return '1. top yere değdi, 2. top havada';
+    if (sim.focus) return `1. top yere değdi, 2. top ${sim.t < sim.topTime(1) ? 'yükseliyor' : 'alçalıyor'}`;
     return top === 0 ? 'Düşüyor' : sim.t < top ? 'Yükseliyor' : 'Alçalıyor';
   }
   const km = x => `<b>${mesafe(x)}</b>`;
@@ -269,14 +269,16 @@
   });
 
   const outputs = present({
-    oT: () => Math.min(sim.t, sim.duration(0)), oX: s => s.x, oY: s => Math.max(0, s.y), oHiz: s => s.speed,
+    oT: () => Math.min(sim.t, sim.duration(sim.focus)), oX: s => s.x, oY: s => Math.max(0, s.y), oHiz: s => s.speed,
     oVx: s => s.vx, oV: s => s.vy, oAx: s => s.ax, oA: s => s.ay
   }, e => e[0]);
   let rows = -1;
   const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
   function readouts() {
-    const now = sim.now;
+    const now = sim.watched, two = sim.params.compare;
+    if ($('olculen').hidden === two) $('olculen').hidden = !two;
+    if (two) { say($('olculen'), `${sim.focus + 1}. topun ölçümleri`); $('olculen').dataset.top = sim.focus + 1; }
     for (const id in outputs) {
       const x = outputs[id](now), [k, unit] = id === 'oX' || id === 'oY' ? birim(x) : [1, ''];
       say($(id), sayi(x / k, 2));
@@ -296,12 +298,12 @@
     if (n !== rows && !$('bolmeVeri').hidden) { rows = n; fillTable($('tablo'), sim); }
     scaleNote();
   }
-  function scaleNote() { altitude(sim.now.y); if (view()) say($('olcek'), view().scaleNote()); }
+  function scaleNote() { altitude(sim.watched.y); if (view()) say($('olcek'), view().scaleNote()); }
 
   /* Topun yüksekliği ve o yükseklikte ne olduğu. Yalnızca 100 metrenin üstündeki atışlarda görünür.
      Everest 8.849 m, Ağrı Dağı 5.137 m, Burj Khalifa 828 m, Eyfel Kulesi 330 m; balon rekoru 53,7 km (JAXA, 2013). */
   const PLACES = {
-    dunya: [[100000, 'Uzay: atmosfer sınırının üstü'], [76000, 'Göktaşlarının yanmaya başladığı yer'], [53700, 'Balonla çıkılabilen en yüksek yerin üstü'], [35000, 'Stratosferin üst kısmı'],
+    dunya: [[100000, 'Uzay: atmosfer sınırının üstü'], [76000, 'Göktaşlarının yanmaya başladığı yer'], [53701, 'Balonla çıkılabilen en yüksek yerin üstü'], [35000, 'Stratosferin üst kısmı'],
       [15000, 'Ozon tabakası'], [12500, 'Yolcu uçaklarının üstü'], [9500, 'Yolcu uçaklarının uçtuğu yükseklik'], [8849, 'Everest\'in zirvesinden yüksek'], [5137, 'Ağrı Dağı\'nın zirvesinden yüksek'],
       [2200, 'Alçak bulutların üstü'], [828, 'Burj Khalifa\'dan yüksek'], [330, 'Eyfel Kulesi\'nden yüksek']],
     mars: [[22000, 'Olympus Dağı\'nın zirvesinden yüksek']], ay: []

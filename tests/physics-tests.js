@@ -81,6 +81,11 @@ k.seek(1); assert.equal(k.state, 'durakladi'); near('zaman çizelgesi', k.now.x,
 k.seek(0); assert.equal(k.state, 'hazir'); k.seek(99); assert.equal(k.state, 'bitti'); near('sona sarınca yerde', k.now.y, 0, 1e-9);
 assert.equal(k.records.length, 2); // çubuğu sona çekmek deneme sayılmaz
 
+// İki toplu atışta birinci yere değince ölçümler ikinciye geçer; aynı anda düşenlerde geçmez
+const c2 = new Deney({ tur: 'dusey', v0: 20, v0b: 60, compare: true }); assert.equal(c2.focus, 0);
+c2.seek(8); assert.equal(c2.focus, 1); near('izlenen 2. top', c2.watched.y, 60 * 8 - 0.5 * 9.81 * 64, 1e-9); c2.seek(1); assert.equal(c2.focus, 0);
+yatay.seek(99); assert.equal(yatay.focus, 0);
+
 // Kutuya yazılan ondalıklı değerler ve başlangıç değerlerine dönüş
 const o = new Deney({ tur: 'egik' }); o.set('v0', 12.5); o.set('h', 0.3); o.set('gravity', 'mars');
 const sayisal = numericFall(12.5, 45, 0.3, 3.71, 1e-4); near('ondalıklı süre', o.T, sayisal.t, 1e-3); near('ondalıklı menzil', o.range(), sayisal.x, 0.02);
@@ -98,6 +103,7 @@ for (const [tur, params] of [['serbest', { h: 100000 }], ['dusey', { v0: 1400, h
   near(name + ' süre', e.T, num.t, 0.01); near(name + ' menzil', e.range(), num.x, 10); near(name + ' yükseklik', e.top(), num.top, 0.1);
   assert.ok(e.top() <= LIMIT + 1e-6 || p.h > 0); n++; // yerden atılan top sınırı aşamaz
 }
+const asiri = new Deney({ tur: 'yatay' }); asiri.set('h', 120000); near('yükseklik sınırı', asiri.params.h, LIMIT, 0); asiri.set('v0', 5000); near('hız sınırı', asiri.params.v0, 1400, 0);
 near('sınıra çıkaran hız', speedFor(LIMIT, 9.81), 1400.71, 0.01);
 const ayda = new Deney({ tur: 'dusey', v0: 1400 }); ayda.set('gravity', 'ay'); near('Ay\'da hız sınırı', ayda.params.v0, 569, 0);
 near('100 km\'de gerçek g oranı', gravityRatio(LIMIT, RADIUS.dunya), 0.9693, 0.0001);
@@ -113,4 +119,4 @@ assert.equal(d.state, 'bitti'); near('yerde', d.now.y, 0, 1e-9);
 d.set('m1', 10); assert.equal(d.state, 'hazir'); near('kütle süreyi değiştirmez', d.T, 2.019, 0.0005);
 // Yayın: sayfalardaki dosya ekleri güncel mi? (eski ve yeni dosyalar tarayıcıda karışmasın)
 assert.deepEqual(require('../tools/surum.js').stale(), [], 'Önce şunu çalıştır: node tools/surum.js');
-console.log(`${n + 18} kontrolün hepsi geçti.`);
+console.log(`${n + 22} kontrolün hepsi geçti.`);

@@ -23,10 +23,13 @@
     if (sim.planar) S = Math.max(S, X / Math.max(8, 27 * aspect - 9));
     if (vr) S = 0.85 * distance / VR_DISTANCE;
     S *= big;
-    const mast = Math.min((sim.planar ? -3.2 : -4.8) * S, h > 0 ? root.Ortam.DECK.x0 - 1.4 - 0.6 * S : -1.6);
+    const mast = Math.min((sim.planar ? -3.2 : sim.params.compare ? -6.8 : -4.8) * S, h > 0 ? root.Ortam.DECK.x0 - 2.4 - 0.6 * S : -1.6); // kulenin öne taşan köşesi direği örtmesin
+    // Balon kadraja girsin ki döşemenin neye asılı olduğu görünsün (balonun boyu ortam.js'te).
+    const lift = sim.params.gravity === 'dunya' && h > root.Ortam.KULE && h <= root.Ortam.BALON ? h + 36 : 0;
     const right = sim.planar ? Math.max(8 * S, X + 3.2 * S) : (sim.params.compare ? gap : 0) + 5.5 * S;
     return { S, mast, left: mast - 3 * S, right, distance,
-      top: h > 0 ? Math.max(H + 2.6 * S, h + 2 + 2.2 * S) : H + 2.6 * S, bottom: (h > 0 ? -2.6 : -1.8) * S }; // kulenin öne taşan ayakları ve korkuluğu da sığsın
+      // Karşılaştırmada topun yanında alt alta dört yazı durur; tepeye onlar için yer bırakılır.
+      top: Math.max(lift, !sim.planar && sim.params.compare ? H + 3.6 * S : h > 0 ? Math.max(H + 2.6 * S, h + 2 + 2.2 * S) : H + 2.6 * S), bottom: (sim.planar && sim.params.compare ? -3.3 : h > 0 ? -2.6 : -1.8) * S }; // kulenin öne taşan ayakları ve korkuluğu da sığsın
   }
 
   AFRAME.registerComponent('atis-sahnesi', {
@@ -97,7 +100,7 @@
     },
 
     // Yan yana duran iki cismin arası; yandan bakışta büyütülen toplar birbirine değmesin.
-    gap() { return Math.max(1.2, 0.06 * (this.sim.maxHeight + 4)); },
+    gap() { return this.near ? 1.2 : Math.max(1.2, 0.06 * (this.sim.maxHeight + 4)); },
     // i. cismin atıldığı yer. Yatay ve eğik atışta ikinci cisim 45 cm arkadaki düzenekten çıkar.
     place(i) { return this.sim.planar ? { x: 0, z: i ? -0.45 : 0 } : { x: i ? this.gap() : 0, z: 0 }; },
 
@@ -112,7 +115,10 @@
         [tx, ty] = sim.planar ? [R * 0.3, Math.max(1.2, sim.top(0) * 0.45)] : [compare ? this.gap() / 2 : 0, Math.min(1.5 + sim.maxHeight * 0.4, 6)];
       } else if (sim.planar) { [x, z] = [-3.2, 3.2]; [tx, ty, tz] = [x + 8.6, h + EYE - 1, z - 5]; }
       else { [x, z] = [-1.7, 3.3]; [tx, ty] = [compare ? 0.55 : 0.1, h + 1.15]; }
-      const yaw = Math.atan2(x - tx, z - tz), pitch = Math.atan2(ty - (up ? h : 0) - EYE, Math.hypot(x - tx, z - tz));
+      const yaw = Math.atan2(x - tx, z - tz);
+      let pitch = Math.atan2(ty - (up ? h : 0) - EYE, Math.hypot(x - tx, z - tz));
+      // Aşağıdan bakarken topun atılacağı yer hep kadrajda kalır: yüksekteyse bakış yukarı kalkar.
+      if (view === 'dusus') { const e = Math.atan2(h - EYE, Math.hypot(x, z)); pitch = clamp(clamp(pitch, e - 0.3, e + 0.3), -0.4, 1.35); }
       if (up) {
         walk.x = clamp(x + walk.x, DECK.x0 + 0.4, DECK.x1 - 0.4) - x; walk.z = clamp(z + walk.z, DECK.z0 + 0.4, DECK.z1 - 0.4) - z;
       } else {
@@ -141,7 +147,7 @@
     },
     // Topun gerçek boyu ve o an kaç kat büyük çizildiği
     scaleNote() {
-      const b = this.balls[0], { sayi } = root.Yazi;
+      const b = this.balls[this.sim.focus], { sayi } = root.Yazi;
       if (!b.k || !this.world.visible) return '';
       const size = 'çapı ' + sayi(root.Fizik.ironRadius(b.mass) * 200, 0) + ' cm';
       return b.k < 1.05 ? `Demir top gerçek boyunda (${size})`
@@ -169,7 +175,7 @@
       this.arrange();
       this.buildRulers(at);
       this.buildArcs(at);
-      const edge = this.view === 'yan' ? root.Ortam.LANE : 0;
+      const edge = this.view === 'yan' ? this.edge() : 0;
       this.balls.forEach(b => {
         const start = sim.launch(b.i), p = this.place(b.i);
         Object.assign(b, { on: b.i === 0 || rest.compare, mass: start.m, x0: p.x, z0: p.z });
@@ -181,6 +187,8 @@
       this.hasOld = !!old;
     },
 
+    // Yandan bakışta uzaklık ve menzil yazılarının durduğu çizgi (z): şeridin ön kenarı; kısa atışta göze göre çok önde kalmasın diye daha içeride.
+    edge() { return Math.min(root.Ortam.LANE, 0.085 * (this.frame.right - this.frame.left)); },
     // Uzaklık çizgilerinin aralığı ve boyu
     groundScale() {
       if (!this.sim.planar) return { step: 5, part: 1, length: 0 };
@@ -215,7 +223,7 @@
       };
       if (length) {
         let last = Infinity; // uzaktaki yazılar sıkışır; birbirine değecek olan atlanır
-        const e = this.stand, side = near ? -LANE : LANE, list = [];
+        const e = this.stand, side = near ? -LANE : this.edge(), list = [];
         for (let n = Math.floor(length / step + 1e-9); n >= (near ? 1 : 0); n--) list.push(n * step);
         if (this.view === 'dusus') list.reverse();
         const along = scale(length, step);
@@ -258,7 +266,7 @@
       if (sim.params.tur !== 'egik') return;
       sim.bodies.forEach(i => {
         const { angle, h, m } = sim.launch(i), { x, z } = this.place(i), S = at(x, h, z), rad = angle * RAD, R = (i ? 3 : 1.7) * S;
-        const y = h + root.Fizik.ironRadius(m) * this.magnify(x, h, z);
+        const y = h; // topun çizilen yarıçapı kadar yükseltme draw() içinde yapılır
         const mat = () => new THREE.MeshBasicMaterial({ color: COLORS['c' + (i + 1)], depthTest: false, transparent: true });
         const arc = new THREE.Mesh(new THREE.RingGeometry(R - 0.035 * S, R + 0.035 * S, 48, 1, 0, rad), mat());
         const base = new THREE.Mesh(new THREE.PlaneGeometry(R + 0.4 * S, 0.045 * S), mat());
@@ -267,6 +275,7 @@
         const t = root.Yazi.makeLabel(0.8 * S, INKS['c' + (i + 1)]);
         t.write('θ = ' + angle + '°');
         t.position.set(x + Math.cos(rad / 2) * R + 0.25 * S, y + Math.sin(rad / 2) * R + 0.25 * S, z);
+        for (const o of [arc, base, t]) { o.userData.body = i; o.userData.y = o.position.y; }
         this.arcs.add(arc, base, t);
       });
     },
@@ -276,6 +285,7 @@
       const { sim, show } = this, moving = sim.state !== 'hazir';
       this.arcs.visible = !moving && sim.t === 0;
       this.balls.forEach(b => this.drawBody(b, moving));
+      if (this.arcs.visible) this.arcs.children.forEach(o => { o.position.y = o.userData.y + this.balls[o.userData.body].r; });
       if (this.hasOld) this.old.update(Infinity, true, show.trace, true);
       this.real.retract(moving ? sim.t : 0, Math.max(...sim.bodies.map(i => sim.launch(i).v0)));
     },
@@ -334,6 +344,50 @@
       }
     },
 
+    /* Yazı düzeni: çakışan yazılardan önemsiz olan gizlenir, kenarda kesilen içeri çekilir.
+       Önem sırası: hız, ad, ivme, bileşenler, açı, menzil ve tepe, önceki atış, cetvel. */
+    declutter() {
+      const cam = this.el.camera, B = this.balls;
+      if (!cam || !this.world.visible || this.el.is('vr-mode')) return;
+      const f = this.free(), i = this.inset, px = f.H / 2 / Math.tan(cam.fov * RAD / 2), V = this.point || (this.point = new AFRAME.THREE.Vector3());
+      const L = i.left + 6, R = f.W - i.right - 6, T = i.top + 6, D = f.H - i.bottom - 6;
+      // Sayfanın sahne üstündeki yazıları; yerleri arada bir ölçülür.
+      if (!this.boxes || (this.count = (this.count || 0) + 1) % 15 === 0) {
+        const o = this.el.canvas.getBoundingClientRect();
+        this.boxes = ['olcek', 'irtifa', 'mini'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]; });
+      }
+      const taken = this.boxes.slice();
+      const place = (o, fixed, ruler) => {
+        if (!o.isSprite) return;
+        if (fixed) { o.visible = true; if (o.baseY === undefined) o.baseY = o.center.y; }
+        if (!o.visible) return;
+        V.copy(o.position).applyMatrix4(cam.matrixWorldInverse);
+        const depth = -V.z;
+        if (depth < 0.05) return;
+        V.applyMatrix4(cam.projectionMatrix);
+        const x = (V.x + 1) / 2 * f.W, y = (1 - V.y) / 2 * f.H, full = o.scale.x * px / depth, w = full * o.frac, h = o.scale.y * px / depth;
+        let x0 = x - o.base * full, y0 = y - (1 - (fixed ? o.baseY : o.center.y)) * h, dx = 0, dy = 0;
+        if (ruler) { // cetvel sayısı çizgisinden ayrılmaz; sığmıyorsa hiç yazılmaz
+          if (x0 < L || x0 + w > R || y0 < T || y0 + h > D) { o.visible = false; return; }
+        } else {
+          if (x0 < L && x > L - w) dx = L - x0; else if (x0 + w > R && x < R + w) dx = R - x0 - w;
+          if (fixed) { if (y0 < T && y > T - 2 * h) dy = T - y0; else if (y0 + h > D && y < D + 2 * h) dy = D - y0 - h; }
+        }
+        o.center.x = o.base - dx / full;
+        if (fixed) o.center.y = o.baseY + dy / h;
+        x0 += dx; y0 += dy;
+        const r = [x0, y0 + 0.1 * h, x0 + w, y0 + 0.9 * h];
+        if (taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) o.visible = false; else taken.push(r);
+      };
+      const k = this.sim.focus, pair = [B[k], B[1 - k]];
+      for (const n of ['vText', 'name', 'aText', 'vxText', 'vyText']) for (const b of pair) place(b[n]);
+      const group = (g, ruler) => { if (g.visible) g.children.forEach(o => place(o, true, ruler)); };
+      group(this.arcs);
+      for (const b of pair) { group(b.path.landing); group(b.path.apex); }
+      if (this.hasOld) { group(this.old.landing); group(this.old.apex); }
+      group(this.ruler, true);
+    },
+
     // Yere değen cisim: toz, çukur ve ses. Zaman geri sarılınca iz kalkar.
     contact(b, running) {
       const { sim } = this, D = sim.duration(b.i), down = b.on && sim.state !== 'hazir' && sim.t >= D;
@@ -357,6 +411,7 @@
       this.balls.forEach(b => this.contact(b, running));
       this.real.blow(seconds * sim.params.rate);
       this.draw();
+      this.declutter();
       sim.emit('tick');
     }
   });
@@ -468,7 +523,12 @@
       const s = this.scene(), { sim } = s, f = s.free(), { orbit, look } = this;
       if (s.view === 'yan') {
         const { left, right, top, bottom } = s.frame, tan = Math.tan(22.5 * RAD), tv = tan * f.h / f.H, th = tan * f.w / f.H;
-        const fit = Math.max((top - bottom) / 2 / tv, (right - left) / 2 / th) * 1.03, dist = fit * orbit.zoom, half = fit * tv;
+        // Uzaklık ve menzil yazıları şeridin ön kenarındadır; göze daha yakın oldukları için ekranda dışa kayar.
+        const over = sim.maxRange - (left + right) / 2, y0 = 0.14, LANE = s.edge();
+        const labels = sim.planar ? (over * Math.cos(y0) - LANE * Math.sin(y0) + 2.2 * s.scale) / th + over * Math.sin(y0) + LANE * Math.cos(y0) : 0;
+        // Menzil yazısı zemin çizgisinin altında, kadrajın içinde kalmalı.
+        const below = sim.planar ? (sim.params.compare ? 2.8 : 1.75) * s.scale / (0.45 * tv) + LANE : 0;
+        const fit = Math.max((top - bottom) / 2 / tv, (right - left) / 2 / th, labels, below, 5.6) * 1.03, dist = fit * orbit.zoom, half = fit * tv;
         this.fit = fit;
         // Çok uzaklaşınca göz yükselir ve atış yerine yukarıdan bakar.
         const far = clamp(Math.log(orbit.zoom / 1.8) / Math.log(12), 0, 1), climb = orbit.pitch + 0.4 * far * far * (3 - 2 * far);
@@ -479,7 +539,7 @@
       // Dar ekranda görüş açısı büyür ki düzenek de topun yolu da kadraja girsin.
       const wide = clamp(Math.max(Math.tan(FOV * RAD / 2), 0.5 * f.H / f.w), 0.4, 0.9), fov = 2 * Math.atan(wide * look.zoom) / RAD;
       if (s.view === 'top') {
-        const p = s.balls[0].ball.position, off = sim.planar ? [-3, 0.95, 1.7] : [0.9, 0.55, 3.3];
+        const p = s.balls[sim.focus].ball.position, off = sim.planar ? [-3, 0.95, 1.7] : [0.9, 0.55, 3.3];
         const x = p.x + off[0], y = Math.max(0.9, p.y + off[1]), z = p.z + off[2], aim = sim.planar ? [p.x + 2.5, p.y, p.z - 0.4] : [p.x + 0.1, p.y, p.z];
         const yaw = Math.atan2(x - aim[0], z - aim[2]), pitch = Math.atan2(aim[1] - y, Math.hypot(x - aim[0], z - aim[2]));
         if (!look.free) { look.yaw = yaw; look.pitch = pitch; }
@@ -488,7 +548,7 @@
       const st = s.stand, eye = { x: st.x, y: st.y + EYE, z: st.z };
       /* Kuledeyken top döşemenin altına inince öğrenci korkuluğa yaklaşıp aşağı eğilir;
          yoksa döşeme topu gizler. Kendisi yürüdüyse yerinde kalır. */
-      const now = sim.now, still = !s.walk.x && !s.walk.z;
+      const now = sim.watched, still = !s.walk.x && !s.walk.z;
       const over = s.view === 'yakin' && st.y > 0 && still && sim.state !== 'hazir' && now.vy <= 0 && now.y < st.y + 1.6 ? 1 : 0;
       this.lean = (this.lean || 0) + (over - (this.lean || 0)) * (1 - Math.exp(-seconds * (over ? 6 : 3)));
       const k = this.lean, edge = root.Ortam.DECK.x1;
@@ -512,6 +572,10 @@
         s.up.set(0, 1, 0);
         s.real.follow(s.eye, st.y === 0, { x: s.eye.x, z: s.eye.z });
         return;
+      }
+      if (this.focus !== s.sim.focus) { // birinci top yere değdi, ikincisi izleniyor
+        this.focus = s.sim.focus;
+        if (s.view === 'top' && this.now && !this.calm) { this.from = this.now; this.k = 0; }
       }
       if (this.view !== s.view) { // bakış yeri değişti: kamera yeni yerine yumuşakça gider
         this.view = s.view;

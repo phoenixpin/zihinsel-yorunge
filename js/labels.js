@@ -3,8 +3,9 @@
    Ay'da da okunur. Alt simge: 'v_{x}'. */
 (function (root) {
   const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', W = 512, H = 96;
+  // Hesap artığı yüzünden 43,75 yerine 43,7499… çıkan sayı aşağı yuvarlanmasın.
   const sayi = (x, d = 2) => {
-    const s = x.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const s = (x * (1 + 1e-11)).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
     return (/^-[0,]+$/.test(s) ? s.slice(1) : s).replace('-', '−');
   };
 
@@ -43,7 +44,8 @@
         parts.forEach((s, i) => { c.font = font(i); c.fillText(s, x, i % 2 ? 64 : 51); x += size[i]; });
         texture.needsUpdate = true;
       }
-      sprite.center.x = (align === 'center' ? width / 2 : align === 'right' ? width : 0) / W;
+      sprite.base = sprite.center.x = (align === 'center' ? width / 2 : align === 'right' ? width : 0) / W;
+      sprite.frac = width / W; // yazının tuvalde kapladığı pay; çakışma denetiminde kullanılır
     };
     return sprite;
   }

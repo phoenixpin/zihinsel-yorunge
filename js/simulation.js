@@ -47,6 +47,9 @@
       return F.calculateMotion(Math.min(t, this.duration(i)), b.v0, b.angle, b.h, this.g);
     }
     get now() { return this.at(this.t); }
+    // Ölçülen ve izlenen top: birincisi yere değdikten sonra ikincisi hâlâ havadaysa ikincisi
+    get focus() { return this.params.compare && this.t > this.duration(0) && this.duration(1) > this.duration(0) ? 1 : 0; }
+    get watched() { return this.at(this.t, this.focus); }
     top(i = 0) { return this.at(this.topTime(i), i).y; }
     range(i = 0) { return this.at(this.duration(i), i).x; }
 
@@ -109,6 +112,7 @@
 
     // Ağır çekim ve tepede durma deneyi sıfırlamaz; diğer değişkenler başa döndürür.
     set(key, value) {
+      if (typeof value === 'number' && /^(h|v0b?|m[12])$/.test(key)) value = Math.max(0, Math.min(value, this.max(key))); // sınır hiçbir yoldan aşılmaz
       if (this.params[key] === value) return;
       this.params[key] = value;
       // Yer çekimi azalınca hız sınırı da düşer.

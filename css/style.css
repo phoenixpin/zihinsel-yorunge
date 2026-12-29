@@ -148,6 +148,7 @@ input[type=range]::-moz-range-thumb { width: 17px; height: 17px; border: 0; bord
 .olcumler dt { font-size: 14px; color: var(--soft); white-space: nowrap; }
 .olcumler dd { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .olcumler small { font-size: 14px; font-weight: 400; color: var(--soft); }
+.olculen { margin: -6px 0 10px; font-size: 14px; color: var(--soft); } .olculen::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: var(--c1); } .olculen[data-top="2"]::before { background: var(--c2); }
 #sonuc { margin: 0 0 12px; font-size: 15px; color: #d5ddd7; }
 #sonuc:empty { display: none; }
 #sonuc b { color: #fff; }
@@ -185,7 +186,7 @@ th { font-weight: 600; font-size: 13px; color: var(--soft); vertical-align: bott
 /* Sahnenin üstündeki yazılar, panellerin arasında kalan alana göre yerleşir */
 .olcek { position: absolute; left: calc(var(--sol) + 14px); top: calc(var(--ust) + 14px); transition: left .22s ease-out; margin: 0; padding: 5px 10px; border-radius: 6px; font-size: 14px; background: rgba(16,22,20,.78); pointer-events: none; }
 .olcek:empty { display: none; }
-.irtifa { position: absolute; left: calc(var(--sol) + 14px); top: calc(var(--ust) + 52px); margin: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.7); transition: left .22s ease-out; }
+.irtifa { position: absolute; right: calc(var(--bos) + 16px); top: calc(var(--ust) + 14px); text-align: right; margin: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.7); transition: right .22s ease-out; }
 .irtifa b { display: block; font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .irtifa span { font-size: 16px; font-weight: 600; }
 #acilis { position: fixed; z-index: 4; left: 50%; top: 42%; transform: translate(-50%, -50%); margin: 0; padding: 9px 16px; border-radius: 8px; background: rgba(16,22,20,.85); font-weight: 600; pointer-events: none; }
 .ipucu-sahne { position: absolute; left: var(--sol); right: var(--bos); bottom: calc(var(--alt) + 12px); width: fit-content; margin: 0 auto; padding: 5px 11px; border-radius: 6px;
@@ -239,7 +240,7 @@ th { font-weight: 600; font-size: 13px; color: var(--soft); vertical-align: bott
   .oynat { flex-wrap: nowrap; gap: 8px; } .oynat #zaman { flex: 1 1 40px; min-width: 40px; } .baslat { min-width: 104px; } button { padding: 0 12px; } #zamanYazi { min-width: 0; font-size: 13px; }
   .sol, .sag { padding: 16px; overflow: visible; background: var(--zemin); }
   .sag { border-top: 1px solid var(--line); padding-bottom: 32px; }
-  .olcek { left: 10px; top: 10px; font-size: 12px; } .irtifa { left: 12px; top: 44px; } .irtifa b { font-size: 28px; } .irtifa span { font-size: 13px; } #acilis { top: 28dvh; } .ipucu-sahne { left: 0; right: 0; bottom: 8px; font-size: 12px; }
+  .olcek { left: 10px; top: 10px; font-size: 12px; } .irtifa { right: 12px; top: 44px; } .irtifa b { font-size: 28px; } .irtifa span { font-size: 13px; } #acilis { top: 28dvh; } .ipucu-sahne { left: 0; right: 0; bottom: 8px; font-size: 12px; }
 }
 /* Yatay tutulan telefon: sahne solda, denetimler sağda */
 @media (max-width: 980px) and (orientation: landscape) and (max-height: 520px) {

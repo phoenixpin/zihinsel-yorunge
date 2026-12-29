@@ -29,7 +29,11 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Bakış yerleri (`scene.js`, `gozlem-noktasi`): `yakin`, `yan`, `dusus`, `top`. Kamera, panellerin arasında kalan boş alana ortalanır (`setInset`).
 - Hareket eden her şey `sim.t`'den hesaplanır; zaman çubuğu geri sarılınca fırlatıcı, iz ve çukur da geri döner. Yeni hareket eklerken buna uy.
 - Yükseklik sınırı `physics.js` `LIMIT` (100 km), hız sınırı `Deney.max(key)`. g sabit, sürtünme yok; bunu değiştirme (kullanıcının kararı). Gerçekten sapmayı `controls.js` `gravityNote` söyler.
-- Yükseklerden görünüş `js/uzay.js` içindeki tek gölgelendiricidir; göz 80 metreyi geçince belirir, 700 metrede fotoğraf gökyüzünün yerini alır. Opak listede, elle karışımla çizilir: `transparent: true` yaparsan döşemenin üstüne çizilir.
+- Yükseklerden görünüş `js/uzay.js` içindeki tek gölgelendiricidir. Ufkun altı göz 25-60 m'deyken bütünüyle uydu görüntüsüne geçer, gökyüzü 150-700 m arasında değişir. Yeri yarı saydam bırakma: altından fotoğraf ve boşluk görünür (siyah bant hatası). Yakın çayır (`ortam.js`) bunun üstünde, atış yerinin çevresinde kalır.
+- Opak listede, elle karışımla çizilir: `transparent: true` yaparsan döşemenin üstüne çizilir.
+- İki toplu atışta birinci top yere değince ölçümler, kamera ve yükseklik yazısı `Deney.focus` ile ikinciye geçer; panelde hangi topun ölçüldüğü yazar.
+- Sahnedeki yazıların çakışmasını `scene.js` `declutter` çözer (önemsiz olan gizlenir, kenardaki içeri çekilir). Yeni yazı eklersen oradaki sıraya kat.
+- Yörünge çizgisi uçlarda sık, ortada seyrek örneklenir (`trajectory.js`, `moments`); son parça topa ayrıca bağlanır.
 - Deney düz yerde hesaplanır, görüntü küredir; `follow(..., under)` kürenin değme noktasını bakılan yerin altında tutar.
 - Uydu katmanları (`uydu/uydu-*.js`) yalnızca gerekince yüklenir. Sahne yönleri gerçektir: +x doğu, −z kuzey.
 - 100 m üstünü `mesafe` ile yaz; 10 km'den sonra kilometreye geçer.

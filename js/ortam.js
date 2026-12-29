@@ -18,23 +18,23 @@
   const GEZEGEN = {
     dunya: { gok: 'gok', genis: 'gok_genis', zemin: 'cim', ort: [0.1208, 0.1553, 0.0318], kare: 1.9, canli: 0.45, bosRenk: '#b9cfe8',
       dogalA: [0.105, 0.130, 0.036], dogalB: [0.205, 0.190, 0.066], seritA: [0.088, 0.142, 0.034], seritB: [0.118, 0.168, 0.046],
-      uzak: [0.150, 0.132, 0.052], obek: 1, bicim: 0.07, krater: 0, gunes: 62, isik: ['#fff4e2', 2.45], yer: ['#cfe0f5', '#6f7348', 1.25],
+      uzak: [0.150, 0.132, 0.052], uydu: [0.145, 0.165, 0.075], obek: 1, tepe: 3200, bicim: 0.07, krater: 0, gunes: 62, isik: ['#fff4e2', 2.45], yer: ['#cfe0f5', '#6f7348', 1.25],
       golge: 0.68, toz: ['#8a7a4e', '#5f7a35'], hava: 1, altRenk: '#5f633a' },
     mars: { gok: 'mars_gok', zemin: 'mars', ort: [0.2166, 0.1004, 0.0596], kare: 3, canli: 0.8, bosRenk: '#b98f66',
       dogalA: [0.330, 0.150, 0.078], dogalB: [0.440, 0.222, 0.122], seritA: [0.400, 0.200, 0.110], seritB: [0.440, 0.226, 0.128],
-      uzak: [0.415, 0.200, 0.105], obek: 0.35, bicim: 0.03, krater: 0.4, gunes: 48, isik: ['#ffe9d2', 2.5], yer: ['#e2b48c', '#8c5236', 1.15],
+      uzak: [0.415, 0.200, 0.105], uydu: [0.330, 0.150, 0.085], obek: 0.35, tepe: 5000, bicim: 0.03, krater: 0.4, gunes: 48, isik: ['#ffe9d2', 2.5], yer: ['#e2b48c', '#8c5236', 1.15],
       golge: 0.6, toz: ['#c08457', '#a8683f'], hava: 0.25, altRenk: '#8a5636' },
     ay: { gok: 'ay_gok', zemin: 'ay', ort: [0.2084, 0.1876, 0.1557], kare: 3.1, canli: 0.25, bosRenk: '#000000',
       dogalA: [0.335, 0.326, 0.308], dogalB: [0.475, 0.462, 0.435], seritA: [0.408, 0.397, 0.373], seritB: [0.462, 0.449, 0.424],
-      uzak: [0.410, 0.399, 0.377], obek: 0.3, bicim: 0.02, krater: 1, gunes: 32, isik: ['#fffaf0', 2.75], yer: ['#20242a', '#5c5a55', 0.4],
+      uzak: [0.410, 0.399, 0.377], uydu: [0.330, 0.322, 0.304], obek: 0.3, tepe: 6000, bicim: 0.02, krater: 1, gunes: 32, isik: ['#fffaf0', 2.75], yer: ['#20242a', '#5c5a55', 0.4],
       golge: 0.93, toz: ['#8d8a84', '#a5a29b'], hava: 0, altRenk: '#5e5c58' }
   };
   const RAD = Math.PI / 180;
 
   const GROUND_HEAD = `
     uniform sampler2D cim;
-    uniform vec3 merkez, ort, dogalA, dogalB, seritA, seritB, uzakRenk;
-    uniform float ufuk, uzunluk, anaAralik, araAralik, cizgi, daire, kare, canli, obekGucu, bicimGucu, krater, gunesSin, gunesCos, golgeKoyu;
+    uniform vec2 sahaMerkezi; uniform vec3 merkez, ort, dogalA, dogalB, seritA, seritB, uzakRenk, uyduRenk;
+    uniform float yuksek, ufuk, uzunluk, anaAralik, araAralik, cizgi, daire, kare, canli, obekGucu, bicimGucu, krater, gunesSin, gunesCos, golgeKoyu;
     uniform vec4 golge[2]; uniform vec3 iz[2]; varying vec3 vSaha;
     float rast(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
     float dalga(vec2 p) {
@@ -79,8 +79,8 @@
 
     // Doğal zemin ile ortadaki düzeltilmiş şerit
     float kenar = LANE + (dalga(p * 1.7) - .5) * .5;
-    float bicik = (1. - smoothstep(kenar - .15, kenar + .15 + pz, abs(p.y))) * smoothstep(-9.2, -8.8, p.x)
-      * (1. - smoothstep(uzunluk + 9.8, uzunluk + 10.2, p.x));
+    // Şeridin uçları yuvarlaktır; kenarında biçilmemiş ota yumuşakça karışır.
+    float bicik = 1. - smoothstep(kenar - .35, kenar + .35 + pz, length(vec2(max(abs(p.x - (uzunluk + 1.) * .5) - (uzunluk + 7.) * .5, 0.), p.y)));
     float yon = smoothstep(-.15, .15, sin(p.x * PI / 5.) / max(1., px)) * 2. - 1.;  // 5 metrelik biçim izleri
     vec3 renk = mix(dogalA, dogalB, leke) * (1. + obek);
     if (krater > 0.) {
@@ -119,7 +119,11 @@
     }
     renk = mix(renk, uzakRenk * doku * (1. + obek * .6), smoothstep(ufuk * .1, ufuk * .5, uzak) * (1. - bicik));
     diffuseColor.rgb = renk;
-    diffuseColor.a = 1. - smoothstep(ufuk * .6, ufuk, uzak);`.replace(/LANE/g, LANE.toFixed(1));
+    /* Göz yükseldikçe çayır, atış yerinin çevresinde kenarı düzensiz bir alana çekilir ve uydu
+       görüntüsünün rengine yaklaşır; gerisini uzay.js çizer. */
+    float sinir = length(p - sahaMerkezi) + 160. * (dalga(p / 70.) - .5) + 60. * (dalga(p / 19.) - .5);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uyduRenk * doku * (.82 + .36 * leke), yuksek * max(smoothstep(60., 260., sinir), smoothstep(110., 420., uzak)) * (1. - bicik));
+    diffuseColor.a = mix(1. - smoothstep(ufuk * .6, ufuk, uzak), 1. - smoothstep(190., 460., sinir), yuksek);`.replace(/LANE/g, LANE.toFixed(1));
 
   // Çok sayıda çubuğu tek çizimde gösterir. list: [başlangıç, bitiş, yarıçap]
   function rods(material, list) {
@@ -238,7 +242,7 @@
       const THREE = AFRAME.THREE, v = value => ({ value }), c = () => v(new THREE.Vector3(0.2, 0.2, 0.2));
       this.blank = canvas(1, 1, x => { x.fillStyle = '#808080'; x.fillRect(0, 0, 1, 1); });
       this.u = { cim: v(this.blank), merkez: c(), ort: c(), dogalA: c(), dogalB: c(), seritA: c(), seritB: c(), uzakRenk: c(),
-        ufuk: v(420), uzunluk: v(40), anaAralik: v(10), araAralik: v(2), cizgi: v(0.05), daire: v(1), kare: v(2), canli: v(1), obekGucu: v(1),
+        yuksek: v(0), sahaMerkezi: v(new THREE.Vector2()), uyduRenk: c(), ufuk: v(420), uzunluk: v(40), anaAralik: v(10), araAralik: v(2), cizgi: v(0.05), daire: v(1), kare: v(2), canli: v(1), obekGucu: v(1),
         bicimGucu: v(0), krater: v(0), gunesSin: v(1), gunesCos: v(0), golgeKoyu: v(0.7),
         golge: v([new THREE.Vector4(), new THREE.Vector4()]), iz: v([new THREE.Vector3(), new THREE.Vector3()]) };
       const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
@@ -452,7 +456,7 @@
       if (name === this.planet) return;
       this.planet = name;
       const P = GEZEGEN[name], u = this.u, e = P.gunes * RAD;
-      for (const [k, key] of Object.entries({ ort: 'ort', dogalA: 'dogalA', dogalB: 'dogalB', seritA: 'seritA', seritB: 'seritB', uzakRenk: 'uzak' })) u[k].value.fromArray(P[key]);
+      for (const [k, key] of Object.entries({ ort: 'ort', dogalA: 'dogalA', dogalB: 'dogalB', seritA: 'seritA', seritB: 'seritB', uzakRenk: 'uzak', uyduRenk: 'uydu' })) u[k].value.fromArray(P[key]);
       u.kare.value = P.kare; u.canli.value = P.canli; u.obekGucu.value = P.obek; u.bicimGucu.value = P.bicim; u.krater.value = P.krater;
       u.golgeKoyu.value = P.golge; u.gunesSin.value = Math.sin(e); u.gunesCos.value = Math.cos(e);
       this.sun.color.set(P.isik[0]); this.sun.intensity = P.isik[1] / Math.sin(e) * Math.sin(62 * RAD); // yatay zemin her yerde benzer aydınlıkta
@@ -661,15 +665,22 @@
 
     // eye: gözün yeri; near: gözlemci yerde ve yakında mı? under: gezegen küresinin sahneye değdiği nokta
     follow(eye, near, under) {
-      const high = this.space.follow(eye, under);
-      if (high) this.high();
-      this.dome.visible = high < 1;
-      this.floor.visible = eye.y < this.u.ufuk.value;
-      this.dome.position.copy(eye);
+      const { sky, ground } = this.space.follow(eye, under);
+      if (ground) this.high();
+      this.dome.visible = sky < 1;
+      /* Fotoğraftaki tepeler (yaklaşık "tepe" metre uzakta) göz yükseldikçe ufkun altına iner:
+         kubbe o açı kadar alçaltılır, inen kısmı uzay.js'in çizdiği yer örter. */
+      this.dome.position.set(eye.x, eye.y - Math.min(350, 1000 * Math.max(0, eye.y - 20) / GEZEGEN[this.planet].tepe), eye.z);
+      const u = this.u, up = smooth((eye.y - 40) / 110);
+      u.yuksek.value = up;
+      const away = Math.hypot(eye.x, eye.z) > 1500; // atış yerinden uzağa düşen topla birlikteyken çayır onun altındadır
+      u.sahaMerkezi.value.set(away ? eye.x : 0, away ? eye.z : 0);
+      this.floor.visible = eye.y < 2600;
       this.earth.position.copy(eye).add(this.earthAt);
       this.earth.lookAt(eye);
       this.u.merkez.value.copy(eye);
       this.floor.position.set(eye.x, 0, eye.z);
+      this.floor.scale.setScalar(Math.max(u.ufuk.value * 1.05, up ? 700 + Math.hypot(eye.x - u.sahaMerkezi.value.x, eye.z - u.sahaMerkezi.value.y) : 0));
       this.blades.visible = near && this.planet === 'dunya';
       if (this.blades.visible) this.placeGrass(Math.round(eye.x / 2) * 2, Math.round(eye.z / 2) * 2);
     }
