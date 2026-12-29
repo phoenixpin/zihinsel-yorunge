@@ -28,6 +28,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Güneş yandan bakan gözlemcinin arkasındadır; topun gölgesi bu yüzden topla aynı x değerinde kalır. Güneşin yönünü değiştirme.
 - Zemin çizgileri, kraterler ve top gölgesi `ortam.js` içindeki zemin gölgelendiricisinde çizilir; ayrı nesne ekleme.
 - Görseller `assets/textures/*.jpg`; sayfa bunları `gorseller.js`, `gezegenler.js` ve (yalnızca geniş ekranda) `genis/gok-genis.js` içinden okur. JPG değişince `node tools/gorsel-gom.js` çalıştır, kaynağı ve lisansı `KAYNAK.md`'ye yaz. Ay ve Mars ufkunu `tools/gezegen-gok.js` üretir.
+- Görsel dosyaları `async` yüklenir: yavaş internette saha görselsiz açılır, görsel gelince `ortam.js` `dress` giydirir. Sahneyi görsellere bekletme.
 - A-Frame bileşen tanımında `get` kullanma: değer kayıt anında donar.
 - Ortam durağan kalmalı: hareketli arka plan, müzik ve gereksiz süs yok (teknik rehber, bölüm 3). Ses yalnızca atışta ve yere değmede çıkar, Ay'da hiç çıkmaz.
 - Sahnedeki yazılar koyu zeminli etikettir; renkler `scene.js` `COLORS` ve `INKS`, paneldeki karşılıkları `style.css` başındadır. Birini değiştirirsen diğerini de değiştir.

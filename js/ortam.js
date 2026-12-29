@@ -447,11 +447,12 @@
     // Eldeki görselleri geçerli gezegene giydirir. Gezegen bu arada değiştiyse geç gelen görsel yok sayılır.
     dress() {
       const name = this.planet, P = GEZEGEN[name], u = this.u, dome = this.dome.material, mine = f => t => { if (this.planet === name) f(t); };
-      const cover = mine(t => { dome.map = t; dome.color.set('#ffffff'); dome.needsUpdate = true; this.reflect(name, t.image); });
+      const note = document.getElementById('acilis'); // gökyüzü gelene kadar görünen yazı
+      const cover = mine(t => { if (note) note.hidden = true; dome.map = t; dome.color.set('#ffffff'); dome.needsUpdate = true; this.reflect(name, t.image); });
       const wide = P.genis && this.texture(P.genis, cover);
       const ready = P.gok in this.textures && this.textures[P.gok].ready;
       if (!wide || !ready) {
-        if (!ready) { dome.map = null; dome.color.set(P.bosRenk); dome.needsUpdate = true; }
+        if (!ready) { if (note) note.hidden = false; dome.map = null; dome.color.set(P.bosRenk); dome.needsUpdate = true; }
         this.texture(P.gok, mine(t => { if (!(P.genis && this.textures[P.genis] && this.textures[P.genis].ready)) cover(t); }));
       }
       u.cim.value = this.blank; u.ort.value.set(0.2159, 0.2159, 0.2159);
