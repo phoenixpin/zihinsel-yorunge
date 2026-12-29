@@ -196,7 +196,7 @@
       this.group.add(this.tower, this.stand, this.rig, this.pole);
       scene.object3D.add(this.group);
       this.mobile = AFRAME.utils.device.isMobile() || AFRAME.utils.device.isMobileVR();
-      this.space = new root.Uzay(this.group, this.mobile);
+      this.space = new root.Uzay(this.group, this.mobile, scene);
       this.lights(); this.sky(); this.ground(); this.materials(); this.grass(); this.rocks(); this.dust(); this.buildPole();
       scene.systems.shadow.setShadowMapEnabled(true);
       renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -223,11 +223,26 @@
     // Yüksekten görünüşün uydu katmanları; ilk gerektiğinde yüklenir. Hepsi gelince birden gösterilir.
     high() {
       const name = this.planet, names = this.space.layers(name);
+      if (name === 'dunya' && !this.clouded) {
+        if (!(root.Gorseller || {}).bulut1) this.fetch('uydu/uydu-bulut');
+        else { this.clouded = true; this.gently(['bulut0', 'bulut1'], maps => this.space.clouds.maps(...maps)); }
+      }
       if (this.layered === name) return;
       if (!names.every(n => (root.Gorseller || {})[n])) { this.fetch('uydu/uydu-' + name); return; }
       this.layered = name;
-      let left = names.length;
-      names.forEach((n, i) => this.texture(n, t => { if (this.planet !== name) return; this.space.setLayer(i, t); if (!--left) this.space.setCount(names.length); }));
+      this.gently(names, maps => { if (this.planet !== name) return; maps.forEach((t, i) => this.space.setLayer(i, t)); this.space.setCount(maps.length); });
+    },
+    // Büyük görselleri ekran kartına birer birer, arada bekleyerek aktarır; hepsi birden aktarılırsa görüntü takılır.
+    gently(names, done) {
+      const maps = [], next = () => {
+        if (maps.length === names.length) { done(maps); return; }
+        this.texture(names[maps.length], async t => {
+          try { await t.image.decode(); } catch (e) { /* çözülemezse aktarım sırasında çözülür */ }
+          this.el.renderer.initTexture(t); maps.push(t);
+          setTimeout(next, 60);
+        });
+      };
+      next();
     },
 
     lights() {
@@ -466,6 +481,7 @@
       this.lush = [1, 0.55, 0.25][level]; this.grassKey = '';
       const m = this.space.mesh.material, steps = [this.mobile ? 9 : 16, 9, 6][level];
       if (m.defines.ADIM !== steps) { m.defines.ADIM = steps; m.needsUpdate = true; }
+      this.space.clouds.quality(level);
       const size = level === 2 ? 1024 : 2048, s = this.sun.shadow;
       if (s.mapSize.x !== size) { s.mapSize.set(size, size); if (s.map) { s.map.dispose(); s.map = null; } s.needsUpdate = true; }
     },
@@ -577,11 +593,11 @@
 
     // Yüksekliği ayara göre değişen iskele kule; 100 metrenin üstünde balonun taşıdığı döşeme
     buildTower(h) {
-      empty(this.tower);
+      empty(this.tower); this.legs = null;
       if (!(h > 0)) return;
-      const { x0, x1, z0, z1 } = DECK, steel = [], rail = [], floors = h < 0.6 || h > KULE ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.12) / (floors || 1);
+      const { x0, x1, z0, z1 } = DECK, steel = [], legs = [], rail = [], floors = h < 0.6 || h > KULE ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.12) / (floors || 1);
       const xs = [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], zs = [z0 + 0.1, (z0 + z1) / 2, z1 - 0.1];
-      if (h <= KULE) for (const x of xs) for (const z of zs) if (x !== xs[1] || z !== zs[1]) steel.push([[x, 0, z], [x, h - 0.05, z], 0.05]);
+      if (h <= KULE) for (const x of xs) for (const z of zs) if (x !== xs[1] || z !== zs[1]) legs.push([[x, 0, z], [x, h - 0.05, z], 0.05]);
       if (h > KULE) {
         for (const z of zs) steel.push([[xs[0], h - 0.14, z], [xs[2], h - 0.14, z], 0.06]);
         for (const x of xs) steel.push([[x, h - 0.14, zs[0]], [x, h - 0.14, zs[2]], 0.06]);
@@ -592,8 +608,8 @@
         const y = k * step, y0 = y - step;
         for (const i of [0, 1]) {
           const [a, b] = (k + i) % 2 ? [i, i + 1] : [i + 1, i];
-          for (const z of [zs[0], zs[2]]) steel.push([[xs[i], y, z], [xs[i + 1], y, z], 0.036], [[xs[a], y0, z], [xs[b], y, z], 0.026]);
-          for (const x of [xs[0], xs[2]]) steel.push([[x, y, zs[i]], [x, y, zs[i + 1]], 0.036], [[x, y0, zs[a]], [x, y, zs[b]], 0.026]);
+          for (const z of [zs[0], zs[2]]) legs.push([[xs[i], y, z], [xs[i + 1], y, z], 0.036], [[xs[a], y0, z], [xs[b], y, z], 0.026]);
+          for (const x of [xs[0], xs[2]]) legs.push([[x, y, zs[i]], [x, y, zs[i + 1]], 0.036], [[x, y0, zs[a]], [x, y, zs[b]], 0.026]);
         }
       }
       // Korkuluk; atış yönünde düzeneğin geçtiği yer açıktır.
@@ -606,7 +622,9 @@
         rail.push([[x0 + 0.05, y, z0 + 0.05], [x0 + 0.05, y, z1 - 0.05], 0.02], [[x1 - 0.05, y, gap[1]], [x1 - 0.05, y, z1 - 0.05], 0.02],
           [[x1 - 0.05, y, z0 + 0.05], [x1 - 0.05, y, gap[0]], 0.02]);
       }
-      this.tower.add(rods(this.m.steel, steel), rods(this.m.yellow, rail),
+      if (legs.length) this.tower.add(this.legs = rods(this.m.steel, legs));
+      if (steel.length) this.tower.add(rods(this.m.steel, steel));
+      this.tower.add(rods(this.m.yellow, rail),
         box(this.m.wood, x1 - x0, 0.06, z1 - z0, (x0 + x1) / 2, h - 0.03, (z0 + z1) / 2));
     },
 
@@ -723,25 +741,29 @@
     },
 
     // eye: gözün yeri; near: gözlemci yerde ve yakında mı? under: gezegen küresinin sahneye değdiği nokta
-    follow(eye, near, under) {
-      const { sky, ground } = this.space.follow(eye, under);
+    /* lift: görünen yüksekliğin gerçek yükseklikten farkı (m). Yükselirken göz ve döşeme yerinde durur,
+       altlarındaki dünya kayar (scene.js, rise). */
+    follow(eye, near, under, lift = 0) {
+      const tall = eye.y + lift, { sky, ground } = this.space.follow((this.seen || (this.seen = eye.clone())).set(eye.x, tall, eye.z), under, eye);
       if (ground) this.high();
       this.dome.visible = sky < 1;
       /* Fotoğraftaki tepeler (yaklaşık "tepe" metre uzakta) göz yükseldikçe ufkun altına iner:
          kubbe o açı kadar alçaltılır, inen kısmı uzay.js'in çizdiği yer örter. */
-      this.dome.position.set(eye.x, eye.y - Math.min(350, 1000 * Math.max(0, eye.y - 20) / GEZEGEN[this.planet].tepe), eye.z);
-      const u = this.u, up = smooth((eye.y - 40) / 110);
+      this.dome.position.set(eye.x, eye.y - Math.min(350, 1000 * Math.max(0, tall - 20) / GEZEGEN[this.planet].tepe), eye.z);
+      const u = this.u, up = smooth((tall - 40) / 110);
       u.yuksek.value = up;
       u.uyduGecis.value = ground; // yer ufukta uyduya dönerken yakındaki de aynı anda döner
       const away = Math.hypot(eye.x, eye.z) > 1500; // atış yerinden uzağa düşen topla birlikteyken çayır onun altındadır
       u.sahaMerkezi.value.set(away ? eye.x : 0, away ? eye.z : 0);
-      this.floor.visible = eye.y < 2600;
+      this.floor.visible = tall < 2600;
+      if (this.legs) this.legs.visible = lift < 0.3; // alçalırken yer ayakların altında kalır, boşlukta sallanmasınlar
       this.earth.position.copy(eye).add(this.earthAt);
       this.earth.lookAt(eye);
       this.u.merkez.value.copy(eye);
-      this.floor.position.set(eye.x, 0, eye.z);
+      this.floor.position.set(eye.x, -lift, eye.z);
+      this.stones.position.y = this.stoneShadows.position.y = -lift;
       this.floor.scale.setScalar(Math.max(u.ufuk.value * 1.05, up ? 700 + Math.hypot(eye.x - u.sahaMerkezi.value.x, eye.z - u.sahaMerkezi.value.y) : 0));
-      this.blades.visible = near && this.planet === 'dunya';
+      this.blades.visible = near && Math.abs(lift) < 0.3 && this.planet === 'dunya';
       if (this.blades.visible) this.placeGrass(Math.round(eye.x / 2) * 2, Math.round(eye.z / 2) * 2);
     }
   });

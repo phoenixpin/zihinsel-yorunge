@@ -196,7 +196,7 @@ ${tab('sag')}
     </tbody>
   </table>
   <p id="vrYardim" hidden><b>Gözlükte:</b> tetikle (çıplak elde baş ve işaret parmağını birleştirerek) düğmelere bas, sarı halkaları tut, yere tutup oraya git. A veya X başlatır, B veya Y paneli açar. Çubuğu yana itince dönersin.</p>
-  <p class="kaynak">Dünya'nın uydu görüntüsü: Sentinel-2 cloudless, <a href="https://s2maps.eu">s2maps.eu</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017), CC BY 4.0. Mars: NASA/JPL/USGS. Ay: NASA/GSFC/Arizona State University.</p>
+  <p class="kaynak">Dünya'nın uydu görüntüsü: Sentinel-2 cloudless, <a href="https://s2maps.eu">s2maps.eu</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017), CC BY 4.0. Bulutların yerleri: NASA GIBS, Suomi NPP/VIIRS, 19 Ağustos 2023. Mars: NASA/JPL/USGS. Ay: NASA/GSFC/Arizona State University.</p>
   <form method="dialog"><button id="yardimKapat">Kapat</button></form>
 </dialog>`);
 })(self);

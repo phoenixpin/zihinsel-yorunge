@@ -8,6 +8,7 @@ const PAKET = {
   'gezegenler.js': ['ay', 'ay_gok', 'dunya', 'mars', 'mars_gok'],        // arkadan yüklenir
   'genis/gok-genis.js': ['genis/gok_genis'],                             // yalnızca geniş ekranda
   'uydu/uydu-dunya.js': [0, 1, 2, 3, 4].map(i => 'uydu/dunya' + i),      // yükseğe çıkılınca
+  'uydu/uydu-bulut.js': ['uydu/bulut0', 'uydu/bulut1'],
   'uydu/uydu-mars.js': [0, 1, 2].map(i => 'uydu/mars' + i),
   'uydu/uydu-ay.js': [0, 1, 2].map(i => 'uydu/ay' + i)
 };

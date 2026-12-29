@@ -284,11 +284,12 @@
   const PLACES = {
     dunya: [[100000, 'Uzay: atmosfer sınırının üstü'], [76000, 'Göktaşlarının yanmaya başladığı yer'], [53701, 'Balonla çıkılabilen en yüksek yerin üstü'], [35000, 'Stratosferin üst kısmı'],
       [15000, 'Ozon tabakası'], [12500, 'Yolcu uçaklarının üstü'], [9500, 'Yolcu uçaklarının uçtuğu yükseklik'], [8849, 'Everest\'in zirvesinden yüksek'], [5137, 'Ağrı Dağı\'nın zirvesinden yüksek'],
-      [2200, 'Alçak bulutların üstü'], [828, 'Burj Khalifa\'dan yüksek'], [330, 'Eyfel Kulesi\'nden yüksek']],
+      [3200, 'Alçak bulutların üstü'], [1400, 'Alçak bulutların arası'], [828, 'Burj Khalifa\'dan yüksek'], [330, 'Eyfel Kulesi\'nden yüksek']],
     mars: [[22000, 'Olympus Dağı\'nın zirvesinden yüksek']], ay: []
   };
   function altitude(y) {
-    const v = view(), afar = !!v && v.pin.visible, p = $('irtifa'), high = afar || sim.maxHeight >= 100;
+    const v = view(), afar = !!v && v.pin.visible, p = $('irtifa'), lift = (sim.state === 'hazir' && v && v.lift) || 0, high = afar || sim.maxHeight >= 100 || y + lift >= 100;
+    y += lift; // yükselirken sayaç da döner; deney başlayınca hep topun gerçek yüksekliği yazar
     if (p.hidden === high) p.hidden = !high;
     if (!high) return;
     if (afar) { say($('irtifaDeger'), mesafe(v.eye.y, v.eye.y >= 10000 ? 1 : 0)); say($('irtifaNot'), 'Bakış yüksekliği'); return; }

@@ -300,6 +300,10 @@
     draw() {
       const { sim, show } = this, moving = sim.state !== 'hazir';
       this.arcs.visible = !moving && sim.t === 0;
+      if (this.view === 'top') { // kamera topla gider: göz bir kare geride kalırsa hızlı topta yazılar kat kat büyür
+        const b = this.balls[sim.focus], now = sim.at(sim.t, b.i), p = b.ball.position;
+        this.eye.x += b.x0 + (sim.planar ? now.x : 0) - p.x; this.eye.y += Math.max(0, now.y) + (b.r || 0) - p.y;
+      }
       this.balls.forEach(b => this.drawBody(b, moving));
       if (this.arcs.visible) this.arcs.children.forEach(o => { o.position.y = o.userData.y + this.balls[o.userData.body].r; });
       if (this.hasOld) this.old.update(Infinity, true, show.trace, true);
@@ -652,7 +656,8 @@
       const b = s.balls[s.sim.focus].ball.position, bx = b.x - s.eye.x, bz = b.z - s.eye.z, L = Math.hypot(bx, bz) || 1;
       s.right.set(-bz / L, 0, bx / L); s.up.set(0, 1, 0);
       this.foot.visible = s.view === 'yan' && t.y > 0; this.foot.position.set(h.x, 0, h.z);
-      s.world.visible = true; s.pin.visible = false;
+      s.world.visible = true; s.pin.visible = false; s.lift = 0;
+      if (!s.ruler.visible) { s.ruler.visible = true; s.balls.forEach(b => b.path.show(true)); s.old.show(true); }
       s.real.follow(s.eye, t.y === 0 && s.view !== 'yan', s.view === 'yan' ? { x: s.sim.maxRange / 2, z: 0 } : { x: s.eye.x, z: s.eye.z });
     },
 
@@ -711,6 +716,19 @@
       return { ...eye, yaw: look.yaw, pitch: look.pitch, fov, ground: st.y === 0 };
     },
 
+    /* Yükseklik değişince öğrenci döşemeyle birlikte yükselir: yer altından uzaklaşır, bulutların içinden
+       geçilir. Hız yükseklikle artar, 100 km birkaç saniye sürer. Görünen yüksekliğin gerçeğinden farkını
+       verir; deney baştan yeni yüksekliktedir. */
+    rise(seconds) {
+      const s = this.scene(), h = s.stand.y, u = this.up || (this.up = { x: 0, v: 0, at: '' }), goal = Math.log(h + 30), at = s.view + s.sim.params.gravity;
+      if (s.view !== 'yakin' || this.calm || u.at !== at) { Object.assign(u, { x: goal, v: 0, at }); return 0; }
+      const fast = s.sim.state === 'hazir' ? 1 : 5, want = clamp(2.6 * fast * (goal - u.x), -2.8 * fast, 1.7 * fast);
+      u.v += clamp(want - u.v, -7 * fast * seconds, (u.v < 0 ? 7 : 1.5) * fast * seconds);
+      u.x += u.v * seconds;
+      if (Math.abs(goal - u.x) < 4e-4 && Math.abs(u.v) < 0.01) { u.x = goal; u.v = 0; return 0; }
+      return Math.exp(u.x) - 30 - h;
+    },
+
     tick(time, delta) {
       const s = this.scene(), el = this.el.sceneEl, cam = el.camera, o = this.el.object3D;
       if (!s || !s.frame || !cam) return;
@@ -759,7 +777,9 @@
       const afar = !!p.dist && this.orbit.zoom >= 9;
       s.world.visible = !afar; s.pin.visible = afar;
       if (afar) s.pin.setSize(0.034 * p.dist);
-      s.real.follow(s.eye, p.ground && p.y < 14, s.view === 'yan' ? { x: s.sim.maxRange / 2, z: 0 } : { x: s.eye.x, z: s.eye.z });
+      const lift = s.lift = this.rise(seconds), apart = Math.abs(lift) > 1;
+      if (!apart !== s.ruler.visible) { s.ruler.visible = !apart; s.balls.forEach(b => b.path.show(!apart)); s.old.show(!apart); } // yerdeki çizgi ve sayılar yer oturunca görünür
+      s.real.follow(s.eye, p.ground && p.y < 14, s.view === 'yan' ? { x: s.sim.maxRange / 2, z: 0 } : { x: s.eye.x, z: s.eye.z }, lift);
     }
   });
 

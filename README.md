@@ -53,7 +53,8 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/controls.js` | Denetimleri, ölçümleri ve grafikleri deneye bağlar |
 | `js/paneller.js` | Panellerin açılıp kapanması, seyir modu, sahne üstündeki grafikler, ayarlar menüsü |
 | `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, kule, fırlatıcı, mıknatıs, çarpma izi |
-| `js/uzay.js` | Yükseklerden görünüş: uydu görüntüsü, bulutlar, kavisli ufuk, kararan gökyüzü |
+| `js/uzay.js` | Yükseklerden görünüş: uydu görüntüsü, kavisli ufuk, kararan gökyüzü |
+| `js/bulut.js` | Hacimli bulutlar: içinden geçilir, üstünden bakılır, yere gölge düşürür |
 | `js/scene.js` | Toplar, oklar, yazılar ve bakış yerleri |
 | `js/trajectory.js` | İz noktaları, yörünge çizgisi, tepe ve menzil işaretleri, önceki atış |
 | `js/vectors.js` | Hız ve ivme okları |
@@ -69,6 +70,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `tools/surum.js` | Her değişiklikten sonra çalıştırılır; tarayıcıların eski dosyaları kullanmasını önler: `node tools/surum.js` |
 | `tools/gorsel-gom.js` | Görselleri sayfanın okuyacağı dosyalara gömer: `node tools/gorsel-gom.js` |
 | `tools/uydu.js` | Uydu katmanlarını indirip atış yerine göre haritaya çevirir |
+| `tools/bulut-harita.js` | Bulutların yerini gösteren haritayı NASA uydu görüntüsünden çıkarır |
 | `tools/gezegen-gok.js` | Ay ve Mars ufkunu üretir |
 
 ## Fizik

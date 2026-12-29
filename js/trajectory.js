@@ -43,8 +43,11 @@
       this.dots = new AFRAME.THREE.Group();
       this.apex = new AFRAME.THREE.Group();
       this.landing = new AFRAME.THREE.Group();
-      parent.add(this.dots, this.apex, this.landing);
+      this.group = new AFRAME.THREE.Group();
+      this.group.add(this.dots, this.apex, this.landing);
+      parent.add(this.group);
     }
+    show(on) { this.group.visible = on; }
     empty() {
       [this.dots, this.apex, this.landing].forEach(clear);
       for (const k of ['tube', 'tail']) if (this[k]) { this[k].removeFromParent(); this[k].geometry.dispose(); this[k].material.dispose(); this[k] = null; }
