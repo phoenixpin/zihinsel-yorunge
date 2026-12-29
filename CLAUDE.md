@@ -24,7 +24,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - `controls.js` sayfada bulunmayan denetimi atlar. Denetim eklemek için `sayfa.js`'e uygun `id` ile eklemek yeter.
 - Yazı, ok ve top boyu bakış uzaklığıyla ölçeklenir (`scene.js`, `frame`, `scaleAt`, `magnify`); atış 3 metre de olsa 500 metre de olsa okunur kalmalı.
 - Saha `js/ortam.js` içindedir; gezegenlerin bütün renk, ışık ve doku değerleri oradaki `GEZEGEN` tablosundadır. `<a-scene ... ortam atis-sahnesi>` sırası önemlidir, `ortam` önce gelir.
-- Atış noktası (x = 0) kulenin döşemesinin dışındadır, fırlatıcı da atıştan sonra geri çekilir; dönen top hiçbir şeyin içinden geçmez. Döşemeyi (`DECK`) x = 0'a yaklaştırma. 100 m üstünde döşemeyi taşıyan iki balonun arası da bunun için açıktır.
+- Atış noktası (x = 0) kulenin döşemesinin dışındadır. Fırlatıcı topun çıktığı yerde kalır; yalnızca top üstüne geri dönecekse (`scene.js`, `returnTime`: düşey ve çok dik atış) dönüşünden hemen önce çekilir. Dönen top hiçbir şeyin içinden geçmez, atış da boş yerden başlamış görünmez. Döşemeyi (`DECK`) x = 0'a yaklaştırma. 100 m üstünde döşemeyi taşıyan iki balonun arası da bunun için açıktır.
 - İki cisim aynı yerden atılmaz: yatay ve eğik atışta ikincisi 45 cm arkadaki düzenekten çıkar, düşey harekette yan yana dururlar (`scene.js`, `place`).
 - Bakış yerleri (`scene.js`, `gozlem-noktasi`): `yakin`, `yan`, `dusus`, `top`. Kamera, panellerin arasında kalan boş alana ortalanır (`setInset`).
 - Hareket eden her şey `sim.t`'den hesaplanır; zaman çubuğu geri sarılınca fırlatıcı, iz ve çukur da geri döner. Yeni hareket eklerken buna uy.
@@ -38,7 +38,10 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Opak listede, elle karışımla çizilir: `transparent: true` yaparsan döşemenin üstüne çizilir.
 - İki toplu atışta birinci top yere değince ölçümler, kamera ve yükseklik yazısı `Deney.focus` ile ikinciye geçer; panelde hangi topun ölçüldüğü yazar.
 - Sahnedeki yazıların çakışmasını `scene.js` `declutter` çözer (önemsiz olan gizlenir, kenardaki içeri çekilir). Yeni yazı eklersen oradaki sıraya kat.
-- Yörünge çizgisi uçlarda sık, ortada seyrek örneklenir (`trajectory.js`, `moments`); son parça topa ayrıca bağlanır.
+- İnce çizgiler (yol, önceki atış, kesikli çizgiler, açı yayı, uzak cetvel) `js/cizgi.js` ile çizilir: kalınlıkları pikseldir, yerleri çift duyarlıklı tutulup göze göre aktarılır. İnce boru, kutu veya `THREE.Line` kullanma; uzaklaşınca kopar, yüksekte titrer.
+- Yol her karede atıldığı andan `sim.t`'ye kadar yeniden örneklenir (`trajectory.js`, `spread`: uçlarda ve tepede sık, ortada seyrek). Son nokta topun merkezidir.
+- Top, okları, yolu ve namlu aynı eksendedir: top, uzaktan büyütülünce de gerçek merkezinde durur (`drawBody`). Büyütmeyi alttan yapma; top fırlatıcıdan ayrı bir yerden çıkar.
+- Bileşen okları uçuş boyunca görünür kalır; tepede vₓ, v okunun çevresinden seçilir. Çakıştığı için gizlenen yazı, yeri bir süre (`CALM`) boş kalınca döner.
 - Deney düz yerde hesaplanır, görüntü küredir; `follow(..., under)` kürenin değme noktasını bakılan yerin altında tutar.
 - Uydu katmanları (`uydu/uydu-*.js`) yalnızca gerekince yüklenir. Sahne yönleri gerçektir: +x doğu, −z kuzey.
 - 100 m üstünü `mesafe` ile yaz; 10 km'den sonra kilometreye geçer.

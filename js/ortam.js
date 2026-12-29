@@ -579,7 +579,9 @@
       u.ufuk.value = Math.min(2500, Math.max(420, span * 6));
       if (span > 250 || h > 60) this.high();
       this.floor.scale.setScalar(u.ufuk.value * 1.05);
-      const key = JSON.stringify([h, tur, units, h > KULE && this.planet]);
+      // Topun fırlatıcıya geri döndüğü an (dönmüyorsa sonsuz). Hızla değişir ama düzeneği yeniden kurdurmaz.
+      this.returns = units.filter(u => !u.release).map(u => u.back); this.slide = null;
+      const key = JSON.stringify([h, tur, units.map(({ back, ...u }) => u), h > KULE && this.planet]);
       if (key === this.key) return;
       this.key = key; this.h = h;
       // Jalon elin uzanacağı yerdedir: üstündeki sarı halkadan yükseklik ayarlanır (tutma.js). Yerde ve kulede aynı yerde durur.
@@ -650,7 +652,7 @@
     },
 
     /* Atış düzeneği. stand: yerinde duran parçalar (raylar, mıknatıs kolu); rig: fırlatıcılar.
-       Fırlatıcı atıştan hemen sonra ray üzerinde geri çekilir, dönen topun yolunu kapatmaz. */
+       Top fırlatıcının üstüne dönecekse fırlatıcı ray üzerinde çekilir (retract). */
     buildRig(h, tur, units) {
       const THREE = AFRAME.THREE, { dark, steel, copper } = this.m, throwers = units.filter(u => !u.release), magnets = units.filter(u => u.release);
       empty(this.rig); empty(this.stand);
@@ -702,6 +704,7 @@
         arm.rotation.z = u.angle * RAD;
         g.add(arm);
         g.position.set(u.x, 0, u.z);
+        Object.assign(g.userData, { x: u.x, z: u.z });
         this.rig.add(g);
       });
       /* Elektromıknatıs: akım kesilince demir top ilk hızsız düşer. Kütleleri farklı iki topu
@@ -716,26 +719,26 @@
         this.stand.add(rods(dark, magnets.flatMap(u => [[[u.x, 2 * u.r + 0.002, u.z], [u.x, 2 * u.r + 0.17, u.z], 0.026],
           [[u.x, 2 * u.r + 0.15, u.z], [u.x, 2 * u.r + 0.165, u.z], 0.056], [[u.x, 2 * u.r + 0.17, u.z], [u.x, top, u.z], 0.01]])));
       }
-      this.slide = -1;
+      this.slide = null;
     },
     // Fırlatıcının ucundaki halka ve ibre, attığı topla aynı renktedir.
     tint(i) {
       this.tints = this.tints || [1, 2].map(k => new AFRAME.THREE.MeshStandardMaterial({ color: root.Sahne.COLORS['c' + k], roughness: 0.4 }));
       return this.tints[i];
     },
-    // t: atıştan sonra geçen süre; fast: en hızlı cismin ilk hızı. Kızak top uçtan çıkınca geri kayar.
-    retract(t, fast) {
-      const k = smooth((t - 0.3 / Math.max(fast, 1)) / 0.4);
-      if (k === this.slide) return;
-      this.slide = k;
-      this.rig.position.x = this.back[0] * k;
-      this.rig.position.z = this.back[2] * k;
+    /* t: atıştan sonra geçen süre. Fırlatıcı topun çıktığı yerde kalır; yalnızca top üstüne geri dönecekse
+       (düşey ve çok dik atış) dönüşünden hemen önce rayın üstünde çekilir. */
+    retract(t) {
+      const slide = this.returns.map(back => { const D = Math.min(0.8, back * 0.45); return back === Infinity ? 0 : smooth((t - back * 0.92 + D) / D); }), key = slide.join();
+      if (key === this.slide) return;
+      this.slide = key;
+      slide.forEach((k, i) => { const g = this.rig.children[i]; g.position.set(g.userData.x + this.back[0] * k, 0, g.userData.z + this.back[2] * k); });
       this.sun.shadow.needsUpdate = true;
     },
 
-    // i. topun zemindeki gölgesi: (x, z) yatay konum, y alt noktanın yüksekliği, r çizilen yarıçap
-    ballShadow(i, x, y, z, r, on) {
-      const e = GEZEGEN[this.planet].gunes * RAD, height = y + r;
+    // i. topun zemindeki gölgesi: (x, z) yatay konum, height merkezinin yüksekliği, r çizilen yarıçap
+    ballShadow(i, x, height, z, r, on) {
+      const e = GEZEGEN[this.planet].gunes * RAD;
       // Güneşin gökteki genişliği gölgenin kenarını yükseklikle yumuşatır (Dünya ve Ay'da 0,53°).
       this.u.golge.value[i].set(x, z - height / Math.tan(e), on && height < 400 ? r : 0, 0.0047 * height / Math.sin(e));
     },

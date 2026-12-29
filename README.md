@@ -60,7 +60,8 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/uzay.js` | Yükseklerden görünüş: uydu görüntüsü, kavisli ufuk, kararan gökyüzü |
 | `js/bulut.js` | Hacimli bulutlar: içinden geçilir, üstünden bakılır, yere gölge düşürür |
 | `js/scene.js` | Toplar, oklar, yazılar ve bakış yerleri |
-| `js/trajectory.js` | İz noktaları, yörünge çizgisi, tepe ve menzil işaretleri, önceki atış |
+| `js/cizgi.js` | Kalınlığı ekrana göre sabit kalan çizgiler ve iz noktaları |
+| `js/trajectory.js` | Dört atışın yol çizgisi ve iz noktaları, tepe ve menzil işaretleri, önceki atış |
 | `js/vectors.js` | Hız ve ivme okları |
 | `js/labels.js` | Sahnedeki yazılar |
 | `js/ses.js` | Atış ve yere değme sesleri |
