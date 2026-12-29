@@ -86,6 +86,11 @@ const o = new Deney({ tur: 'egik' }); o.set('v0', 12.5); o.set('h', 0.3); o.set(
 const sayisal = numericFall(12.5, 45, 0.3, 3.71, 1e-4); near('ondalıklı süre', o.T, sayisal.t, 1e-3); near('ondalıklı menzil', o.range(), sayisal.x, 0.02);
 assert.equal(o.changed, true); o.restore(); assert.equal(o.changed, false); near('ilk değerlere dönüş', o.range(), 40.775, 0.001);
 
+// Grafik: geri sarınca o âna kadar görülen kısım kalır, yeni atışta sıfırlanır
+const w = new Deney({ tur: 'egik' }); w.seek(2); w.seek(0.5); near('görülen en ileri an', w.reach, 2, 0);
+w.toggle(); w.step(0.1); near('sürerken de korunur', w.reach, 2, 0); w.set('v0', 21); near('değer değişince sıfırlanır', w.reach, 0, 0);
+run(w); near('atış sonunda', w.reach, w.T, 1e-9); w.toggle(); near('yeniden atınca sıfırlanır', w.reach, 0, 0);
+
 // Deney: durdurma zamanı dondurur, cisim zeminin altına geçmez, kütle sonucu değiştirmez
 const d = new Deney({ h: 20 });
 d.toggle(); for (let i = 0; i < 30; i++) d.step(1 / 60);

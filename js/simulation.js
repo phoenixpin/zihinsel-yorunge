@@ -24,6 +24,7 @@
       this.records = [];     // sonuna kadar izlenen atışların sonuçları, en yenisi sonda
       this.runs = [];        // aynı atışların değerleri; önceki atışın izi buradan çizilir
       this.t = 0;
+      this.reach = 0;        // bu atışta ulaşılan en ileri an; geri sarınca da grafikte görünür kalır
       this.state = 'hazir';
     }
     get g() { return F.GRAVITY[this.params.gravity]; }
@@ -62,7 +63,7 @@
     toggle() {
       if (this.state === 'calisiyor') this.state = 'durakladi';
       else {
-        if (this.state === 'bitti') this.t = 0;
+        if (this.state === 'bitti') this.t = this.reach = 0;
         this.state = 'calisiyor';
       }
       this.emit('state');
@@ -75,10 +76,11 @@
       this.emit('params');
     }
     get changed() { return Object.keys(this.first).some(k => k !== 'rate' && k !== 'stopTop' && this.params[k] !== this.first[k]); }
-    reset() { this.t = 0; this.state = 'hazir'; this.emit('state'); }
+    reset() { this.t = this.reach = 0; this.state = 'hazir'; this.emit('state'); }
     // Zaman çizelgesinden bir ana gitme; deney orada durur.
     seek(t) {
       this.t = Math.max(0, Math.min(t, this.T));
+      this.reach = Math.max(this.reach, this.t);
       this.state = this.t <= 0 ? 'hazir' : this.t >= this.T ? 'bitti' : 'durakladi';
       this.emit('state');
     }
@@ -106,7 +108,7 @@
     set(key, value) {
       if (this.params[key] === value) return;
       this.params[key] = value;
-      if (key !== 'rate' && key !== 'stopTop') { this.t = 0; this.state = 'hazir'; }
+      if (key !== 'rate' && key !== 'stopTop') { this.t = this.reach = 0; this.state = 'hazir'; }
       this.emit('params');
     }
 
@@ -115,10 +117,11 @@
       if (this.state !== 'calisiyor') return;
       const T = this.T, top = this.topTime(0), next = Math.min(this.t + seconds * this.params.rate, T);
       if (this.params.stopTop && this.t < top && next >= top) {
-        this.t = top; this.state = 'durakladi'; this.emit('state');
+        this.t = top; this.reach = Math.max(this.reach, top); this.state = 'durakladi'; this.emit('state');
         return;
       }
       this.t = next;
+      this.reach = Math.max(this.reach, next);
       if (this.t >= T) { this.state = 'bitti'; this.record(); this.emit('state'); }
     }
   }

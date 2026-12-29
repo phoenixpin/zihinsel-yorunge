@@ -80,50 +80,17 @@
   radios('bakis', v => { if (view()) view().setView(v); hint(v); });
   hint('yakin');
 
-  // Paneller, tam ekran ve ses
-  const narrow = matchMedia('(max-width: 980px)');
-  function inset() {
-    if (!view()) return;
-    const w = id => ($(id).offsetParent === null && getComputedStyle($(id)).display === 'none' ? 0 : $(id).getBoundingClientRect().width);
-    const s = narrow.matches ? [0, 0, 0, 0] : [w('sol'), w('sag'), document.querySelector('.ust').getBoundingClientRect().height, document.querySelector('.alt').getBoundingClientRect().height].map(Math.round);
-    document.documentElement.style.setProperty('--sol', s[0] + 'px'); document.documentElement.style.setProperty('--sag', s[1] + 'px');
-    document.documentElement.style.setProperty('--ust', s[2] + 'px'); document.documentElement.style.setProperty('--alt', s[3] + 'px');
-    view().setInset({ left: s[0], right: s[1], top: s[2], bottom: s[3] });
-  }
-  function panels(hide) {
-    document.body.classList.toggle('sade', hide);
-    $('paneller').setAttribute('aria-pressed', hide);
-    $('paneller').textContent = hide ? 'Panelleri göster' : 'Panelleri gizle';
-    inset();
-  }
-  $('paneller').addEventListener('click', () => panels(!document.body.classList.contains('sade')));
-  if (document.documentElement.requestFullscreen) {
-    $('tamEkran').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
-    document.addEventListener('fullscreenchange', () => { $('tamEkran').textContent = document.fullscreenElement ? 'Tam ekrandan çık' : 'Tam ekran'; });
-  } else $('tamEkran').hidden = true;
-  function sound(on) {
-    root.Ses.on = on;
-    $('ses').setAttribute('aria-pressed', on);
-    $('ses').textContent = on ? 'Ses açık' : 'Ses kapalı';
-    store('ses', on ? 1 : 0);
-  }
-  function big(on) {
-    document.documentElement.classList.toggle('buyuk', on);
-    $('buyuk').setAttribute('aria-pressed', on);
-    if (view()) { view().setBig(on); inset(); }
-    store('buyuk', on ? 1 : 0);
-  }
-  $('buyuk').addEventListener('click', () => big(!document.documentElement.classList.contains('buyuk')));
   const help = () => { if (!$('yardim').open) $('yardim').showModal(); };
   $('yardimAc').addEventListener('click', help);
   $('yardim').addEventListener('click', e => { if (e.target === $('yardim')) $('yardim').close(); }); // dışına tıklayınca kapanır
-  $('ses').addEventListener('click', () => { root.Ses.wake(); sound(!root.Ses.on); });
-  sound(read('ses') !== '0');
 
   // Oynatma
   const toggle = () => { root.Ses.wake(); sim.toggle(); };
-  $('baslat').addEventListener('click', toggle);
-  $('sifirla').addEventListener('click', () => sim.reset());
+  for (const id of ['baslat', 'miniBaslat']) $(id).addEventListener('click', toggle);
+  for (const id of ['sifirla', 'miniSifirla']) $(id).addEventListener('click', () => sim.reset());
+  // Klavyesi olmayan akıllı tahtada bakış yeri köşedeki düğmeyle sırayla değişir.
+  const VIEWS = ['yakin', 'yan', 'dusus', 'top'], go = v => { if (view()) { view().setView(v); hint(v); } };
+  $('miniBakis').addEventListener('click', () => { if (view()) go(VIEWS[(VIEWS.indexOf(view().view) + 1) % 4]); });
   $('zaman').addEventListener('input', e => sim.seek(Number(e.target.value)));
 
   /* Fareyle kullanılan denetim odakta kalmaz; böylece Boşluk ve ok tuşları hemen deneyi yönetir.
@@ -143,12 +110,12 @@
     const typing = e.target.closest('input[type=text]');
     if (typing && e.code !== 'Space') return;  // kutuya yazılan rakamlar kısayol sayılmaz
     if (typing) typing.blur();                 // yazılan değer uygulanır, sonra atış başlar
-    const views = { Digit1: 'yakin', Digit2: 'yan', Digit3: 'dusus', Digit4: 'top' };
     if (e.code === 'Space' && !e.target.closest('button, a, summary, input[type=checkbox], input[type=radio]')) { e.preventDefault(); toggle(); }
     else if (e.code === 'KeyR') sim.reset();
     else if (e.code === 'KeyH') help();
-    else if (e.code === 'KeyP') panels(!document.body.classList.contains('sade'));
-    else if (views[e.code] && view()) { view().setView(views[e.code]); hint(views[e.code]); }
+    else if (e.code === 'KeyP') root.Paneller.cinema();
+    else if (e.code === 'KeyG') root.Paneller.charts();
+    else if (/^Digit[1-4]$/.test(e.code)) go(VIEWS[e.code[5] - 1]);
   });
 
   // Sekmeler
@@ -266,8 +233,12 @@
     $('zaman').value = sim.t;
     $('zaman').setAttribute('aria-valuetext', sayi(sim.t, 2) + ' saniye');
     $('zaman').style.setProperty('--dolu', (sim.t / sim.T * 100).toFixed(2) + '%');
-    say($('zamanYazi'), sayi(sim.t, 2) + ' / ' + sayi(sim.T, 2) + ' s');
-    if (!$('bolmeGrafik').hidden) charts.forEach(c => c.draw());
+    for (const id of ['zamanYazi', 'miniZaman']) say($(id), sayi(sim.t, 2) + ' / ' + sayi(sim.T, 2) + ' s');
+    if (root.Paneller.chartsVisible()) {
+      charts.forEach(c => c.draw());
+      // Her grafiğin başlığında o anki değer; iki top varsa ikisi de
+      charts.forEach((c, k) => sim.bodies.forEach(i => say($('anlik' + KEYS[k] + (i + 1)), sayi(c.pick(sim.at(sim.t, i)), 2))));
+    }
     const n = Math.floor(sim.t / sim.strobe) + (sim.t >= sim.duration(0) ? 1000 : 0);
     if (n !== rows && !$('bolmeVeri').hidden) { rows = n; fillTable($('tablo'), sim); }
     scaleNote();
@@ -301,8 +272,9 @@
     say($('havaNotu'), AIR[p.gravity]);
     $('izAralik').textContent = sayi(sim.strobe, { 0.25: 2, 0.5: 1 }[sim.strobe] || 0);
     $('zaman').max = sim.T;
-    $('baslat').textContent = BUTTON[sim.state];
-    $('baslat').dataset.durum = sim.state;
+    for (const id of ['baslat', 'miniBaslat']) $(id).textContent = BUTTON[sim.state];
+    document.body.classList.toggle('ikili', p.compare);
+    say($('miniBakis'), 'Bakış: ' + (document.querySelector('input[name=bakis]:checked') || { parentNode: { textContent: '' } }).parentNode.textContent.toLocaleLowerCase('tr-TR'));
     $('sonuc').innerHTML = resultText(); // yalnızca hesaplanan sayılar ve sabit metin
     rows = -1;
     trials();
@@ -314,7 +286,8 @@
     else if (sim.state === 'calisiyor') readouts();
     else scaleNote(); // yaklaşınca büyütme değişir
   });
-  const start = () => { new ResizeObserver(inset).observe(document.querySelector('.alt')); narrow.addEventListener('change', inset); inset(); big(read('buyuk') === '1'); everything(); };
+  root.Paneller.onChange(() => { rows = -1; readouts(); });
+  const start = () => { root.Paneller.start(); everything(); };
   everything();
   if (scene.hasLoaded) start(); else scene.addEventListener('loaded', start);
 

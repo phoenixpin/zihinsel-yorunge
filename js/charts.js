@@ -15,11 +15,22 @@
     constructor(svg, sim, pick, unit, range) {
       Object.assign(this, { svg, sim, pick, unit, range, hover: null });
       new ResizeObserver(() => { this.key = null; this.draw(); }).observe(svg);
+      // Sayfa büyütülmüşse ekrandaki genişlik ile çizim genişliği farklıdır; oranla düzeltilir.
+      const time = e => { const r = svg.getBoundingClientRect(); return this.inv((e.clientX - r.left) * svg.clientWidth / r.width); };
+      // Grafiğe basılınca veya üzerinde sürüklenince deney o ana gider.
+      svg.addEventListener('pointerdown', e => {
+        if (e.button || !this.inv) return;
+        svg.setPointerCapture(e.pointerId);
+        this.drag = true; this.hover = null;
+        sim.seek(time(e));
+      });
       svg.addEventListener('pointermove', e => {
-        const r = svg.getBoundingClientRect();
-        this.hover = this.inv ? this.inv(e.clientX - r.left) : null;
+        if (!this.inv) return;
+        if (this.drag) { sim.seek(time(e)); return; }
+        this.hover = time(e);
         this.draw();
       });
+      for (const type of ['pointerup', 'pointercancel']) svg.addEventListener(type, () => { this.drag = false; });
       svg.addEventListener('pointerleave', () => { this.hover = null; this.draw(); });
     }
 
@@ -28,7 +39,7 @@
       const W = svg.clientWidth, H = svg.clientHeight;
       if (!W || !H) return false;
       svg.replaceChildren();
-      const L = 40, R = 12, T = 8, B = 20;
+      const L = 44, R = 12, T = 8, B = 20;
       const ts = niceStep(sim.T, 5), tMax = Math.ceil(sim.T / ts - 1e-9) * ts;
       let [lo, hi] = this.range(sim);
       const s = niceStep(hi - lo, 3);
@@ -44,8 +55,11 @@
       for (let k = 0; k * ts <= tMax + 1e-9; k++) {
         el(svg, 'text', { x: X(k * ts), y: H - 5, 'text-anchor': 'middle' }, sayi(k * ts, decimals(ts)));
       }
+      this.f1 = el(svg, 'path', { class: 'egri e1 silik' });
+      this.f2 = el(svg, 'path', { class: 'egri e2 silik' });
       this.p1 = el(svg, 'path', { class: 'egri e1' });
       this.p2 = el(svg, 'path', { class: 'egri e2' });
+      this.dot2 = el(svg, 'circle', { r: 4.5, class: 'nokta n2' });
       this.dot = el(svg, 'circle', { r: 4.5, class: 'nokta' });
       this.cross = el(svg, 'line', { class: 'imlec' });
       this.tipBg = el(svg, 'rect', { class: 'ipucu-zemin', rx: 4, height: 22 });
@@ -58,8 +72,8 @@
       const { rate, stopTop, ...rest } = sim.params, key = JSON.stringify(rest);
       if (key !== this.key) { if (!this.frame()) return; this.key = key; }
       // Her cismin eğrisi kendi yere değme anında biter.
-      const curve = body => {
-        const end = Math.min(sim.t, sim.duration(body));
+      const curve = (body, until) => {
+        const end = Math.min(until, sim.duration(body));
         const N = Math.max(2, Math.ceil(end / sim.T * 60));
         let d = '';
         for (let i = 0; i <= N; i++) {
@@ -68,10 +82,15 @@
         }
         return d;
       };
-      this.p1.setAttribute('d', curve(0));
-      this.p2.setAttribute('d', sim.params.compare ? curve(1) : '');
-      const last = Math.min(sim.t, sim.duration(0));
-      const show = this.hover !== null && sim.t > 0 ? Math.min(this.hover, last) : null;
+      const two = sim.params.compare, back = sim.reach > sim.t; // geri sarıldıysa görülen kısım soluk kalır
+      this.p1.setAttribute('d', curve(0, sim.t));
+      this.p2.setAttribute('d', two ? curve(1, sim.t) : '');
+      this.f1.setAttribute('d', back ? curve(0, sim.reach) : '');
+      this.f2.setAttribute('d', back && two ? curve(1, sim.reach) : '');
+      const last = Math.min(sim.t, sim.duration(0)), t2 = Math.min(sim.t, sim.duration(1));
+      const show = this.hover !== null && sim.reach > 0 ? Math.min(this.hover, sim.reach, sim.duration(0)) : null;
+      this.dot2.style.display = two ? '' : 'none';
+      if (two) { this.dot2.setAttribute('cx', this.X(t2)); this.dot2.setAttribute('cy', this.Y(this.pick(sim.at(t2, 1)))); }
       const t = show === null ? last : show, v = this.pick(sim.at(t));
       this.dot.setAttribute('cx', this.X(t));
       this.dot.setAttribute('cy', this.Y(v));

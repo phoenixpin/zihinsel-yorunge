@@ -16,12 +16,14 @@ Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve in
 | R | Sıfırlar |
 | 1, 2, 3, 4 | Bakış yeri: fırlatma yeri, yandan, düşme yeri, topla birlikte |
 | W A S D veya oklar | Sahada yürür, Shift ile koşar |
-| P | Panelleri gizler, sahne bütün ekranı kaplar |
+| P | Seyir modu: bütün panelleri kapatır, yeniden basınca (veya Esc) açar |
+| G | Canlı grafikleri açar, kapatır |
 | H | Yardımı açar |
 | Fare | Sürükleyince çevreye bakılır, tekerlek yaklaştırır, çift tık bakışı ilk hâline döndürür |
 
 Hız, yükseklik ve kütle üç yolla değişir: kutuya yazarak (12,5 gibi ondalık da olur), aşağı ve yukarı oklarla (birer birer, basılı tutunca sürer) veya çizgiyi çekerek. Klavyede kutunun içindeyken ↑ ↓ 1, Shift ile 0,1 değiştirir. Sınırın dışında yazılan değer en yakın sınıra çekilir ve bu söylenir.
-"Büyük yazı" düğmesi panelleri ve sahnedeki yazıları büyütür; sınıfta yansıtırken veya az gören öğrenci için uygundur.
+Her panel köşesindeki okla kapanır; yerinde onu geri açan küçük bir sekme kalır. **Seyir modunda** hepsi kapanır, köşede yalnızca Başlat/Durdur kalır; fareyi oynatınca öteki düğmeler gelir. "Grafikler" düğmesi canlı grafikleri sahnenin üstünde gösterir: grafiğin üzerinde sürükleyince top o ana gider, başlığına tıklayınca o grafik kapanıp ötekiler büyür.
+Büyük yazı, ses ve tam ekran sağ üstteki "Ayarlar" menüsündedir. "Büyük yazı" panelleri ve sahnedeki yazıları büyütür; sınıfta yansıtırken veya az gören öğrenci için uygundur.
 
 Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; tablo kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
 
@@ -44,6 +46,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/simulation.js` | Deneyin durumu, zamanı ve deneme kaydı |
 | `js/sayfa.js` | Dört sayfanın ortak arayüzü |
 | `js/controls.js` | Denetimleri, ölçümleri ve grafikleri deneye bağlar |
+| `js/paneller.js` | Panellerin açılıp kapanması, seyir modu, sahne üstündeki grafikler, ayarlar menüsü |
 | `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, kule, fırlatıcı, mıknatıs, çarpma izi |
 | `js/scene.js` | Toplar, oklar, yazılar ve bakış yerleri |
 | `js/trajectory.js` | İz noktaları, yörünge çizgisi, tepe ve menzil işaretleri, önceki atış |

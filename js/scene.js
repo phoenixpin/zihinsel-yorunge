@@ -511,7 +511,10 @@
       s.up.set(Math.sin(p.yaw) * Math.sin(p.pitch), Math.cos(p.pitch), Math.cos(p.yaw) * Math.sin(p.pitch));
 
       // Görüntünün ortası, panellerin arasında kalan boş alanın ortasına kaydırılır.
-      const f = s.free(), i = s.inset, ox = Math.round((i.right - i.left) / 2), oy = Math.round((i.bottom - i.top) / 2);
+      const f = s.free(), i = s.inset, off = this.off || (this.off = { x: (i.right - i.left) / 2, y: (i.bottom - i.top) / 2 });
+      const glide = this.calm ? 1 : 1 - Math.exp(-seconds * 11); // panel açılıp kapanınca görüntü sıçramaz, kayar
+      off.x += ((i.right - i.left) / 2 - off.x) * glide; off.y += ((i.bottom - i.top) / 2 - off.y) * glide;
+      const ox = Math.round(off.x), oy = Math.round(off.y);
       const key = [f.W, f.H, ox, oy, p.fov.toFixed(3)].join();
       if (key !== this.lens || !cam.view) {
         this.lens = key;

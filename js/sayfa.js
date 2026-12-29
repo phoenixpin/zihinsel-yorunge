@@ -41,19 +41,29 @@
     yatay: ['Aynı anda bırakılan ikinci top', ''], egik: ['Farklı açıyla atılan ikinci top', slider('aci2', 'Atış açısı', 5, 90, 2)]
   }[tur];
 
+  // Panelin içindeki kapatma düğmesi ve kapanınca yerinde kalan sekme
+  const PANEL = { ust: 'Menü', sol: 'Değerler', sag: 'Ölçümler', alt: 'Oynatma' };
+  const YON = { ust: 'M3 10.5L8 5.5L13 10.5', sol: 'M10.5 3L5.5 8L10.5 13', sag: 'M5.5 3L10.5 8L5.5 13', alt: 'M3 5.5L8 10.5L13 5.5' };
+  const close = p => `<button type="button" class="kapat" data-panel="${p}" aria-label="${PANEL[p]} panelini kapat" title="${PANEL[p]} panelini kapat"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${YON[p]}"/></svg></button>`;
+  const tab = p => `<div class="tutamak" data-kenar="${p}"><button type="button" data-panel="${p}" title="${PANEL[p]} panelini aç">${PANEL[p]}</button>${p === 'sag' ? '<button type="button" class="grafikDugme" aria-pressed="false" title="G tuşu">Grafikler</button>' : ''}</div>`;
+
   document.body.insertAdjacentHTML('afterbegin', `
 <header class="ust">
   <a class="ad" href="../index.html">Zihinsel Yörünge</a>
   <nav aria-label="Simülasyonlar">${SAYFALAR.map(([t, f, n]) => `<a href="${f}.html"${t === tur ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
   <div class="araclar">
     <button id="yardimAc" type="button" title="H tuşu">Yardım</button>
-    <button id="buyuk" type="button" aria-pressed="false">Büyük yazı</button>
-    <button id="ses" type="button" aria-pressed="true">Ses açık</button>
-    <button id="paneller" type="button" aria-pressed="false" title="P tuşu">Panelleri gizle</button>
-    <button id="tamEkran" type="button">Tam ekran</button>
+    <button id="ayarAc" type="button" aria-expanded="false" aria-controls="ayarMenu">Ayarlar</button>
+    <button id="seyirAc" type="button" title="P tuşu">Seyir modu</button>
     <button id="vr" type="button" hidden>VR'da aç</button>
+    ${close('ust')}
   </div>
 </header>
+<div id="ayarMenu" role="group" aria-label="Ayarlar" hidden>
+  ${[['buyuk', 'Büyük yazı', 'Panelleri ve sahnedeki yazıları büyütür.'], ['ses', 'Ses', 'Atış ve yere değme sesi.'], ['tamEkran', 'Tam ekran', 'Tarayıcının çubuklarını gizler.']].map(([id, n, d]) =>
+    `<label class="ayar"><span>${n}<small>${d}</small></span><input id="${id}" type="checkbox" role="switch"></label>`).join('')}
+</div>
+${tab('ust')}
 
 <main class="sahne" aria-label="Üç boyutlu deney sahnesi">
   <a-scene id="sahne" embedded ortam atis-sahnesi xr-mode-ui="enabled: false" renderer="antialias: true; colorManagement: true"
@@ -75,15 +85,34 @@
     ${choice('hiz', [[1, 'Gerçek hız', 1], [0.5, '×0,5'], [0.25, '×0,25']], 'Oynatma hızı')}
   </div>
   <div class="satir oynat">
-    <button id="baslat" type="button">Başlat</button>
+    <button id="baslat" class="baslat" type="button">Başlat</button>
     <button id="sifirla" type="button">Sıfırla</button>
     <input id="zaman" type="range" min="0" max="1" step="0.001" value="0" aria-label="Deney zamanı">
     <output id="zamanYazi"></output>
+    ${close('alt')}
+  </div>
+</section>
+${tab('alt')}
+
+<section class="mini" id="mini" aria-label="Oynatma" hidden>
+  <button id="miniBaslat" class="baslat" type="button">Başlat</button>
+  <div class="ek">
+    <button id="miniSifirla" type="button" title="R tuşu">Sıfırla</button>
+    <output id="miniZaman"></output>
+    <button id="miniBakis" type="button" title="1, 2, 3, 4 tuşları"></button>
+    <button type="button" class="grafikDugme" aria-pressed="false" title="G tuşu">Grafikler</button>
+    <button id="panelleriAc" type="button" title="P tuşu">Panelleri aç</button>
   </div>
 </section>
 
-<aside class="sol" id="sol" aria-label="Ayarlar">
-  <h1>${SAYFALAR.find(s => s[0] === tur)[2]}</h1>
+<section class="kart" id="grafikKart" aria-label="Canlı grafikler" hidden>
+  <div class="baslik"><h2>Canlı grafikler</h2><button id="kartKapat" class="kapat" type="button" aria-label="Grafikleri kapat" title="Grafikleri kapat (G)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4L12 12M12 4L4 12"/></svg></button></div>
+  <div id="kartIci"></div>
+</section>
+
+${tab('sol')}
+<aside class="sol" id="sol" aria-label="Deney değerleri">
+  <div class="baslik"><h1>${SAYFALAR.find(s => s[0] === tur)[2]}</h1>${close('sol')}</div>
   <fieldset class="alan">
     <legend>Yer ve yer çekimi ivmesi</legend>
     ${choice('yercekimi', [['dunya', '<i class="gezegen dunya"></i>Dünya<small>9,81 m/s²</small>', 1], ['mars', '<i class="gezegen mars"></i>Mars<small>3,71 m/s²</small>'], ['ay', '<i class="gezegen ay"></i>Ay<small>1,62 m/s²</small>']], 'Yer')}
@@ -107,8 +136,9 @@
   <button id="basaDon" type="button">Başlangıç değerlerine dön</button>
 </aside>
 
+${tab('sag')}
 <aside class="sag" id="sag" aria-label="Ölçümler">
-  <p id="durum" role="status">Hazır</p>
+  <div class="baslik"><p id="durum" role="status">Hazır</p>${close('sag')}</div>
   <dl class="olcumler">
     ${value('oT', 'Süre, t', 's')}${value('oHiz', 'Sürat, v', 'm/s', 'v')}
     ${planar ? value('oX', 'Yatay konum, x', 'm') : ''}${value('oY', 'Yükseklik, y', 'm')}
@@ -124,7 +154,8 @@
   <div id="bolmeGrafik" role="tabpanel" aria-labelledby="sekmeGrafik">
     <p id="anahtar" hidden><i class="top b1"></i>1. top (düz çizgi) <i class="top b2"></i>2. top (kesikli)</p>
     ${planar ? choice('eksen', [['y', 'Düşey hareket', 1], ['x', 'Yatay hareket']], 'Grafiklerde gösterilen hareket') : ''}
-    ${['Y', 'V', 'A'].map(k => `<h2 id="baslik${k}"></h2><svg id="grafik${k}" role="img"></svg>`).join('')}
+    ${['Y', 'V', 'A'].map(k => `<section class="grafik"><h2><button type="button" aria-expanded="true" aria-controls="grafik${k}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5L8 10.5L13 5.5"/></svg><span id="baslik${k}"></span></button>
+      <span class="anlik"><span id="anlik${k}1"></span><span id="anlik${k}2"></span></span></h2><svg id="grafik${k}" class="cizim" role="img"></svg></section>`).join('')}
   </div>
   <div id="bolmeVeri" role="tabpanel" aria-labelledby="sekmeVeri" hidden>
     <table><thead><tr>${(planar ? ['t (s)', 'x (m)', 'y (m)', 'v<sub>x</sub> (m/s)', 'v<sub>y</sub> (m/s)'] : ['t (s)', 'y (m)', 'v<sub>y</sub> (m/s)', 'a<sub>y</sub> (m/s²)'])
@@ -143,10 +174,11 @@
     <li>Soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla birer birer değiştirebilir veya çizgiyi çekebilirsin.</li>
     <li>${tur === 'serbest' ? 'Başlat düğmesiyle topu bırak.' : 'Başlat düğmesiyle topu at.'} Alttaki çubukla istediğin ana geri dönebilirsin.</li>
     <li>Sonuçları sağda oku. Bir değeri değiştirip yeniden dene, "Denemeler" sekmesinde karşılaştır.</li>
+    <li>Panelleri köşelerindeki okla kapatabilirsin. Grafiğin üzerinde sürüklersen top o ana gider.</li>
   </ol>
   <table>
     <tbody>
-      ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D', 'Sahada yürü (Shift ile koş)'], ['P', 'Panelleri gizle, göster'], ['H', 'Bu yardımı aç'],
+      ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D', 'Sahada yürü (Shift ile koş)'], ['P', 'Seyir modu: bütün panelleri kapat, aç'], ['G', 'Canlı grafikleri aç, kapat'], ['H', 'Bu yardımı aç'],
         ['Sayı kutusunda ↑ ↓', '1 artır, azalt (Shift ile 0,1)'], ['Fareyle çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
     </tbody>
   </table>
