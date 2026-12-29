@@ -1,6 +1,6 @@
 # Zihinsel Yörünge: çalışma notları
 
-TÜBİTAK 2204-A projesi. Atışlar konusunda dört simülasyon var: serbest düşme, düşey atış, yatay atış, eğik atış. Hepsinin ilk prototipi hazır.
+TÜBİTAK 2204-A projesi. Atışlar konusunda dört simülasyon var: serbest düşme, düşey atış, yatay atış, eğik atış. Dördü de aynı gerçekçi sahada (Dünya, Mars, Ay) çalışır.
 Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 
 ## Hedef
@@ -12,21 +12,25 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 
 ## Kurallar
 
-- Önce bilgisayar tarayıcısı hedeflenir; her sayfa Meta Quest'te WebXR ile de çalışmalıdır.
+- Önce bilgisayar tarayıcısı hedeflenir, sonra telefon. VR kodu durur ve bozulmamalıdır, ama şu an gözlük yok; VR'a yeni iş yapma.
 - Derleme adımı yok: düz `<script>` dosyaları, A-Frame 1.8.0 (`vendor/`). Sayfalar çift tıklayınca (`file://`) açılmalı, bu yüzden ES modülü ve `fetch` kullanma.
 - Hesaplar `js/physics.js` içinde kalır; sahne ve arayüz formül içermez. `physics.js` dört atış türünü de kapsar.
-- Dört sayfa aynı kodu kullanır; sayfa yalnızca `new Deney({ tur: 'serbest' | 'dusey' | 'yatay' | 'egik' })` ile ayrılır. Başlangıç değerleri `simulation.js` içindeki `TURLER` tablosundadır.
+- Dört sayfa aynı kodu kullanır; sayfa yalnızca `<body data-tur="serbest | dusey | yatay | egik">` ile ayrılır. Bütün arayüz HTML'i `js/sayfa.js` içinde bir kez yazılıdır. Başlangıç değerleri `simulation.js` içindeki `TURLER` tablosundadır.
 - İkinci cisim serbest düşmede farklı kütleli, düşey atışta farklı hızlı, yatay atışta serbest bırakılan, eğik atışta farklı açılıdır (`Deney.launch(1)`). Sahne ve grafikler `at(t, i)`, `duration(i)`, `top(i)`, `range(i)` ile okur.
-- `controls.js` sayfada bulunmayan denetimi atlar. Bir sayfaya denetim eklemek için HTML'e uygun `id` ile eklemek yeter.
+- `controls.js` sayfada bulunmayan denetimi atlar. Denetim eklemek için `sayfa.js`'e uygun `id` ile eklemek yeter.
 - Yazı, ok ve top boyu bakış uzaklığıyla ölçeklenir (`scene.js`, `frame`, `scaleAt`, `magnify`); atış 3 metre de olsa 500 metre de olsa okunur kalmalı.
-- Gerçekçi saha `js/ortam.js` içindedir ve yalnızca `<a-scene ... ortam atis-sahnesi>` yazan sayfada açılır (`ortam` önce gelmeli). Şimdilik yalnızca eğik atışta var; öteki sayfalar eski sade sahneyi kullanır.
+- Saha `js/ortam.js` içindedir; gezegenlerin bütün renk, ışık ve doku değerleri oradaki `GEZEGEN` tablosundadır. `<a-scene ... ortam atis-sahnesi>` sırası önemlidir, `ortam` önce gelir.
+- Atış noktası (x = 0) kulenin döşemesinin dışındadır, fırlatıcı da atıştan sonra geri çekilir; dönen top hiçbir şeyin içinden geçmez. Döşemeyi (`DECK`) x = 0'a yaklaştırma.
+- İki cisim aynı yerden atılmaz: yatay ve eğik atışta ikincisi 45 cm arkadaki düzenekten çıkar, düşey harekette yan yana dururlar (`scene.js`, `place`).
+- Bakış yerleri (`scene.js`, `gozlem-noktasi`): `yakin`, `yan`, `dusus`, `top`. Kamera, panellerin arasında kalan boş alana ortalanır (`setInset`).
+- Hareket eden her şey `sim.t`'den hesaplanır; zaman çubuğu geri sarılınca fırlatıcı, iz ve çukur da geri döner. Yeni hareket eklerken buna uy.
 - Sahadaki her şey gerçek ölçüdedir. Top demirdir, boyu `physics.js` `ironRadius` ile kütleden hesaplanır; uzaktan görünsün diye büyütülürse kaç kat büyüdüğü ekranda yazar.
 - Güneş yandan bakan gözlemcinin arkasındadır; topun gölgesi bu yüzden topla aynı x değerinde kalır. Güneşin yönünü değiştirme.
-- Zemin çizgileri ve top gölgesi `ortam.js` içindeki zemin gölgelendiricisinde çizilir; ayrı nesne ekleme.
-- Görseller `assets/textures/*.jpg`; sayfa bunları `gorseller.js` içinden okur. JPG değişince `node tools/gorsel-gom.js` çalıştır, kaynağı ve lisansı `KAYNAK.md`'ye yaz.
+- Zemin çizgileri, kraterler ve top gölgesi `ortam.js` içindeki zemin gölgelendiricisinde çizilir; ayrı nesne ekleme.
+- Görseller `assets/textures/*.jpg`; sayfa bunları `gorseller.js`, `gezegenler.js` ve (yalnızca geniş ekranda) `genis/gok-genis.js` içinden okur. JPG değişince `node tools/gorsel-gom.js` çalıştır, kaynağı ve lisansı `KAYNAK.md`'ye yaz. Ay ve Mars ufkunu `tools/gezegen-gok.js` üretir.
 - A-Frame bileşen tanımında `get` kullanma: değer kayıt anında donar.
-- Ortam durağan kalmalı: hareketli arka plan ve gereksiz süs yok (teknik rehber, bölüm 3).
-- Sayfaların ortak HTML kısımları (gezinme, sahne) dört dosyada tekrar eder; birini değiştirirsen diğerlerini de değiştir.
+- Ortam durağan kalmalı: hareketli arka plan, müzik ve gereksiz süs yok (teknik rehber, bölüm 3). Ses yalnızca atışta ve yere değmede çıkar, Ay'da hiç çıkmaz.
+- Sahnedeki yazılar koyu zeminli etikettir; renkler `scene.js` `COLORS` ve `INKS`, paneldeki karşılıkları `style.css` başındadır. Birini değiştirirsen diğerini de değiştir.
 - Sahne ölçeği 1 birim = 1 metre. Küçültme; düşüş yavaş görünür.
 - Sahnedeki yazıları `labels.js` ile yaz: A-Frame'in kendi yazı tipinde ş, ğ, ı, İ yok.
 - VR panelini bilgisayarda görmek için adrese `?panel=1` ekle.
@@ -35,4 +39,4 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 
 Yayın: https://phoenixpin.github.io/zihinsel-yorunge/ (`main` dalına gönderilen her kayıt birkaç dakikada yayına girer). Depo herkese açıktır: kişisel bilgi ve Word rehberi eklenmez.
 
-Henüz yok: öteki üç atışta gerçekçi saha, Mars ve Ay ortamı, düşme yerinden bakış, sesler, tahmin ve geri bildirim ekranları, gerçek gözlükte test.
+Henüz yok: tahmin ve geri bildirim ekranları (`learning.js`), gerçek telefonda deneme, gerçek gözlükte test.

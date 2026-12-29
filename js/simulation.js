@@ -20,6 +20,8 @@
         { tur, gravity: 'dunya', m1: 1, m2: 1, compare: false, rate: 1, stopTop: false },
         TURLER[tur], params);
       this.listeners = [];
+      this.records = [];     // sonuna kadar izlenen atışların sonuçları, en yenisi sonda
+      this.runs = [];        // aynı atışların değerleri; önceki atışın izi buradan çizilir
       this.t = 0;
       this.state = 'hazir';
     }
@@ -65,6 +67,31 @@
       this.emit('state');
     }
     reset() { this.t = 0; this.state = 'hazir'; this.emit('state'); }
+    // Zaman çizelgesinden bir ana gitme; deney orada durur.
+    seek(t) {
+      this.t = Math.max(0, Math.min(t, this.T));
+      this.state = this.t <= 0 ? 'hazir' : this.t >= this.T ? 'bitti' : 'durakladi';
+      this.emit('state');
+    }
+
+    // Sonuna kadar izlenen atışı deneme listesine yazar; aynı değerlerle tekrarı bir kez yazılır.
+    record() {
+      const { rate, stopTop, compare, ...rest } = this.params;
+      for (const i of this.bodies) {
+        const b = this.launch(i), key = JSON.stringify([b.v0, b.angle, b.h, b.m, rest.gravity]);
+        if (this.records.some(r => r.key === key)) continue;
+        this.records.push({ key, no: this.records.length + 1, ...b, gravity: rest.gravity,
+          T: this.duration(i), top: this.top(i), range: this.range(i), speed: this.at(this.duration(i), i).speed });
+      }
+      const run = JSON.stringify(rest);
+      this.runs = [...this.runs.filter(x => x !== run), run].slice(-20);
+    }
+    // Şimdiki değerlerden farklı olan en son atış, ayrı bir deney olarak
+    get ghost() {
+      const { rate, stopTop, compare, ...rest } = this.params, now = JSON.stringify(rest);
+      const run = compare ? null : this.runs.filter(x => x !== now).pop();
+      return run ? new Deney(JSON.parse(run)) : null;
+    }
 
     // Ağır çekim ve tepede durma deneyi sıfırlamaz; diğer değişkenler başa döndürür.
     set(key, value) {
@@ -83,7 +110,7 @@
         return;
       }
       this.t = next;
-      if (this.t >= T) { this.state = 'bitti'; this.emit('state'); }
+      if (this.t >= T) { this.state = 'bitti'; this.record(); this.emit('state'); }
     }
   }
 

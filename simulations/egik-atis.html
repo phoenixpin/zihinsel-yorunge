@@ -5,6 +5,7 @@
 <title>Zihinsel Yörünge: Eğik atış</title>
 <meta name="claude:search" content="Türkçe eğik atış simülasyonu. Atış açısı, ilk hız, yükseklik ve yer çekimi değiştirilir; menzil, en büyük yükseklik, hız bileşenleri, yörünge ve grafikler izlenir. Projectile motion simulation in Turkish.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161c1a">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../css/style.css">
 <script src="../vendor/aframe-1.8.0.min.js"></script>
@@ -12,143 +13,17 @@
 <script src="../js/simulation.js"></script>
 <script src="../js/labels.js"></script>
 <script src="../js/vectors.js"></script>
-<script>self.deney = new Deney({ tur: 'egik' });</script>
 <script src="../js/trajectory.js"></script>
+<script src="../js/ses.js"></script>
 <script src="../js/ortam.js"></script>
 <script src="../js/scene.js"></script>
 <script src="../js/vr-panel.js"></script>
 </head>
-<body>
-<div class="duzen">
-  <aside class="sol">
-    <nav aria-label="Simülasyonlar">
-      <a href="serbest-dusme.html">Serbest düşme</a>
-      <a href="dusey-atis.html">Düşey atış</a>
-      <a href="yatay-atis.html">Yatay atış</a>
-      <a href="egik-atis.html" aria-current="page">Eğik atış</a>
-    </nav>
-    <h1>Eğik atış</h1>
-    <div class="dugmeler">
-      <button id="baslat" type="button">Başlat</button>
-      <button id="sifirla" type="button">Sıfırla</button>
-    </div>
-    <button id="vr" type="button" hidden>VR'da aç</button>
-
-    <details class="ayarlar" id="ayarlar" open>
-    <summary>Ayarlar</summary>
-    <fieldset class="alan">
-      <legend>Bakış yeri</legend>
-      <div class="secim">
-        <label><input type="radio" name="bakis" value="yan" checked>Yandan</label>
-        <label><input type="radio" name="bakis" value="yakin">Fırlatıcının yanından</label>
-      </div>
-    </fieldset>
-    <div class="alan">
-      <label for="ilkHiz">İlk hız, v₀ <output id="ilkHizDeger"></output></label>
-      <input id="ilkHiz" type="range" min="5" max="30" step="1">
-    </div>
-    <div class="alan">
-      <label for="aci">Atış açısı, θ <output id="aciDeger"></output></label>
-      <input id="aci" type="range" min="5" max="90" step="1">
-    </div>
-    <div class="alan">
-      <label for="yukseklik">Başlangıç yüksekliği, h₀ <output id="yukseklikDeger"></output></label>
-      <input id="yukseklik" type="range" min="0" max="20" step="1">
-    </div>
-    <fieldset class="alan">
-      <legend>Yer çekimi ivmesi (m/s²)</legend>
-      <div class="secim">
-        <label><input type="radio" name="yercekimi" value="dunya">Dünya<small>9,81</small></label>
-        <label><input type="radio" name="yercekimi" value="mars">Mars<small>3,71</small></label>
-        <label><input type="radio" name="yercekimi" value="ay">Ay<small>1,62</small></label>
-      </div>
-    </fieldset>
-    <div class="alan">
-      <label for="kutle1"><span><i class="top b1"></i>Kütle</span> <output id="kutle1Deger"></output></label>
-      <input id="kutle1" type="range" min="1" max="10" step="1">
-    </div>
-    <label class="onay"><input id="ikinci" type="checkbox"> Farklı açıyla atılan ikinci cisim</label>
-    <div id="ikinciKutle" hidden>
-    <div class="alan">
-      <label for="aci2"><span><i class="top b2"></i>İkinci açı</span> <output id="aci2Deger"></output></label>
-      <input id="aci2" type="range" min="5" max="90" step="1">
-    </div>
-    <div class="alan">
-      <label for="kutle2"><span><i class="top b2"></i>İkinci kütle</span> <output id="kutle2Deger"></output></label>
-      <input id="kutle2" type="range" min="1" max="10" step="1">
-    </div>
-    </div>
-    <fieldset class="alan">
-      <legend>Oynatma hızı</legend>
-      <div class="secim">
-        <label><input type="radio" name="hiz" value="1">Gerçek</label>
-        <label><input type="radio" name="hiz" value="0.5">×0,5</label>
-        <label><input type="radio" name="hiz" value="0.25">×0,25</label>
-      </div>
-    </fieldset>
-    <label class="onay"><input id="hizOku" type="checkbox" checked> Hız oku</label>
-    <label class="onay"><input id="bilesenler" type="checkbox" checked> Hızın bileşenleri (vₓ, vᵧ)</label>
-    <label class="onay"><input id="ivmeOku" type="checkbox" checked> İvme oku</label>
-    <label class="onay"><input id="iz" type="checkbox" checked> <span>İz (<span id="izAralik">0,25</span> s aralıklı)</span></label>
-    <label class="onay"><input id="tepedeDur" type="checkbox"> Tepe noktasında durdur</label>
-    </details>
-  </aside>
-
-  <main class="sahne">
-    <a-scene id="sahne" embedded ortam atis-sahnesi xr-mode-ui="enabled: false" renderer="antialias: true; colorManagement: true"
-      background="color: #b9cfe8" light="defaultLightsEnabled: false" loading-screen="enabled: false">
-      <a-entity gozlem-noktasi>
-        <a-entity camera="fov: 45; near: 0.05; far: 5000"
-          look-controls="mouseEnabled: false; touchEnabled: false; magicWindowTrackingEnabled: false"></a-entity>
-        <a-entity vr-panel position="0 0.95 -1.1" rotation="-32 0 0"></a-entity>
-        <a-entity laser-controls="hand: right; model: false" raycaster="objects: .vr-dugme; far: 5; lineColor: #1b64be"
-          isaret-yonu><a-entity class="kumanda" geometry="primitive: box; width: 0.035; height: 0.035; depth: 0.13" material="color: #33403a"></a-entity></a-entity>
-        <a-entity laser-controls="hand: left; model: false" raycaster="objects: .vr-dugme; far: 5; lineColor: #1b64be"
-          isaret-yonu><a-entity class="kumanda" geometry="primitive: box; width: 0.035; height: 0.035; depth: 0.13" material="color: #33403a"></a-entity></a-entity>
-      </a-entity>
-    </a-scene>
-    <p class="olcek" id="olcek"></p>
-    <p class="ipucu-sahne"><span class="fare">Sürükle: çevir. Tekerlek: yaklaş. Boşluk: başlat veya durdur. R: sıfırla.</span><span class="dokunma">Parmağınla çevir, iki parmakla yaklaştır.</span></p>
-  </main>
-
-  <aside class="sag">
-    <p id="durum" role="status">Hazır</p>
-    <dl class="olcumler sik">
-      <div><dt>Süre, t</dt><dd><span id="oT"></span> <small>s</small></dd></div>
-      <div><dt>Sürat, v</dt><dd><span id="oHiz"></span> <small>m/s</small></dd></div>
-      <div><dt>Yatay konum, x</dt><dd><span id="oX"></span> <small>m</small></dd></div>
-      <div><dt>Yükseklik, y</dt><dd><span id="oY"></span> <small>m</small></dd></div>
-      <div><dt>Yatay hız, vₓ</dt><dd><span id="oVx"></span> <small>m/s</small></dd></div>
-      <div><dt>Düşey hız, vᵧ</dt><dd><span id="oV"></span> <small>m/s</small></dd></div>
-      <div><dt>Yatay ivme, aₓ</dt><dd><span id="oAx"></span> <small>m/s²</small></dd></div>
-      <div><dt>Düşey ivme, aᵧ</dt><dd><span id="oA"></span> <small>m/s²</small></dd></div>
-    </dl>
-    <p id="sonuc" aria-live="polite"></p>
-    <p id="anahtar" hidden><i class="top b1"></i>1. cisim (düz) &nbsp; <i class="top b2"></i>2. cisim (kesikli)</p>
-    <fieldset class="alan">
-      <legend>Grafiklerde gösterilen hareket</legend>
-      <div class="secim">
-        <label><input type="radio" name="eksen" value="y" checked>Düşey (y)</label>
-        <label><input type="radio" name="eksen" value="x">Yatay (x)</label>
-      </div>
-    </fieldset>
-    <h2 id="baslikY">Yükseklik (m) – zaman (s)</h2>
-    <svg id="grafikY" role="img" aria-label="Yükseklik zaman grafiği"></svg>
-    <h2 id="baslikV">Düşey hız (m/s) – zaman (s)</h2>
-    <svg id="grafikV" role="img" aria-label="Hız zaman grafiği"></svg>
-    <h2 id="baslikA">Düşey ivme (m/s²) – zaman (s)</h2>
-    <svg id="grafikA" role="img" aria-label="İvme zaman grafiği"></svg>
-    <details>
-      <summary>Veri tablosu</summary>
-      <table>
-        <thead><tr><th>t (s)</th><th>x (m)</th><th>y (m)</th><th>vₓ (m/s)</th><th>vᵧ (m/s)</th></tr></thead>
-        <tbody id="tablo"></tbody>
-      </table>
-    </details>
-  </aside>
-</div>
+<body data-tur="egik">
+<script src="../js/sayfa.js"></script>
 <script src="../assets/textures/gorseller.js"></script>
 <script src="../js/charts.js"></script>
 <script src="../js/controls.js"></script>
+<script async src="../assets/textures/gezegenler.js"></script>
 </body>
 </html>

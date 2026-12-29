@@ -1,40 +1,42 @@
-/* labels.js: 3B sahnedeki yazılar. A-Frame'in hazır yazı tipinde ş, ğ, ı, İ
-   bulunmadığı için yazılar tuvale (canvas) çizilip doku olarak kullanılır. */
+/* labels.js: 3B sahnedeki yazılar. A-Frame'in hazır yazı tipinde ş, ğ, ı, İ bulunmadığı için
+   yazılar tuvale (canvas) çizilip doku olarak kullanılır. Koyu zemin üstüne açık yazı, çayırda da
+   Ay'da da okunur. Alt simge: 'v_{x}'. */
 (function (root) {
-  const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', W = 512, H = 96;
   const sayi = (x, d = 2) => {
     const s = x.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
     return (/^-[0,]+$/.test(s) ? s.slice(1) : s).replace('-', '−');
   };
 
-  // Kameraya dönük yazı. height: metre cinsinden harf kutusu yüksekliği.
-  function makeLabel(height, color = '#191919') {
-    const THREE = AFRAME.THREE;
-    const canvas = document.createElement('canvas');
-    canvas.width = 512; canvas.height = 96;
+  // Kameraya dönük yazı. height: metre cinsinden etiket yüksekliği.
+  function makeLabel(height, color = '#f2f5f2') {
+    const THREE = AFRAME.THREE, canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: texture, depthTest: false, transparent: true }));
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }));
     sprite.renderOrder = 10;
     sprite.center.set(0, 0.5);
-    sprite.scale.set(height * 512 / 96, height, 1);
-    let last = null;
-    sprite.write = (text, centered) => {
-      if (text === last) return;
-      last = text;
-      const c = canvas.getContext('2d');
-      c.clearRect(0, 0, 512, 96);
-      c.font = '600 60px ' + FONT;
-      c.textBaseline = 'middle';
-      c.lineWidth = 12; c.lineJoin = 'round';
-      c.strokeStyle = 'rgba(255,255,255,.9)';
-      // Ortalanan yazıda dayanak noktası yazının ortasına kaydırılır.
-      if (centered) sprite.center.set((10 + c.measureText(text).width / 2) / 512, 0.5);
-      c.strokeText(text, 10, 50);
-      c.fillStyle = color;
-      c.fillText(text, 10, 50);
-      texture.needsUpdate = true;
+    sprite.setSize = k => sprite.scale.set(k * W / H, k, 1);
+    sprite.setSize(height);
+    let last = null, width = 0;
+    // align: yazının dayanak noktasına göre yeri: 'left' sağında, 'right' solunda, 'center' ortasında durur
+    sprite.write = (text, align = 'left') => {
+      if (text !== last) {
+        last = text;
+        const c = canvas.getContext('2d'), parts = text.split(/_\{([^}]*)\}/); // tek sıradakiler alt simge
+        const font = i => '600 ' + (i % 2 ? 36 : 54) + 'px ' + FONT;
+        const size = parts.map((s, i) => { c.font = font(i); return c.measureText(s).width; });
+        width = Math.min(W, size.reduce((a, b) => a + b, 0) + 36);
+        c.clearRect(0, 0, W, H);
+        c.fillStyle = 'rgba(16,22,20,.78)';
+        c.beginPath(); c.roundRect(0, 8, width, H - 16, 18); c.fill();
+        c.textBaseline = 'middle'; c.fillStyle = color;
+        let x = 18;
+        parts.forEach((s, i) => { c.font = font(i); c.fillText(s, x, i % 2 ? 64 : 51); x += size[i]; });
+        texture.needsUpdate = true;
+      }
+      sprite.center.x = (align === 'center' ? width / 2 : align === 'right' ? width : 0) / W;
     };
     return sprite;
   }

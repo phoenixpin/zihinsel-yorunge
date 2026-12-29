@@ -1,0 +1,122 @@
+/* sayfa.js: dört simülasyonun ortak sayfası. Hangi atış olduğunu <body data-tur="..."> söyler;
+   denetimler ve ölçümler ona göre kurulur. Arayüzü değiştirmek için yalnızca bu dosya düzenlenir. */
+(function (root) {
+  const tur = document.body.dataset.tur, planar = tur === 'yatay' || tur === 'egik';
+  let gravity = 'dunya';
+  try { gravity = sessionStorage.getItem('gezegen') || gravity; } catch {} // atışlar arasında gezerken gezegen değişmesin
+  root.deney = new root.Deney({ tur, gravity: root.Fizik.GRAVITY[gravity] ? gravity : 'dunya' });
+
+  const SAYFALAR = [['serbest', 'serbest-dusme', 'Serbest düşme'], ['dusey', 'dusey-atis', 'Düşey atış'], ['yatay', 'yatay-atis', 'Yatay atış'], ['egik', 'egik-atis', 'Eğik atış']];
+  const slider = (id, name, min, max, ball = '') => `
+    <div class="alan"><label for="${id}"><span>${ball && `<i class="top b${ball}"></i>`}${name}</span> <output id="${id}Deger"></output></label>
+      <input id="${id}" type="range" min="${min}" max="${max}" step="1"></div>`;
+  const check = (id, name, on = true, ink = '') => `<label class="onay"><input id="${id}" type="checkbox"${on ? ' checked' : ''}> <span>${ink && `<i class="ok ${ink}"></i>`}${name}</span></label>`;
+  const choice = (name, list, label) => `<div class="secim" role="radiogroup" aria-label="${label}">${list.map(([v, t, on, title]) =>
+    `<label${title ? ` title="${title}"` : ''}><input type="radio" name="${name}" value="${v}"${on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+  const value = (id, name, unit, ink = '') => `<div><dt>${ink && `<i class="ok ${ink}"></i>`}${name}</dt><dd><span id="${id}"></span> <small>${unit}</small></dd></div>`;
+
+  const V0 = 'İlk hız, v<sub>0</sub>', H0 = 'Başlangıç yüksekliği, h<sub>0</sub>';
+  const AYAR = {
+    serbest: slider('yukseklik', 'Yükseklik, h', 1, 20),
+    dusey: slider('ilkHiz', V0, 5, 30) + slider('yukseklik', H0, 0, 20),
+    yatay: slider('ilkHiz', V0, 5, 30) + slider('yukseklik', 'Yükseklik, h', 1, 20),
+    egik: slider('ilkHiz', V0, 5, 30) + slider('aci', 'Atış açısı, θ', 5, 90) + slider('yukseklik', H0, 0, 20)
+  }[tur];
+  const IKINCI = {
+    serbest: ['Farklı kütleli ikinci top', ''], dusey: ['Farklı hızla atılan ikinci top', slider('ilkHiz2', 'İlk hızı', 5, 30, 2)],
+    yatay: ['Aynı anda bırakılan ikinci top', ''], egik: ['Farklı açıyla atılan ikinci top', slider('aci2', 'Atış açısı', 5, 90, 2)]
+  }[tur];
+
+  document.body.insertAdjacentHTML('afterbegin', `
+<header class="ust">
+  <a class="ad" href="../index.html">Zihinsel Yörünge</a>
+  <nav aria-label="Simülasyonlar">${SAYFALAR.map(([t, f, n]) => `<a href="${f}.html"${t === tur ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
+  <div class="araclar">
+    <button id="ses" type="button" aria-pressed="true">Ses açık</button>
+    <button id="paneller" type="button" aria-pressed="false" title="P tuşu">Panelleri gizle</button>
+    <button id="tamEkran" type="button">Tam ekran</button>
+    <button id="vr" type="button" hidden>VR'da aç</button>
+  </div>
+</header>
+
+<main class="sahne">
+  <a-scene id="sahne" embedded ortam atis-sahnesi xr-mode-ui="enabled: false" renderer="antialias: true; colorManagement: true"
+    light="defaultLightsEnabled: false" loading-screen="enabled: false" keyboard-shortcuts="enterVR: false">
+    <a-entity gozlem-noktasi>
+      <a-entity camera="fov: 60; near: 0.05; far: 6000" look-controls="enabled: false; mouseEnabled: false; touchEnabled: false; magicWindowTrackingEnabled: false"></a-entity>
+      <a-entity vr-panel position="0 0.95 -1.1" rotation="-32 0 0"></a-entity>
+      ${['right', 'left'].map(hand => `<a-entity laser-controls="hand: ${hand}; model: false" raycaster="objects: .vr-dugme; far: 5; lineColor: #1b64be"
+        isaret-yonu><a-entity class="kumanda" geometry="primitive: box; width: 0.035; height: 0.035; depth: 0.13" material="color: #33403a"></a-entity></a-entity>`).join('')}
+    </a-entity>
+  </a-scene>
+  <p class="olcek" id="olcek"></p>
+  <p class="ipucu-sahne" id="ipucu"></p>
+</main>
+
+<section class="alt" aria-label="Oynatma ve bakış">
+  <div class="satir">
+    ${choice('bakis', [['yakin', tur === 'serbest' ? 'Bırakma yeri' : 'Fırlatma yeri', 1, '1 tuşu'], ['yan', 'Yandan', 0, '2 tuşu'], ['dusus', 'Düşme yeri', 0, '3 tuşu'], ['top', 'Topla birlikte', 0, '4 tuşu']], 'Bakış yeri')}
+    ${choice('hiz', [[1, 'Gerçek hız', 1], [0.5, '×0,5'], [0.25, '×0,25']], 'Oynatma hızı')}
+  </div>
+  <div class="satir oynat">
+    <button id="baslat" type="button">Başlat</button>
+    <button id="sifirla" type="button">Sıfırla</button>
+    <input id="zaman" type="range" min="0" max="1" step="0.001" value="0" aria-label="Deney zamanı">
+    <output id="zamanYazi"></output>
+  </div>
+</section>
+
+<aside class="sol" id="sol" aria-label="Ayarlar">
+  <h1>${SAYFALAR.find(s => s[0] === tur)[2]}</h1>
+  <fieldset class="alan">
+    <legend>Yer ve yer çekimi ivmesi</legend>
+    ${choice('yercekimi', [['dunya', '<i class="gezegen dunya"></i>Dünya<small>9,81 m/s²</small>', 1], ['mars', '<i class="gezegen mars"></i>Mars<small>3,71 m/s²</small>'], ['ay', '<i class="gezegen ay"></i>Ay<small>1,62 m/s²</small>']], 'Yer')}
+    <p class="dipnot" id="havaNotu"></p>
+  </fieldset>
+  ${AYAR}
+  ${slider('kutle1', 'Kütle, m', 1, 10, 1)}
+  <div class="ikinci">
+    ${check('ikinci', IKINCI[0], false)}
+    <div id="ikinciAyar" hidden>${IKINCI[1]}${slider('kutle2', 'Kütlesi', 1, 10, 2)}</div>
+  </div>
+  <fieldset class="alan gorunum">
+    <legend>Sahnede göster</legend>
+    ${check('hizOku', planar ? 'Hız oku' : 'Hız', true, 'v')}
+    ${planar ? check('bilesenler', 'Hızın bileşenleri', true, 'vx vy') : ''}
+    ${check('ivmeOku', planar ? 'İvme oku' : 'İvme', true, 'a')}
+    ${check('iz', `Topun izi (<span id="izAralik"></span> s arayla nokta)`)}
+    ${tur === 'serbest' ? '' : check('onceki', 'Önceki atışın izi')}
+    ${tur === 'dusey' || tur === 'egik' ? check('tepedeDur', 'Tepe noktasında durdur', false) : ''}
+  </fieldset>
+</aside>
+
+<aside class="sag" id="sag" aria-label="Ölçümler">
+  <p id="durum" role="status">Hazır</p>
+  <dl class="olcumler">
+    ${value('oT', 'Süre, t', 's')}${value('oHiz', 'Sürat, v', 'm/s', 'v')}
+    ${planar ? value('oX', 'Yatay konum, x', 'm') : ''}${value('oY', 'Yükseklik, y', 'm')}
+    ${planar ? value('oVx', 'Yatay hız, v<sub>x</sub>', 'm/s', 'vx') : ''}${planar ? value('oV', 'Düşey hız, v<sub>y</sub>', 'm/s', 'vy') : ''}
+    ${planar ? value('oAx', 'Yatay ivme, a<sub>x</sub>', 'm/s²') : ''}${value('oA', 'Düşey ivme, a<sub>y</sub>', 'm/s²', 'a')}
+  </dl>
+  <p id="sonuc" aria-live="polite"></p>
+  <div class="sekmeler" role="tablist" aria-label="Sonuçlar">
+    <button type="button" role="tab" id="sekmeGrafik" aria-controls="bolmeGrafik" aria-selected="true">Grafikler</button>
+    <button type="button" role="tab" id="sekmeVeri" aria-controls="bolmeVeri" aria-selected="false" tabindex="-1">Veri tablosu</button>
+    <button type="button" role="tab" id="sekmeDeneme" aria-controls="bolmeDeneme" aria-selected="false" tabindex="-1">Denemeler</button>
+  </div>
+  <div id="bolmeGrafik" role="tabpanel" aria-labelledby="sekmeGrafik">
+    <p id="anahtar" hidden><i class="top b1"></i>1. top (düz çizgi) <i class="top b2"></i>2. top (kesikli)</p>
+    ${planar ? choice('eksen', [['y', 'Düşey hareket', 1], ['x', 'Yatay hareket']], 'Grafiklerde gösterilen hareket') : ''}
+    ${['Y', 'V', 'A'].map(k => `<h2 id="baslik${k}"></h2><svg id="grafik${k}" role="img"></svg>`).join('')}
+  </div>
+  <div id="bolmeVeri" role="tabpanel" aria-labelledby="sekmeVeri" hidden>
+    <table><thead><tr>${(planar ? ['t (s)', 'x (m)', 'y (m)', 'v<sub>x</sub> (m/s)', 'v<sub>y</sub> (m/s)'] : ['t (s)', 'y (m)', 'v<sub>y</sub> (m/s)', 'a<sub>y</sub> (m/s²)'])
+      .map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody id="tablo"></tbody></table>
+  </div>
+  <div id="bolmeDeneme" role="tabpanel" aria-labelledby="sekmeDeneme" hidden>
+    <p id="denemeYok">Sonuna kadar izlediğin her atış buraya yazılır. Değerleri değiştirip yeniden atınca sonuçları karşılaştırabilirsin.</p>
+    <table id="denemeTablo" hidden><thead><tr><th>Atış</th>${planar ? '<th>Menzil (m)</th>' : ''}${tur === 'serbest' ? '<th>Son sürat (m/s)</th>' : '<th>h<sub>max</sub> (m)</th>'}<th>Süre (s)</th></tr></thead><tbody id="denemeler"></tbody></table>
+    <button id="kopyala" type="button" hidden>Tabloyu kopyala</button>
+  </div>
+</aside>`);
+})(self);

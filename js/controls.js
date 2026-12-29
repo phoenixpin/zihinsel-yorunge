@@ -1,10 +1,11 @@
-/* controls.js: sayfadaki kontrol panelini, ölçümleri ve grafikleri deneye bağlar. */
+/* controls.js: sayfadaki denetimleri, ölçümleri ve grafikleri deneye bağlar. */
 (function (root) {
-  const sim = root.deney, { sayi } = root.Yazi, { Grafik, fillTable } = root.Grafikler;
-  const $ = id => document.getElementById(id);
-  const scene = $('sahne');
+  const sim = root.deney, { sayi } = root.Yazi, { Grafik, fillTable } = root.Grafikler, { tur } = sim.params;
+  const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
+  const scene = $('sahne'), view = () => scene.components && scene.components['atis-sahnesi'];
+  const store = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
+  const read = k => { try { return sessionStorage.getItem(k); } catch { return null; } };
 
-  // Değişkenler
   // Her sayfada bu denetimlerin yalnızca o atışla ilgili olanları bulunur.
   const present = (map, id) => Object.fromEntries(Object.entries(map).filter(e => $(id(e))));
   const sliders = present({
@@ -12,36 +13,107 @@
     h: ['yukseklik', ' m'], m1: ['kutle1', ' kg'], m2: ['kutle2', ' kg']
   }, e => e[1][0]);
   for (const key in sliders) $(sliders[key][0]).addEventListener('input', e => sim.set(key, Number(e.target.value)));
-  const radios = (name, key, cast) => document.querySelectorAll(`input[name=${name}]`)
-    .forEach(r => r.addEventListener('change', () => sim.set(key, cast(r.value))));
-  radios('yercekimi', 'gravity', String);
-  radios('hiz', 'rate', Number);
+  const radios = (name, use) => all(`input[name=${name}]`).forEach(r => r.addEventListener('change', () => use(r.value)));
+  radios('yercekimi', v => { sim.set('gravity', v); store('gezegen', v); });
+  radios('hiz', v => sim.set('rate', Number(v)));
   $('ikinci').addEventListener('change', e => sim.set('compare', e.target.checked));
   if ($('tepedeDur')) $('tepedeDur').addEventListener('change', e => sim.set('stopTop', e.target.checked));
 
-  // Görünüm
-  const views = present({ iz: 'trace', hizOku: 'velocity', bilesenler: 'components', ivmeOku: 'acceleration' }, e => e[0]);
-  for (const id in views) $(id).addEventListener('change', e => {
-    const c = scene.components['atis-sahnesi'];
-    if (c) c.show[views[id]] = e.target.checked;
+  // Sahnede gösterilenler
+  const shows = present({ iz: 'trace', hizOku: 'velocity', bilesenler: 'components', ivmeOku: 'acceleration', onceki: 'ghost' }, e => e[0]);
+  for (const id in shows) $(id).addEventListener('change', e => {
+    if (!view()) return;
+    view().show[shows[id]] = e.target.checked;
+    view().layout();
   });
 
-  // Bilgisayarda ayarlar hep açıktır; telefonda öğrenci açıp kapatır.
+  // Bakış yeri
+  const HINT = {
+    yan: 'Sürükle: deneyin çevresinde dön. Tekerlek: yaklaş.', yakin: 'Sürükle: çevrene bak. W A S D: yürü. Tekerlek: yaklaş.',
+    dusus: 'Sürükle: çevrene bak. W A S D: yürü. Tekerlek: yaklaş.', top: 'Sürükle: çevrene bak. Tekerlek: yaklaş.'
+  };
+  const touch = matchMedia('(pointer: coarse)').matches;
+  function hint(name) {
+    $('ipucu').textContent = touch ? 'Parmağınla çevir, iki parmakla yaklaştır.' : HINT[name];
+    $('ipucu').classList.remove('sonuk');
+  }
+  document.addEventListener('bakildi', () => $('ipucu').classList.add('sonuk'));
+  radios('bakis', v => { if (view()) view().setView(v); hint(v); });
+  hint('yakin');
+
+  // Paneller, tam ekran ve ses
   const narrow = matchMedia('(max-width: 980px)');
-  narrow.addEventListener('change', () => { if (!narrow.matches) $('ayarlar').open = true; });
+  function inset() {
+    if (!view()) return;
+    const w = id => ($(id).offsetParent === null && getComputedStyle($(id)).display === 'none' ? 0 : $(id).offsetWidth);
+    const s = narrow.matches ? [0, 0, 0, 0] : [w('sol'), w('sag'), document.querySelector('.ust').offsetHeight, document.querySelector('.alt').offsetHeight];
+    document.documentElement.style.setProperty('--sol', s[0] + 'px'); document.documentElement.style.setProperty('--sag', s[1] + 'px');
+    view().setInset({ left: s[0], right: s[1], top: s[2], bottom: s[3] });
+  }
+  function panels(hide) {
+    document.body.classList.toggle('sade', hide);
+    $('paneller').setAttribute('aria-pressed', hide);
+    $('paneller').textContent = hide ? 'Panelleri göster' : 'Panelleri gizle';
+    inset();
+  }
+  $('paneller').addEventListener('click', () => panels(!document.body.classList.contains('sade')));
+  if (document.documentElement.requestFullscreen) {
+    $('tamEkran').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
+    document.addEventListener('fullscreenchange', () => { $('tamEkran').textContent = document.fullscreenElement ? 'Tam ekrandan çık' : 'Tam ekran'; });
+  } else $('tamEkran').hidden = true;
+  function sound(on) {
+    root.Ses.on = on;
+    $('ses').setAttribute('aria-pressed', on);
+    $('ses').textContent = on ? 'Ses açık' : 'Ses kapalı';
+    store('ses', on ? 1 : 0);
+  }
+  $('ses').addEventListener('click', () => { root.Ses.wake(); sound(!root.Ses.on); });
+  sound(read('ses') !== '0');
 
-  // Bakış yeri (gerçekçi sahası olan sayfalarda)
-  const view = () => scene.components['atis-sahnesi'];
-  document.querySelectorAll('input[name=bakis]').forEach(r => r.addEventListener('change', () => view() && view().setNear(r.value === 'yakin')));
-
-  // Düğmeler ve klavye
-  $('baslat').addEventListener('click', () => sim.toggle());
+  // Oynatma
+  const toggle = () => { root.Ses.wake(); sim.toggle(); };
+  $('baslat').addEventListener('click', toggle);
   $('sifirla').addEventListener('click', () => sim.reset());
+  $('zaman').addEventListener('input', e => sim.seek(Number(e.target.value)));
+
+  /* Fareyle kullanılan denetim odakta kalmaz; böylece Boşluk ve ok tuşları hemen deneyi yönetir.
+     Klavyeyle gezen öğrencide odak yerinde kalır. */
+  let pointer = false;
+  addEventListener('pointerdown', () => { pointer = true; }, true);
+  addEventListener('keydown', () => { pointer = false; }, true);
+  for (const type of ['click', 'change']) document.addEventListener(type, () => {
+    if (!pointer) return;
+    const drop = () => { const a = document.activeElement; if (a && a.matches('input, button')) a.blur(); };
+    if (type === 'change') drop();
+    setTimeout(drop); // yazısına tıklanan seçenek odağı tıklamadan sonra alır
+  });
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-    if (e.code === 'Space' && !e.target.closest('button, summary, input[type=checkbox], input[type=radio]')) {
-      e.preventDefault(); sim.toggle();
-    } else if (e.key === 'r' || e.key === 'R') sim.reset();
+    const views = { Digit1: 'yakin', Digit2: 'yan', Digit3: 'dusus', Digit4: 'top' };
+    if (e.code === 'Space' && !e.target.closest('button, a, input[type=checkbox], input[type=radio]')) { e.preventDefault(); toggle(); }
+    else if (e.code === 'KeyR') sim.reset();
+    else if (e.code === 'KeyP') panels(!document.body.classList.contains('sade'));
+    else if (views[e.code] && view()) { view().setView(views[e.code]); hint(views[e.code]); }
+  });
+
+  // Sekmeler
+  const tabs = all('[role=tab]');
+  function open(tab, focus) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (focus) tab.focus();
+    rows = -1;
+    readouts();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => open(t));
+    t.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) open(tabs[(i + step + tabs.length) % tabs.length], true);
+    });
   });
 
   // Grafikler: düşey (y) veya yatay (x) hareket
@@ -49,9 +121,8 @@
   const AXES = {
     y: [
       ['Yükseklik (m)', s => Math.max(0, s.y), 'm', () => [0, sim.maxHeight]],
-      [sim.planar ? 'Düşey hız (m/s)' : 'Hız (m/s)', s => s.vy, 'm/s',
-        () => [-most(i => -sim.at(sim.T, i).vy), Math.max(0, most(i => sim.at(0, i).vy))]],
-      [sim.planar ? 'Düşey ivme (m/s²)' : 'İvme (m/s²)', s => s.ay, 'm/s²', () => [-sim.g, 0]]
+      ['Düşey hız (m/s)', s => s.vy, 'm/s', () => [-most(i => -sim.at(sim.T, i).vy), Math.max(0, most(i => sim.at(0, i).vy))]],
+      ['Düşey ivme (m/s²)', s => s.ay, 'm/s²', () => [-sim.g, 0]]
     ],
     x: [
       ['Yatay konum (m)', s => s.x, 'm', () => [0, Math.max(1, sim.maxRange)]],
@@ -59,104 +130,134 @@
       ['Yatay ivme (m/s²)', s => s.ax, 'm/s²', () => [-sim.g, 0]]
     ]
   };
-  const charts = ['Y', 'V', 'A'].map((k, i) => {
-    const [, pick, unit, range] = AXES.y[i];
-    return new Grafik($('grafik' + k), sim, pick, unit, range);
-  });
-  document.querySelectorAll('input[name=eksen]').forEach(r => r.addEventListener('change', () => {
-    ['Y', 'V', 'A'].forEach((k, i) => {
-      const [title, pick, unit, range] = AXES[r.value][i];
-      $('baslik' + k).textContent = title + ' – zaman (s)';
-      $('grafik' + k).setAttribute('aria-label', title + ' zaman grafiği');
+  const KEYS = ['Y', 'V', 'A'];
+  const charts = KEYS.map((k, i) => new Grafik($('grafik' + k), sim, ...AXES.y[i].slice(1)));
+  function axis(name) {
+    KEYS.forEach((k, i) => {
+      const [title, pick, unit, range] = AXES[name][i];
+      $('baslik' + k).textContent = title;
+      $('grafik' + k).setAttribute('aria-label', title + ' ile zaman grafiği');
       Object.assign(charts[i], { pick, unit, range, key: null });
       charts[i].draw();
     });
-  }));
+  }
+  radios('eksen', axis);
+  axis('y');
 
-  const tur = sim.params.tur;
-  const BUTTON = { hazir: 'Başlat', calisiyor: 'Durdur', durakladi: 'Devam et', bitti: 'Tekrar başlat' };
+  const BUTTON = { hazir: 'Başlat', calisiyor: 'Durdur', durakladi: 'Devam et', bitti: 'Yeniden at' };
+  if (tur === 'serbest') BUTTON.bitti = 'Yeniden bırak';
   function stateText() {
     const top = sim.topTime(0);
-    if (sim.state === 'hazir') return 'Hazır';
-    if (sim.state === 'bitti') return 'Yere değdi';
-    if (sim.state === 'durakladi') return top > 0 && sim.t === top ? 'Tepe noktasında durduruldu' : 'Durduruldu';
-    if (sim.t >= sim.duration(0)) return '1. cisim yere değdi';
+    if (sim.state === 'hazir') return tur === 'serbest' ? 'Bırakılmaya hazır' : 'Atılmaya hazır';
+    if (sim.state === 'bitti') return 'Yere değdiği andaki değerler';
+    if (sim.state === 'durakladi') return top > 0 && Math.abs(sim.t - top) < 1e-9 ? 'Tepe noktasında durduruldu' : 'Durduruldu';
+    if (sim.t >= sim.duration(0)) return '1. top yere değdi, 2. top havada';
     return top === 0 ? 'Düşüyor' : sim.t < top ? 'Yükseliyor' : 'Alçalıyor';
   }
-
+  const m = (x, unit, d = 2) => `<b>${sayi(x, d)} ${unit}</b>`;
   function resultText() {
-    const p = sim.params, m = (x, unit, d = 2) => sayi(x, d) + ' ' + unit;
-    const impact = m(sim.at(sim.T).speed, 'm/s');
-    if (tur === 'serbest') return sim.state !== 'bitti'
-      ? 'Düşme süresi ve son sürat, cisim yere değince burada görünür.'
-      : `Düşme süresi ${m(sim.T, 's', 3)}, yere değme anındaki sürat ${impact}` +
-        (p.compare ? '. İki cisim de aynı anda yere değdi.' : '.');
-    if (sim.state !== 'bitti') return tur === 'dusey'
-      ? 'En büyük yükseklik ve uçuş süresi, cisim yere değince burada görünür.'
-      : 'Menzil ve uçuş süresi, cisim yere değince burada görünür.';
-    if (tur === 'yatay') return `Uçuş süresi ${m(sim.T, 's', 3)}, menzil ${m(sim.range(0), 'm')}, yere değme anındaki sürat ${impact}` +
-      (p.compare ? '. Bırakılan cisim de aynı anda yere değdi.' : '.');
-    const one = i => (tur === 'egik' ? `menzil ${m(sim.range(i), 'm')}, ` : '') +
-      `en büyük yükseklik ${m(sim.top(i), 'm')}, uçuş süresi ${m(sim.duration(i), 's', 3)}`;
-    if (p.compare) return `1. cisim: ${one(0)}. 2. cisim: ${one(1)}.`;
-    const text = one(0);
-    return text[0].toLocaleUpperCase('tr-TR') + text.slice(1) + `, yere değme anındaki sürat ${impact}.`;
+    const p = sim.params;
+    if (sim.state !== 'bitti') return '';
+    const end = i => m(sim.at(sim.duration(i), i).speed, 'm/s');
+    const one = i => ({
+      serbest: () => `düşme süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
+      dusey: () => `en büyük yükseklik ${m(sim.top(i), 'm')}, uçuş süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
+      yatay: () => `menzil ${m(sim.range(i), 'm')}, uçuş süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
+      egik: () => `menzil ${m(sim.range(i), 'm')}, en büyük yükseklik ${m(sim.top(i), 'm')}, uçuş süresi ${m(sim.duration(i), 's')}`
+    })[tur]();
+    if (!p.compare) { const s = one(0); return s[0].toLocaleUpperCase('tr-TR') + s.slice(1) + '.'; }
+    if (tur === 'serbest') return `Kütleleri farklı olsa da iki top aynı anda, ${m(sim.T, 's')} sonra ve aynı süratle (${end(0)}) yere değdi.`;
+    if (tur === 'yatay') return `Atılan top ${m(sim.range(0), 'm')} uzağa düştü, bırakılan top olduğu yere. İkisi de ${m(sim.T, 's')} sonra, aynı anda yere değdi.`;
+    return `1. top: ${one(0)}.<br>2. top: ${one(1)}.`;
   }
+
+  // Deneme listesi
+  const PLACE = { dunya: 'Dünya', mars: 'Mars', ay: 'Ay' };
+  const describe = r => [tur !== 'serbest' && sayi(r.v0, 0) + ' m/s', tur === 'egik' && r.angle + '°', 'h ' + sayi(r.h, 0) + ' m', sayi(r.m, 0) + ' kg', PLACE[r.gravity]].filter(Boolean).join(', ');
+  const cells = r => [sim.planar && sayi(r.range, 2), sayi(tur === 'serbest' ? r.speed : r.top, 2), sayi(r.T, 2)].filter(Boolean);
+  let listed = -1;
+  function trials() {
+    const list = sim.records;
+    if (list.length === listed) return;
+    listed = list.length;
+    $('denemeYok').hidden = listed > 0; $('denemeTablo').hidden = $('kopyala').hidden = !listed;
+    $('sekmeDeneme').textContent = listed ? `Denemeler (${listed})` : 'Denemeler';
+    $('denemeler').replaceChildren(...list.map(r => {
+      const tr = document.createElement('tr');
+      [describe(r), ...cells(r)].forEach(x => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); });
+      return tr;
+    }).reverse());
+  }
+  $('kopyala').addEventListener('click', async () => {
+    const head = all('#denemeTablo th').map(t => t.textContent).join('\t');
+    const text = [head, ...sim.records.map(r => [describe(r), ...cells(r)].join('\t'))].join('\n');
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch {}
+    $('kopyala').textContent = done ? 'Kopyalandı' : 'Kopyalanamadı';
+    setTimeout(() => { $('kopyala').textContent = 'Tabloyu kopyala'; }, 1800);
+  });
 
   const outputs = present({
     oT: () => Math.min(sim.t, sim.duration(0)), oX: s => s.x, oY: s => Math.max(0, s.y), oHiz: s => s.speed,
     oVx: s => s.vx, oV: s => s.vy, oAx: s => s.ax, oA: s => s.ay
   }, e => e[0]);
   let rows = -1;
-
-  function showScale() {
-    const o = $('olcek'), text = o && view() ? view().scaleNote() : '';
-    if (o && o.textContent !== text) o.textContent = text;
-  }
+  const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
   function readouts() {
     const now = sim.now;
-    for (const id in outputs) $(id).textContent = sayi(outputs[id](now), 2);
-    const text = stateText();
-    if ($('durum').textContent !== text) $('durum').textContent = text;
-    charts.forEach(c => c.draw());
-    showScale();
+    for (const id in outputs) say($(id), sayi(outputs[id](now), 2));
+    say($('durum'), stateText());
+    $('zaman').value = sim.t;
+    $('zaman').style.setProperty('--dolu', (sim.t / sim.T * 100).toFixed(2) + '%');
+    say($('zamanYazi'), sayi(sim.t, 2) + ' / ' + sayi(sim.T, 2) + ' s');
+    if (!$('bolmeGrafik').hidden) charts.forEach(c => c.draw());
     const n = Math.floor(sim.t / sim.strobe) + (sim.t >= sim.duration(0) ? 1000 : 0);
-    if (n !== rows) { rows = n; fillTable($('tablo'), sim); }
+    if (n !== rows && !$('bolmeVeri').hidden) { rows = n; fillTable($('tablo'), sim); }
+    scaleNote();
   }
+  function scaleNote() { if (view()) say($('olcek'), view().scaleNote()); }
 
+  const AIR = { dunya: 'Hava direnci hesaba katılmaz.', mars: 'Mars\'ın havası çok incedir. Hava direnci hesaba katılmaz.', ay: 'Ay\'da hava yoktur: ne hava direnci vardır ne de ses duyulur.' };
   function everything() {
-    const p = sim.params;
+    const p = sim.params, v = view();
     for (const key in sliders) {
-      const [id, unit] = sliders[key];
-      $(id).value = p[key];
+      const [id, unit] = sliders[key], el = $(id);
+      el.value = p[key];
+      el.style.setProperty('--dolu', (p[key] - el.min) / (el.max - el.min) * 100 + '%');
       $(id + 'Deger').textContent = sayi(p[key], 0) + unit;
     }
-    document.querySelectorAll('input[name=yercekimi]').forEach(r => { r.checked = r.value === p.gravity; });
-    document.querySelectorAll('input[name=hiz]').forEach(r => { r.checked = Number(r.value) === p.rate; });
-    document.querySelectorAll('input[name=bakis]').forEach(r => { r.checked = !!view() && (r.value === 'yakin') === view().near; });
+    const pick = (name, test) => all(`input[name=${name}]`).forEach(r => { r.checked = test(r.value); });
+    pick('yercekimi', x => x === p.gravity);
+    pick('hiz', x => Number(x) === p.rate);
     $('ikinci').checked = p.compare;
-    $('ikinciKutle').hidden = $('anahtar').hidden = !p.compare;
-    const c = scene.components['atis-sahnesi'];
-    if (c) for (const id in views) $(id).checked = c.show[views[id]];
+    $('ikinciAyar').hidden = $('anahtar').hidden = !p.compare;
+    if (v) {
+      for (const id in shows) $(id).checked = v.show[shows[id]];
+      pick('bakis', x => x === v.view);
+    }
     if ($('tepedeDur')) $('tepedeDur').checked = p.stopTop;
-    if ($('izAralik')) $('izAralik').textContent = sayi(sim.strobe, { 0.25: 2, 0.5: 1 }[sim.strobe] || 0);
+    say($('havaNotu'), AIR[p.gravity]);
+    $('izAralik').textContent = sayi(sim.strobe, { 0.25: 2, 0.5: 1 }[sim.strobe] || 0);
+    $('zaman').max = sim.T;
     $('baslat').textContent = BUTTON[sim.state];
-    $('sonuc').textContent = resultText();
+    $('baslat').dataset.durum = sim.state;
+    $('sonuc').innerHTML = resultText(); // yalnızca hesaplanan sayılar ve sabit metin
     rows = -1;
+    trials();
     readouts();
   }
 
   sim.onChange(what => {
     if (what !== 'tick') everything();
     else if (sim.state === 'calisiyor') readouts();
-    else showScale(); // yaklaşınca büyütme değişir
+    else scaleNote(); // yaklaşınca büyütme değişir
   });
+  const start = () => { new ResizeObserver(inset).observe(document.querySelector('.alt')); narrow.addEventListener('change', inset); inset(); everything(); };
   everything();
-  if (scene.hasLoaded) everything(); else scene.addEventListener('loaded', everything);
+  if (scene.hasLoaded) start(); else scene.addEventListener('loaded', start);
 
   // VR düğmesi yalnızca tarayıcı bir VR gözlüğü bildirdiğinde görünür.
-  if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr')
-    .then(ok => { $('vr').hidden = !ok; }).catch(() => {});
+  if (navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok => { $('vr').hidden = !ok; }).catch(() => {});
   $('vr').addEventListener('click', () => scene.enterVR());
 })(self);

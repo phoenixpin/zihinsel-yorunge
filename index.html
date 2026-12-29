@@ -4,18 +4,25 @@
 <meta charset="UTF-8">
 <title>Zihinsel Yörünge</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161c1a">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="giris">
-  <h1>Zihinsel Yörünge</h1>
-  <p>Atışlar konusu için üç boyutlu deneyler. Bilgisayarda, telefonda ve VR gözlükte açılır.</p>
+  <div>
+    <h1>Zihinsel Yörünge</h1>
+    <p>Topu at, yanında dur, düşüşünü izle. Aynı atışı Dünya'da, Mars'ta ve Ay'da dene.</p>
+  </div>
   <ul>
-    <li><a href="simulations/serbest-dusme.html">Serbest düşme</a><span>Yükseklikten bırakılan cisim</span></li>
-    <li><a href="simulations/dusey-atis.html">Düşey atış</a><span>Dik yukarı atılan cisim</span></li>
-    <li><a href="simulations/yatay-atis.html">Yatay atış</a><span>Yüksekten yatay atılan cisim</span></li>
-    <li><a href="simulations/egik-atis.html">Eğik atış</a><span>Belli bir açıyla atılan cisim</span></li>
+    <li><svg viewBox="0 0 200 92" aria-hidden="true"><path class="yer" d="M0 86H200"/><path class="yol" d="M100 12V78"/><circle cx="100" cy="12" r="3"/><circle cx="100" cy="17" r="3"/><circle cx="100" cy="31" r="3"/><circle cx="100" cy="52" r="3"/><circle class="top" cx="100" cy="79" r="7"/></svg>
+      <a href="simulations/serbest-dusme.html">Serbest düşme</a><span>Kuleden iki topu aynı anda bırak: ağır olan önce mi düşer?</span></li>
+    <li><svg viewBox="0 0 200 92" aria-hidden="true"><path class="yer" d="M0 86H200"/><path class="yol" d="M96 84V24Q96 14 100 14Q104 14 104 24V84"/><circle class="top" cx="100" cy="15" r="7"/></svg>
+      <a href="simulations/dusey-atis.html">Düşey atış</a><span>Dik yukarı at: tepe noktasında hız ve ivme kaçtır?</span></li>
+    <li><svg viewBox="0 0 200 92" aria-hidden="true"><path class="yer" d="M0 86H200"/><path class="yol" d="M30 16Q110 16 168 79"/><path class="yol iki" d="M30 16V79"/><circle class="top iki" cx="30" cy="79" r="7"/><circle class="top" cx="168" cy="79" r="7"/></svg>
+      <a href="simulations/yatay-atis.html">Yatay atış</a><span>Birini at, birini bırak: hangisi önce yere değer?</span></li>
+    <li><svg viewBox="0 0 200 92" aria-hidden="true"><path class="yer" d="M0 86H200"/><path class="yol" d="M18 84Q98 -52 178 79"/><circle class="top" cx="178" cy="79" r="7"/></svg>
+      <a href="simulations/egik-atis.html">Eğik atış</a><span>Açıyı değiştir: top en uzağa kaç derecede gider?</span></li>
   </ul>
 </main>
 </body>

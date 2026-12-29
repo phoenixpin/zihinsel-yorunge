@@ -70,6 +70,17 @@ assert.equal(tepe.state, 'durakladi'); near('tepede hız', tepe.now.vy, 0, 1e-9)
 tepe.toggle(); for (let i = 0; i < 300; i++) tepe.step(1 / 60);
 assert.equal(tepe.state, 'bitti');
 
+// Deneme listesi, önceki atış ve zaman çizelgesi
+const k = new Deney({ tur: 'egik' }), run = e => { e.toggle(); for (let i = 0; i < 400; i++) e.step(1 / 60); };
+run(k); assert.equal(k.records.length, 1); near('kayıttaki menzil', k.records[0].range, 40.775, 0.001); assert.equal(k.ghost, null);
+run(k); assert.equal(k.records.length, 1); // aynı atış listeye bir kez yazılır
+k.set('angle', 60); near('önceki atış', k.ghost.range(), 40.775, 0.001);
+run(k); assert.equal(k.records.length, 2); near('atış bitince de önceki görünür', k.ghost.range(), 40.775, 0.001);
+k.set('compare', true); assert.equal(k.ghost, null); k.set('compare', false);
+k.seek(1); assert.equal(k.state, 'durakladi'); near('zaman çizelgesi', k.now.x, 10, 1e-9);
+k.seek(0); assert.equal(k.state, 'hazir'); k.seek(99); assert.equal(k.state, 'bitti'); near('sona sarınca yerde', k.now.y, 0, 1e-9);
+assert.equal(k.records.length, 2); // çubuğu sona çekmek deneme sayılmaz
+
 // Deney: durdurma zamanı dondurur, cisim zeminin altına geçmez, kütle sonucu değiştirmez
 const d = new Deney({ h: 20 });
 d.toggle(); for (let i = 0; i < 30; i++) d.step(1 / 60);
@@ -79,4 +90,4 @@ d.toggle(); d.set('rate', 0.25); d.step(1); near('ağır çekim', d.t, 0.75, 1e-
 d.set('rate', 1); for (let i = 0; i < 200; i++) d.step(1 / 60);
 assert.equal(d.state, 'bitti'); near('yerde', d.now.y, 0, 1e-9);
 d.set('m1', 10); assert.equal(d.state, 'hazir'); near('kütle süreyi değiştirmez', d.T, 2.019, 0.0005);
-console.log(`${n + 4} kontrolün hepsi geçti.`);
+console.log(`${n + 15} kontrolün hepsi geçti.`);

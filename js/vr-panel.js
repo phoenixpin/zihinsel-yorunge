@@ -49,7 +49,7 @@
       ];
       // Panel sahneden önce kurulur; sahne bileşenine ancak düğme çizilirken bakılabilir.
       const real = this.el.sceneEl.hasAttribute('ortam'), scene = () => this.el.sceneEl.components['atis-sahnesi'];
-      if (real) buttons.push([() => scene().near ? 'Yandan bak' : 'Yakından bak', () => scene().setNear(!scene().near)]);
+      if (real) buttons.push([() => scene().near ? 'Yandan bak' : 'Yakından bak', () => scene().setView(scene().near ? 'yan' : 'yakin')]);
       if (sim.topTime(0) > 0) buttons.push([() => sim.params.stopTop ? 'Tepede dur ✓' : 'Tepede dur',
         () => sim.set('stopTop', !sim.params.stopTop)]);
 

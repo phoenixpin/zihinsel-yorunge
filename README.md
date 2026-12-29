@@ -1,60 +1,73 @@
 # Zihinsel Yörünge
 
-Atışlar konusu için 3 boyutlu, VR'a hazır fizik simülasyonları: **serbest düşme, düşey atış, yatay atış, eğik atış**.
+Atışlar konusu için 3 boyutlu, gerçekçi fizik deneyleri: **serbest düşme, düşey atış, yatay atış, eğik atış**. Her atış Dünya'da, Mars'ta ve Ay'da denenebilir.
 
 ## Açma
 
 Yayındaki adres: https://phoenixpin.github.io/zihinsel-yorunge/
 
-Bilgisayarında açmak için `index.html` dosyasına veya `simulations/` klasöründeki sayfalardan birine çift tıkla; diğerlerine sol üstteki bağlantılardan geçilir. Kurulum ve internet gerekmez; A-Frame 1.8.0 `vendor/` içindedir.
+Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve internet gerekmez; A-Frame 1.8.0 `vendor/` içindedir.
 
-Klavye: Boşluk başlatır veya durdurur, R sıfırlar. Fareyle sürükleyince görüş açısı değişir, tekerlek yaklaştırır. Telefonda parmakla çevrilir, iki parmakla yaklaştırılır.
+## Kullanma
+
+| Tuş | İşi |
+|---|---|
+| Boşluk | Başlatır, durdurur |
+| R | Sıfırlar |
+| 1, 2, 3, 4 | Bakış yeri: fırlatma yeri, yandan, düşme yeri, topla birlikte |
+| W A S D veya oklar | Sahada yürür, Shift ile koşar |
+| P | Panelleri gizler, sahne bütün ekranı kaplar |
+| Fare | Sürükleyince çevreye bakılır, tekerlek yaklaştırır, çift tık bakışı ilk hâline döndürür |
+
+Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; tablo kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
 
 ## Simülasyonlar
 
-| Sayfa | Değiştirilen | Karşılaştırılan ikinci cisim |
+| Sayfa | Değiştirilen | Karşılaştırılan ikinci top |
 |---|---|---|
 | `serbest-dusme.html` | yükseklik | farklı kütleli |
 | `dusey-atis.html` | ilk hız, başlangıç yüksekliği | farklı ilk hızlı |
-| `yatay-atis.html` | ilk hız, yükseklik | aynı yükseklikten serbest bırakılan |
+| `yatay-atis.html` | ilk hız, yükseklik | aynı anda serbest bırakılan |
 | `egik-atis.html` | ilk hız, açı (5–90°), başlangıç yüksekliği | farklı açılı |
 
-Hepsinde kütle, yer çekimi ve oynatma hızı da değişir. Düşey ve eğik atış, istenirse tepe noktasında kendiliğinden durur.
-Eğik atışta gerçekçi açık hava sahası vardır; öğrenci yandan veya fırlatıcının yanından bakabilir.
+Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve eğik atış, istenirse tepe noktasında kendiliğinden durur.
 
 ## Dosyalar
 
 | Dosya | Görev |
 |---|---|
 | `js/physics.js` | Dört atış türünün ortak bağıntıları |
-| `js/simulation.js` | Deneyin durumu ve zamanı (başlat, durdur, sıfırla, ağır çekim) |
-| `js/scene.js` | 3B sahne: toplar, cetvel, iz, kamera |
-| `js/ortam.js` | Gerçekçi saha: gökyüzü, çim, güneş ve gölge, kule, fırlatıcı |
-| `js/trajectory.js` | İz noktaları, yörünge çizgisi, tepe ve menzil işaretleri |
+| `js/simulation.js` | Deneyin durumu, zamanı ve deneme kaydı |
+| `js/sayfa.js` | Dört sayfanın ortak arayüzü |
+| `js/controls.js` | Denetimleri, ölçümleri ve grafikleri deneye bağlar |
+| `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, kule, fırlatıcı, mıknatıs, çarpma izi |
+| `js/scene.js` | Toplar, oklar, yazılar ve bakış yerleri |
+| `js/trajectory.js` | İz noktaları, yörünge çizgisi, tepe ve menzil işaretleri, önceki atış |
 | `js/vectors.js` | Hız ve ivme okları |
 | `js/labels.js` | Sahnedeki yazılar |
+| `js/ses.js` | Atış ve yere değme sesleri |
 | `js/charts.js` | Grafikler ve veri tablosu |
-| `js/controls.js` | Bilgisayardaki kontrol paneli |
 | `js/vr-panel.js` | VR'daki 3B kontrol paneli |
 | `tests/physics-tests.js` | Doğruluk testleri: `node tests/physics-tests.js` |
-| `tools/gorsel-gom.js` | `assets/textures` içindeki görselleri sayfanın okuyacağı dosyaya gömer: `node tools/gorsel-gom.js` |
-| `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir: `node tools/tek-dosya.js` |
+| `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir (`dist/`): `node tools/tek-dosya.js` |
+| `tools/gorsel-gom.js` | Görselleri sayfanın okuyacağı dosyalara gömer: `node tools/gorsel-gom.js` |
+| `tools/gezegen-gok.js` | Ay ve Mars ufkunu üretir |
 
 ## Fizik
 
 x = v₀ cos(θ) t, y = h + v₀ sin(θ) t − ½gt², vₓ = v₀ cos(θ), vᵧ = v₀ sin(θ) − gt. Serbest düşmede v₀ = 0, düşey atışta θ = 90°, yatay atışta θ = 0°. Yukarı yön pozitiftir, hava direnci yoktur. Yükseklik topun alt noktasından ölçülür.
-Sahnede 1 birim 1 metredir ve "Gerçek" hızda hareket gerçek süresinde olur.
-Toplar uzaktan görünsün diye gerçekte olacağından büyük çizilir. Eğik atışta top demirdir (1 kg'lık topun çapı 6 cm); yakından gerçek boyundadır, büyütüldüğünde kaç kat olduğu ekranda yazar.
-Düşey atışta iniş izi, çıkış izinin üstüne binmesin diye biraz yana çizilir. Yatay atışta bırakılan cisim, görünsün diye atılanın soluna konur.
+Sahnede 1 birim 1 metredir ve "Gerçek hız" seçiliyken hareket gerçek süresinde olur.
+
+Toplar demirdir (1 kg'lık topun çapı 6 cm). Yakından gerçek boyundadır; uzaktan görünsün diye büyütüldüğünde kaç kat olduğu ekranda yazar.
+Düşey atışta iniş izi, çıkış izinin üstüne binmesin diye biraz yana çizilir.
+Ses havadaki hızıyla yayılır: 40 metre uzağa düşen topun sesi yaklaşık 0,12 saniye geç duyulur. Ay'da hava olmadığı için ses yoktur, toz da bulut olmadan geri düşer.
 
 Testler, formülleri yalnızca ivmeden yola çıkan bağımsız bir sayısal çözümle ve teknik rehberdeki değerlerle karşılaştırır.
 
-## Quest'te deneme
+## VR
 
-WebXR, HTTPS adresi ister. Yayındaki adres Quest tarayıcısında açılınca "VR'da aç" düğmesi görünür.
-Kontrolcünün ışını paneldeki düğmeye tutulur, tetik çekilir.
-VR modu yalnızca bilgisayarda taklit edilen bir gözlükle denendi, gerçek gözlükte henüz denenmedi.
+Kod VR gözlüğü de destekler, ancak yalnızca bilgisayarda taklit edilerek denendi. WebXR, HTTPS adresi ister; yayındaki adres gözlüğün tarayıcısında açılınca "VR'da aç" düğmesi görünür.
 
 ## Görseller
 
-Gökyüzü Poly Haven'dan (Grzegorz Wronkowski), çim dokusu ambientCG'den alınmıştır; ikisi de CC0 lisanslıdır. Ayrıntı: `assets/textures/KAYNAK.md`.
+Kaynaklar ve lisanslar: `assets/textures/KAYNAK.md`.
