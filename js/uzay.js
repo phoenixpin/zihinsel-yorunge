@@ -11,15 +11,23 @@
      ölçek yüksekliği (m), parlak: güneş ışığının çarpanı, kazanc: uydu görüntüsünün açıklığı.
      yari: katmanların yarı genişliği (m), içten dışa. */
   const GOK = {
-    dunya: { R: 6371000, tavan: 100000, sacilma: [5.8e-6, 13.5e-6, 33.1e-6], kalin: 8000, sonum: [0, 0, 0], pus: 2.2e-6, parlak: 8.5, kazanc: [5.0, 3.3, 1.35], orta: [0.03, 0.05, 0.035], bulut: 1, krater: 0, yari: [1600, 8000, 40000, 200000, 1200000] },
-    mars: { R: 3389500, tavan: 100000, sacilma: [1.6e-5, 1.02e-5, 0.58e-5], kalin: 11000, sonum: [1e-6, 4e-6, 8e-6], pus: 0, parlak: 8, kazanc: [2.35, 1.42, 0.8], orta: [0.13, 0.065, 0.055], bulut: 0, krater: 0.5, yari: [50000, 250000, 900000] },
-    ay: { R: 1737400, tavan: 100000, sacilma: [0, 0, 0], kalin: 8000, sonum: [0, 0, 0], pus: 0, parlak: 0, kazanc: [8.6, 8.4, 7.9], orta: [0.027, 0.027, 0.027], bulut: 0, krater: 1, yari: [40000, 200000, 650000] }
+    dunya: { R: 6371000, tavan: 100000, sacilma: [5.8e-6, 13.5e-6, 33.1e-6], kalin: 8000, sonum: [0, 0, 0], pus: 2.2e-6, parlak: 8.5, kazanc: [5.0, 3.3, 1.35], orta: [0.02, 0.035, 0.028], yumusat: 0.47, bulut: 1, krater: 0, yari: [1600, 8000, 40000, 200000, 1200000] },
+    mars: { R: 3389500, tavan: 100000, sacilma: [1.6e-5, 1.02e-5, 0.58e-5], kalin: 11000, sonum: [1e-6, 4e-6, 8e-6], pus: 0, parlak: 8, kazanc: [2.3, 1.58, 0.73], orta: [0.13, 0.065, 0.055], yumusat: 0.3, bulut: 0, krater: 0.5, yari: [50000, 250000, 900000] },
+    ay: { R: 1737400, tavan: 100000, sacilma: [0, 0, 0], kalin: 8000, sonum: [0, 0, 0], pus: 0, parlak: 0, kazanc: [8.6, 8.4, 7.9], orta: [0.027, 0.027, 0.027], yumusat: 0.3, bulut: 0, krater: 1, yari: [40000, 200000, 650000] }
   };
+
+  /* Yakın zemin (ortam.js) ile ortak: ormanlık yerlerdeki benekler. İki çizimde de aynıdır, bu yüzden
+     yakın zeminin bittiği yer belli olmaz. dalga() iki gölgelendiricide de tanımlıdır. */
+  const ORMAN = `
+    float ormanlik(vec3 u) { return 1. - smoothstep(.03, .06, u.g); }
+    float benek(vec2 p, float piksel) {
+      return 1. + .5 * (dalga(p / 11.) - .5) * (1. - smoothstep(3., 9., piksel)) + .42 * (dalga(p / 4.3) - .5) * (1. - smoothstep(1.2, 4., piksel));
+    }`;
 
   const FRAG = `
     varying vec3 vYon;
     uniform vec3 goz, gunes, sacilma, sonum, kazanc, orta, bosRenk; uniform vec2 merkez;
-    uniform float R, cc, agirlik, yerAgirlik, tavan, kalin, pus, parlak, bulut, krater, katSayi, yari[5];
+    uniform float yumusat, R, cc, agirlik, yerAgirlik, tavan, kalin, pus, parlak, bulut, krater, katSayi, yari[5];
     uniform sampler2D k0, k1, k2, k3, k4;
     // Kraterler çayır yerine geçen yakın zemindekilerle (ortam.js) aynı yerde olsun diye karma işlevi de aynıdır.
     float rastK(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -28,6 +36,7 @@
       vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
       return mix(mix(rast(i), rast(i + vec2(1, 0)), f.x), mix(rast(i + vec2(0, 1)), rast(i + 1.), f.x), f.y);
     }
+    ${ORMAN}
     // Uydu katmanları: noktayı içine alan en ayrıntılı katman, kenarında bir dıştakine karışır.
     vec3 oku(sampler2D t, vec2 p, float y) { return texture2D(t, vec2(p.x, -p.y) / y * .5 + .5).rgb; }
     float ic(vec2 p, float y) { vec2 a = abs(p) / y; return 1. - smoothstep(.72, .98, max(a.x, a.y)); }
@@ -76,12 +85,14 @@
         vec3 u = yer(p);
         // Uydunun göremediği ince ayrıntı: ormanda ağaç tepeleri, çayırda ot öbekleri
         float yakin = 1. - smoothstep(2., 14., piksel);
+        float orman = ormanlik(u);
+        if (bulut > 0.) u = mix(orta, u, mix(yumusat, 1., smoothstep(900., 7000., alt)));
         if (yakin > 0. && bulut > 0.) {
-          float orman = 1. - smoothstep(.03, .075, u.g);
-          u *= 1. + yakin * (mix(.22, .75, orman) * (dalga(p / 7.) - .5) + .3 * (dalga(p / 2.3) - .5) + .25 * (dalga(p / 31.) - .5));
+          u *= 1. + yakin * (.22 * (1. - orman) * (dalga(p / 7.) - .5) + .3 * (1. - orman) * (dalga(p / 2.3) - .5) + .25 * (dalga(p / 31.) - .5));
+          u *= mix(1., benek(p, piksel), orman);
         }
-        // Kayalık yerlerde uydu lekeleri yakından bulanık parlar; alçaktan bakınca karşıtlık azaltılır.
-        if (krater > 0.) u = mix(orta, u, mix(.3, 1., smoothstep(12., 180., piksel) * smoothstep(900., 7000., alt)));
+        // Uydu görüntüsü yakından bulanık lekelere ayrılır; alçaktan bakınca karşıtlık azaltılır.
+        if (krater > 0.) u = mix(orta, u, mix(yumusat, 1., smoothstep(12., 180., piksel) * smoothstep(900., 7000., alt)));
         // Uydu görüntüsünün kaba kaldığı uzak yerlerde tarla ve orman öbekleri
         float kaba = smoothstep(1500., 9000., length(p)) * (1. - smoothstep(25., 160., piksel));
         if (kaba > 0. && bulut > 0.) u *= 1. + kaba * (.9 * (dalga(p / 290.) - .5) + .6 * (dalga(p / 83.) - .5));
@@ -159,7 +170,7 @@
       this.blank = blank;
       this.u = { goz: v(new THREE.Vector3()), gunes: v(new THREE.Vector3(0, 1, 0)), sacilma: v(new THREE.Vector3()), sonum: v(new THREE.Vector3()), kazanc: v(new THREE.Vector3(1, 1, 1)), orta: v(new THREE.Vector3()),
         bosRenk: v(new THREE.Color('#2e4038')), merkez: v(new THREE.Vector2()), R: v(6371000), cc: v(0), agirlik: v(0), yerAgirlik: v(0), tavan: v(100000), kalin: v(8000), pus: v(0), parlak: v(1),
-        bulut: v(0), krater: v(0), katSayi: v(0), yari: v([1, 1, 1, 1, 1]), k0: v(blank), k1: v(blank), k2: v(blank), k3: v(blank), k4: v(blank) };
+        bulut: v(0), krater: v(0), katSayi: v(0), yumusat: v(1), yari: v([1, 1, 1, 1, 1]), k0: v(blank), k1: v(blank), k2: v(blank), k3: v(blank), k4: v(blank) };
       this.mesh = new THREE.Mesh(new THREE.BoxGeometry(2e5, 2e5, 2e5), new THREE.ShaderMaterial({
         uniforms: this.u, defines: { ADIM: mobile ? 9 : 16 }, side: THREE.BackSide, depthTest: false, depthWrite: false,
         // Karışım elle verilir: saydam sayılsaydı döşeme ve balondan sonra, onların üstüne çizilirdi.
@@ -173,7 +184,7 @@
     setPlanet(name, sunElevation) {
       const P = GOK[name], u = this.u;
       this.name = name;
-      for (const k of ['R', 'tavan', 'kalin', 'pus', 'parlak', 'bulut', 'krater']) u[k].value = P[k];
+      for (const k of ['yumusat', 'R', 'tavan', 'kalin', 'pus', 'parlak', 'bulut', 'krater']) u[k].value = P[k];
       for (const k of ['sacilma', 'sonum', 'kazanc', 'orta']) u[k].value.fromArray(P[k]);
       u.gunes.value.set(0, Math.sin(sunElevation), Math.cos(sunElevation));
       u.bosRenk.value.set({ dunya: '#2e4038', mars: '#7a5648', ay: '#2e2e2e' }[name]);
@@ -198,5 +209,6 @@
       return { sky, ground };
     }
   }
+  Uzay.ORMAN = ORMAN;
   root.Uzay = Uzay;
 })(self);

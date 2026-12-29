@@ -56,13 +56,13 @@
   <div class="araclar">
     <button id="yardimAc" type="button" title="H tuşu">Yardım</button>
     <button id="ayarAc" type="button" aria-expanded="false" aria-controls="ayarMenu">Ayarlar</button>
-    <button id="seyirAc" type="button" title="P tuşu">Seyir modu</button>
     <button id="vr" type="button" hidden>VR'da aç</button>
     ${close('ust')}
   </div>
 </header>
+<button id="gizle" type="button" aria-label="Arayüzü gizle" title="Arayüzü gizle (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.6 8.3 5.5 12 5.5S19 7.6 21.5 12C19 16.4 15.7 18.5 12 18.5S5 16.4 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/><path class="cizik" d="M4 20L20 4"/></svg></button>
 <div id="ayarMenu" role="group" aria-label="Ayarlar" hidden>
-  ${[['gizlen', 'Kendiliğinden gizlen', 'Fare sahneye geçince paneller çekilir, kenara gidince gelir.'], ['buyuk', 'Büyük yazı', 'Panelleri ve sahnedeki yazıları büyütür.'], ['ses', 'Ses', 'Atış ve yere değme sesi.'], ['tamEkran', 'Tam ekran', 'Tarayıcının çubuklarını gizler.']].map(([id, n, d]) =>
+  ${[['buyuk', 'Büyük yazı', 'Panelleri ve sahnedeki yazıları büyütür.'], ['ses', 'Ses', 'Atış ve yere değme sesi.'], ['tamEkran', 'Tam ekran', 'Tarayıcının çubuklarını gizler.']].map(([id, n, d]) =>
     `<label class="ayar"><span>${n}<small>${d}</small></span><input id="${id}" type="checkbox" role="switch"></label>`).join('')}
 </div>
 ${tab('ust')}
@@ -105,7 +105,6 @@ ${tab('alt')}
     <button id="miniBakis" type="button" title="1, 2, 3, 4 tuşları"></button>
     <button id="miniHiz" type="button" title="Oynatma hızı"></button>
     <button type="button" class="grafikDugme" aria-pressed="false" title="G tuşu">Grafikler</button>
-    <button id="panelleriAc" type="button" title="P tuşu">Panelleri aç</button>
   </div>
 </section>
 
@@ -179,11 +178,11 @@ ${tab('sag')}
     <li>Soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla değiştirebilir veya çizgiyi çekebilirsin. Yükseklik 100 km'ye, atmosfer sınırına kadar çıkar; kutuya "40 km" de yazabilirsin.</li>
     <li>${tur === 'serbest' ? 'Başlat düğmesiyle topu bırak.' : 'Başlat düğmesiyle topu at.'} Alttaki çubukla istediğin ana geri dönebilirsin.</li>
     <li>Sonuçları sağda oku. Bir değeri değiştirip yeniden dene, "Denemeler" sekmesinde karşılaştır.</li>
-    <li>Panelleri köşelerindeki okla kapatabilirsin. Grafiğin üzerinde sürüklersen top o ana gider.</li>
+    <li>Sağ üstteki göz simgesi bütün arayüzü gizler; panelleri köşelerindeki okla tek tek de kapatabilirsin. Grafiğin üzerinde sürüklersen top o ana gider.</li>
   </ol>
   <table>
     <tbody>
-      ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D', 'Sahada yürü (Shift ile koş)'], ['P', 'Seyir modu: bütün panelleri kapat, aç'], ['G', 'Canlı grafikleri aç, kapat'], ['H', 'Bu yardımı aç'],
+      ${[['Boşluk', 'Başlat, durdur'], ['R', 'Sıfırla'], ['1, 2, 3, 4', 'Bakış yerini değiştir'], ['W A S D', 'Sahada yürü (Shift ile koş)'], ['P', 'Bütün arayüzü gizle, göster'], ['G', 'Canlı grafikleri aç, kapat'], ['H', 'Bu yardımı aç'],
         ['Sayı kutusunda ↑ ↓', 'Artır, azalt (Shift ile onda biri kadar)'], ['Fareyle çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
     </tbody>
   </table>

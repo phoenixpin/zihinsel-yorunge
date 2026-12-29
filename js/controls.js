@@ -109,15 +109,6 @@
   document.addEventListener('bakildi', () => $('ipucu').classList.add('sonuk'));
   radios('bakis', v => { if (view()) view().setView(v); hint(v); });
   hint('yakin');
-  // Arayüz ilk kez kendiliğinden çekilince nasıl geri geleceği söylenir.
-  let told = read('kenar') === '1';
-  root.Paneller.onChange(() => {
-    if (told || !document.body.classList.contains('seyir') || touch) return;
-    told = true; store('kenar', 1);
-    $('ipucu').textContent = 'Paneller için fareyi ekranın kenarına götür.';
-    $('ipucu').classList.remove('sonuk');
-    setTimeout(() => $('ipucu').classList.add('sonuk'), 5000);
-  });
 
   const help = () => { if (!$('yardim').open) $('yardim').showModal(); };
   $('yardimAc').addEventListener('click', help);

@@ -75,6 +75,12 @@ nav { display: flex; gap: 4px; height: 100%; }
 nav a { display: flex; align-items: center; padding: 0 12px; color: var(--soft); text-decoration: none; white-space: nowrap; border-block: 3px solid transparent; }
 nav a:hover { color: var(--ink); }
 nav a[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--sari); }
+.ust { padding-right: 62px !important; }
+#gizle { position: fixed; z-index: 6; top: 6px; right: 12px; width: 40px; min-height: 36px; padding: 0; display: grid; place-content: center; background: none; color: var(--soft); }
+#gizle:hover { background: var(--kat2); color: var(--ink); }
+#gizle svg { width: 24px; height: 24px; } #gizle :is(path, circle) { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.k-ust #gizle { background: var(--panel); color: var(--ink); } .seyir #gizle:not(:hover):not(:focus-visible) { opacity: .62; } .seyir #gizle .cizik { display: none; }
+.k-ust .irtifa { right: calc(max(var(--bos), 50px) + 16px); } .k-ust .kart { top: 56px; }
 .araclar { display: flex; gap: 4px; margin-left: auto; }
 .araclar button { min-height: 34px; padding: 0 12px; background: none; color: var(--soft); font-weight: 500; font-size: 15px; white-space: nowrap; }
 .araclar button:hover { background: var(--kat); color: var(--ink); }
@@ -204,7 +210,7 @@ th { font-weight: 600; font-size: 13px; color: var(--soft); vertical-align: bott
 @media (min-width: 981px) and (max-width: 1240px) { .k-alt .kart { bottom: 90px; } }
 @media (min-width: 981px) and (max-width: 1500px) { .buyuk .k-alt .kart { bottom: 90px; } }
 /* Büyük yazı: sınıfta yansıtırken veya az gören öğrenci için. Sahnedeki yazıları scene.js büyütür. */
-@media (min-width: 981px) { .buyuk { --buyutme: 1.2; } .buyuk :is(.ust, .sol, .sag, .alt, .kart, .mini, .tutamak, #ayarMenu, #yardim) { zoom: 1.2; } .buyuk :is(.olcek, .ipucu-sahne) { font-size: 17px; } }
+@media (min-width: 981px) { .buyuk { --buyutme: 1.2; } .buyuk :is(.ust, .sol, .sag, .alt, .kart, .mini, .tutamak, #gizle, #ayarMenu, #yardim) { zoom: 1.2; } .buyuk :is(.olcek, .ipucu-sahne) { font-size: 17px; } }
 @media (min-width: 981px) and (max-width: 1500px) { .buyuk .ust { gap: 8px; } .buyuk nav a, .buyuk .araclar button { padding-inline: 8px; } .buyuk .ad { display: none; } }
 
 #yardim { width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 22px 26px; border: 1px solid var(--line); border-radius: 12px; background: var(--zemin); color: var(--ink); }
@@ -228,6 +234,7 @@ th { font-weight: 600; font-size: 13px; color: var(--soft); vertical-align: bott
   .ust .kapat, .alt .kapat { display: none; } .sol .kapat svg, .sag .kapat svg { transform: rotate(90deg); } .sag .kapat svg { transform: rotate(-90deg); }
   .ust { height: auto; flex-wrap: wrap; gap: 0 12px; padding: 4px 14px 0; border: 0; background: var(--zemin); }
   .ust .araclar { order: 1; } .ust nav { order: 2; width: 100%; overflow-x: auto; scrollbar-width: none; margin-inline: -8px; }
+  .ust { padding-right: 14px !important; } .ust .araclar { margin-right: 40px; } #gizle { position: absolute; z-index: 2; top: 4px; right: 8px; } .seyir #gizle { position: fixed; z-index: 6; top: 8px; } .k-ust .irtifa { right: 12px; top: 52px; }
   #ayarMenu { top: 52px; right: 12px; } label[class=ayar]:has(#buyuk) { display: none; } .araclar { gap: 0; } .araclar button { padding: 0 7px; font-size: 14px; } .ad { align-self: center; font-size: 14px; }
   .seyir { overflow: hidden; } .mini { left: 10px; bottom: 10px; max-width: calc(100vw - 20px); } .mini { z-index: 5; flex-wrap: wrap; gap: 6px; } .mini .ek { display: contents; } .mini .ek button { font-size: 14px; padding: 0 9px; } .k-alt .ipucu-sahne { bottom: 130px; } .kartli .ipucu-sahne { display: none; } body:not(.seyir) .mini { display: none; }
   .kart { z-index: 4; left: 8px; right: 8px; top: auto; bottom: 124px; width: auto; height: 42dvh; padding: 6px 12px 10px; } body:not(.seyir) .kart { bottom: 8px; z-index: 6; }

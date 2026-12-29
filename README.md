@@ -16,13 +16,13 @@ Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve in
 | R | Sıfırlar |
 | 1, 2, 3, 4 | Bakış yeri: fırlatma yeri, yandan, düşme yeri, topla birlikte |
 | W A S D veya oklar | Sahada yürür, Shift ile koşar |
-| P | Seyir modu: bütün panelleri kapatır, yeniden basınca (veya Esc) açar |
+| P | Bütün arayüzü gizler, gösterir (sağ üstteki göz simgesi); Esc de geri getirir |
 | G | Canlı grafikleri açar, kapatır |
 | H | Yardımı açar |
 | Fare | Sürükleyince çevreye bakılır, tekerlek yaklaştırır, çift tık bakışı ilk hâline döndürür |
 
 Hız, yükseklik ve kütle üç yolla değişir: kutuya yazarak ("12,5", "40.000" veya "40 km"), aşağı ve yukarı oklarla (adım sayının büyüklüğüne uyar: 1, 10, 100, 1.000; Shift ile onda biri) veya çizgiyi çekerek. Çizginin başı küçük değerleri tek tek gezer, sonu katlanarak artar. Sınırın dışında yazılan değer en yakın sınıra çekilir ve bu söylenir.
-Fare sahneye geçince paneller kendiliğinden çekilir, köşede yalnızca Başlat/Durdur kalır; fareyi ekranın kenarına götürünce geri gelirler. Ayarlar'dan kapatılabilir.
+Sağ üstteki göz simgesi (veya P) bütün arayüzü gizler, köşede yalnızca Başlat/Durdur kalır; aynı simge geri getirir.
 Yandan bakarken tekerlekle atmosfer sınırına kadar uzaklaşılabilir.
 
 Her panel köşesindeki okla kapanır; yerinde onu geri açan küçük bir sekme kalır. **Seyir modunda** hepsi kapanır, köşede yalnızca Başlat/Durdur kalır; öteki düğmeler onun üstüne gelince açılır. "Grafikler" düğmesi canlı grafikleri sahnenin üstünde gösterir: grafiğin üzerinde sürükleyince top o ana gider, başlığına tıklayınca o grafik kapanıp ötekiler büyür.

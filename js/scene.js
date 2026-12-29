@@ -354,7 +354,7 @@
       // Sayfanın sahne üstündeki yazıları; yerleri arada bir ölçülür.
       if (!this.boxes || (this.count = (this.count || 0) + 1) % 15 === 0) {
         const o = this.el.canvas.getBoundingClientRect();
-        this.boxes = ['olcek', 'irtifa', 'mini'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]; });
+        this.boxes = ['olcek', 'irtifa', 'mini', 'gizle'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]; });
       }
       const taken = this.boxes.slice();
       const place = (o, fixed, ruler) => {
