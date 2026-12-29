@@ -574,18 +574,25 @@
         box(this.m.wood, x1 - x0, 0.06, z1 - z0, (x0 + x1) / 2, h - 0.03, (z0 + z1) / 2));
     },
 
-    /* Helyum balonu. Hava inceldikçe gaz genleşir; balon yerde dar ve uzun, yukarıda geniş ve yuvarlaktır. */
+    /* Döşemeyi taşıyan iki helyum balonu. Aralarında 5 metrelik boşluk vardır: yukarı atılan top (z = 0)
+       balonlara çarpmadan geçer, döşemedeki öğrenci de onu bu aralıktan görür. Balonları ayrı tutan bir
+       çubuk vardır. Hava inceldikçe gaz genleşir; balon aşağıda dar ve uzun, yukarıda geniş ve yuvarlaktır. */
     buildBalloon(h, ropes) {
       const THREE = AFRAME.THREE, { x0, x1, z0, z1 } = DECK, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = smooth(h / 35000);
-      const ring = h + 11, neck = h + 17, r = 5.5 + 19 * k, tall = r * (2.5 - 0.75 * k);
-      for (const x of [x0 + 0.1, x1 - 0.1]) for (const z of [z0 + 0.1, z1 - 0.1]) ropes.push([[x, h, z], [cx, ring, cz], 0.022]);
-      ropes.push([[cx, ring, cz], [cx, neck, cz], 0.03]);
+      const bar = h + 14, neck = h + 17, r = 5.5 + 19 * k, tall = r * (2.5 - 0.75 * k), away = r + 2.5;
       const outline = [];
       for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * Math.PI; outline.push(new THREE.Vector2(Math.max(0.05, r * Math.sin(a) ** (1 + 0.6 * (1 - t))), tall * (1 - Math.cos(a)) / 2)); }
       const skin = this.m.skin || (this.m.skin = new THREE.MeshStandardMaterial({ color: '#f4f4f0', emissive: '#8f969c', emissiveIntensity: 0.4, roughness: 0.42, metalness: 0, transparent: true, opacity: 0.93, side: THREE.DoubleSide }));
-      const balloon = new THREE.Mesh(new THREE.LatheGeometry(outline, 80), skin);
-      balloon.position.set(cx, neck, cz);
-      this.tower.add(balloon);
+      const shape = new THREE.LatheGeometry(outline, 80);
+      for (const side of [-1, 1]) {
+        const z = cz + side * away, edge = side < 0 ? z0 + 0.1 : z1 - 0.1;
+        for (const x of [x0 + 0.1, x1 - 0.1]) ropes.push([[x, h, edge], [cx, bar, z], 0.022]);
+        ropes.push([[cx, bar, z], [cx, neck, z], 0.03]);
+        const balloon = new THREE.Mesh(shape, skin);
+        balloon.position.set(cx, neck, z);
+        this.tower.add(balloon);
+      }
+      ropes.push([[cx, bar, cz - away], [cx, bar, cz + away], 0.05]);
     },
 
     /* Atış düzeneği. stand: yerinde duran parçalar (raylar, mıknatıs kolu); rig: fırlatıcılar.

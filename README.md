@@ -70,7 +70,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 
 x = v₀ cos(θ) t, y = h + v₀ sin(θ) t − ½gt², vₓ = v₀ cos(θ), vᵧ = v₀ sin(θ) − gt. Serbest düşmede v₀ = 0, düşey atışta θ = 90°, yatay atışta θ = 0°. Yukarı yön pozitiftir, hava direnci yoktur. Yükseklik topun alt noktasından ölçülür.
 Yükseklik 100 km'ye kadar seçilebilir: Dünya'da atmosferin kabul edilen sınırı (Kármán çizgisi). Karşılaştırma için Mars ve Ay'da da aynıdır. Hız sınırı, yerden dik atılan topu tam bu yüksekliğe çıkaran hızdır (Dünya'da 1.400 m/s). g her yükseklikte sabit alınır ve sürtünme yoktur; gerçekte 100 km'de g yaklaşık %3 daha küçüktür, bu da panelde yazar. Hesap düz yer içindir; küre biçimli Dünya yalnızca görüntüdedir.
-100 metreye kadar topu kule, 53,7 km'ye kadar helyum balonu taşır (balonla çıkılan rekor yükseklik, JAXA 2013); üstündeki döşeme hayalidir ve öyle yazılır.
+100 metreye kadar topu kule, 53,7 km'ye kadar iki helyum balonu taşır (balonla çıkılan rekor yükseklik, JAXA 2013); üstündeki döşeme hayalidir ve öyle yazılır.
 Sahnede 1 birim 1 metredir ve "Gerçek hız" seçiliyken hareket gerçek süresinde olur.
 
 Toplar demirdir (1 kg'lık topun çapı 6 cm). Yakından gerçek boyundadır; uzaktan görünsün diye büyütüldüğünde kaç kat olduğu ekranda yazar.

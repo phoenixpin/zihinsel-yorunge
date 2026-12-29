@@ -376,6 +376,10 @@
         o.center.x = o.base - dx / full;
         if (fixed) o.center.y = o.baseY + dy / h;
         x0 += dx; y0 += dy;
+        if (fixed && !ruler) for (const b of this.boxes) { // sayfanın sabit yazısına değen etiket onun altına iner
+          const drop = b[3] + 4 - y0 - 0.1 * h;
+          if (x0 < b[2] + 4 && x0 + w > b[0] - 4 && y0 + 0.9 * h > b[1] && drop > 0 && drop < 2 * h) { y0 += drop; o.center.y += drop / h; }
+        }
         const r = [x0, y0 + 0.1 * h, x0 + w, y0 + 0.9 * h];
         if (taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1])) o.visible = false; else taken.push(r);
       };
@@ -385,6 +389,15 @@
       group(this.arcs);
       for (const b of pair) { group(b.path.landing); group(b.path.apex); }
       if (this.hasOld) { group(this.old.landing); group(this.old.apex); }
+      // Cetvel sayısı topun üstüne binmesin.
+      for (const b of pair) if (b.ball.visible) {
+        V.copy(b.ball.position).applyMatrix4(cam.matrixWorldInverse);
+        const depth = -V.z, q = b.r * px / depth + 3;
+        if (depth < 0.05) continue;
+        V.applyMatrix4(cam.projectionMatrix);
+        const x = (V.x + 1) / 2 * f.W, y = (1 - V.y) / 2 * f.H;
+        taken.push([x - q, y - q, x + q, y + q]);
+      }
       group(this.ruler, true);
     },
 

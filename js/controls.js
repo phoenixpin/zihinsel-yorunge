@@ -350,7 +350,7 @@
     all('[data-h]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.h) === p.h));
     // 100 metreyi aşınca topu kule taşıyamaz; neyin taşıdığı açıkça söylenir.
     const { KULE, BALON } = root.Ortam, carrier = p.h <= KULE ? '' : p.gravity !== 'dunya' ? 'Bu yükseklikteki döşeme hayalidir.'
-      : p.h <= BALON ? 'Döşemeyi helyum balonu taşır.' : 'Balonlar en çok 53,7 km\'ye çıkabildi; buradaki döşeme hayalidir.';
+      : p.h <= BALON ? 'Döşemeyi iki helyum balonu taşır.' : 'Balonlar en çok 53,7 km\'ye çıkabildi; buradaki döşeme hayalidir.';
     say($('tasiyici'), carrier); $('tasiyici').hidden = !carrier;
     axis();
     say($('miniHiz'), 'Hız: ' + (p.rate === 1 ? 'gerçek' : '×' + String(p.rate).replace('.', ',')));

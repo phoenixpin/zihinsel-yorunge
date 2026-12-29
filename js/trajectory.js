@@ -68,6 +68,8 @@
         this.dots.add(dot);
       }
       const H = sim.top(i), R = sim.range(i);
+      // İkinci topun menzil yazısı, ancak iki top birbirine yakın düştüyse bir sıra aşağı iner.
+      const beside = i && Math.abs(R - sim.range(0)) < 5 * at(x0 + R, 0);
       // lift: yazının noktadan yukarı kayması (S cinsinden). Ekranda uygulanır; dik yukarı veya aşağı bakarken de yazılar ayrık kalır.
       const text = (group, str, x, y, z, S, lift, align = 'center') => {
         const size = (faded ? 0.72 : 0.85) * S, l = makeLabel(size, this.ink);
@@ -98,7 +100,7 @@
           this.thick = (x, y) => w * at(x, y);
           this.dots.parent.add(this.tail);
         }
-        text(this.landing, (faded ? 'önceki ' : 'R = ') + mesafe(R), x0 + R, 0, edge, R1, i || faded ? -2.25 : -1.2);
+        text(this.landing, (faded ? 'önceki ' : 'R = ') + mesafe(R), x0 + R, 0, edge, R1, beside || faded ? -2.25 : -1.2);
       }
       if (top > 0) {
         const x = x0 + (sim.planar ? sim.at(top, i).x : 0), S = at(x, H), label = (faded ? 'önceki ' : 'h_{max} = ') + mesafe(H);

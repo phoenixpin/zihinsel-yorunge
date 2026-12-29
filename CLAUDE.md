@@ -24,7 +24,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - `controls.js` sayfada bulunmayan denetimi atlar. Denetim eklemek için `sayfa.js`'e uygun `id` ile eklemek yeter.
 - Yazı, ok ve top boyu bakış uzaklığıyla ölçeklenir (`scene.js`, `frame`, `scaleAt`, `magnify`); atış 3 metre de olsa 500 metre de olsa okunur kalmalı.
 - Saha `js/ortam.js` içindedir; gezegenlerin bütün renk, ışık ve doku değerleri oradaki `GEZEGEN` tablosundadır. `<a-scene ... ortam atis-sahnesi>` sırası önemlidir, `ortam` önce gelir.
-- Atış noktası (x = 0) kulenin döşemesinin dışındadır, fırlatıcı da atıştan sonra geri çekilir; dönen top hiçbir şeyin içinden geçmez. Döşemeyi (`DECK`) x = 0'a yaklaştırma.
+- Atış noktası (x = 0) kulenin döşemesinin dışındadır, fırlatıcı da atıştan sonra geri çekilir; dönen top hiçbir şeyin içinden geçmez. Döşemeyi (`DECK`) x = 0'a yaklaştırma. 100 m üstünde döşemeyi taşıyan iki balonun arası da bunun için açıktır.
 - İki cisim aynı yerden atılmaz: yatay ve eğik atışta ikincisi 45 cm arkadaki düzenekten çıkar, düşey harekette yan yana dururlar (`scene.js`, `place`).
 - Bakış yerleri (`scene.js`, `gozlem-noktasi`): `yakin`, `yan`, `dusus`, `top`. Kamera, panellerin arasında kalan boş alana ortalanır (`setInset`).
 - Hareket eden her şey `sim.t`'den hesaplanır; zaman çubuğu geri sarılınca fırlatıcı, iz ve çukur da geri döner. Yeni hareket eklerken buna uy.
