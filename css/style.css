@@ -71,3 +71,12 @@ th { font-weight: 600; font-size: 13px; }
   .duzen { display: block; height: auto; }
   .sahne { height: 62vh; }
 }
+
+/* Giriş sayfası */
+.giris { max-width: 560px; margin: 0 auto; padding: 40px 20px; }
+.giris ul { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.giris li { position: relative; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.giris li a { display: block; color: var(--blue); font-weight: 600; font-size: 19px; text-decoration: none; }
+.giris li a::after { content: ""; position: absolute; inset: 0; }
+.giris li:hover a { text-decoration: underline; }
+.giris li span { color: var(--soft); font-size: 15px; }
