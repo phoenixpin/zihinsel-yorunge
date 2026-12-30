@@ -2,7 +2,7 @@
    yazılar tuvale (canvas) çizilip doku olarak kullanılır. Koyu zemin üstüne açık yazı, çayırda da
    Ay'da da okunur. Alt simge: 'v_{x}'. */
 (function (root) {
-  const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', W = 512, H = 96;
+  const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', H = 96;
   // Hesap artığı yüzünden 43,75 yerine 43,7499… çıkan sayı aşağı yuvarlanmasın.
   const sayi = (x, d = 2) => {
     const s = (x * (1 + 1e-11)).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -16,8 +16,8 @@
   const birim = x => (Math.abs(x) < 10000 ? [1, 'm'] : [1000, 'km']);
   const mesafe = (x, d = 2) => { const [k, u] = birim(x); return sayi(x / k, d) + ' ' + u; };
 
-  // Kameraya dönük yazı. height: metre cinsinden etiket yüksekliği.
-  function makeLabel(height, color = '#f2f5f2') {
+  // Kameraya dönük yazı. height: metre cinsinden etiket yüksekliği. W: tuvalin eni; uzun cümlede artırılır.
+  function makeLabel(height, color = '#f2f5f2', W = 512) {
     const THREE = AFRAME.THREE, canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     const texture = new THREE.CanvasTexture(canvas);
@@ -27,11 +27,13 @@
     sprite.center.set(0, 0.5);
     sprite.setSize = k => sprite.scale.set(k * W / H, k, 1);
     sprite.setSize(height);
-    let last = null, width = 0;
+    let last = null, width = 0, when = 0;
+    // canli: her karede değişen değer; saniyede 12 kez yenilenir, hem okunur hem gözlüğü yormaz.
     // align: yazının dayanak noktasına göre yeri: 'left' sağında, 'right' solunda, 'center' ortasında durur
-    sprite.write = (text, align = 'left') => {
-      if (text !== last) {
-        last = text;
+    sprite.write = (text, align = 'left', canli = false) => {
+      const now = performance.now();
+      if (text !== last && !(canli && now - when < 80)) {
+        last = text; when = now;
         const c = canvas.getContext('2d'), parts = text.split(/_\{([^}]*)\}/); // tek sıradakiler alt simge
         const font = i => '600 ' + (i % 2 ? 36 : 54) + 'px ' + FONT;
         const size = parts.map((s, i) => { c.font = font(i); return c.measureText(s).width; });

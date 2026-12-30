@@ -12,13 +12,14 @@ function build() {
   const out = new Map(); // yeni içerikler; sonraki adım öncekinin sonucunu okur
   const read = f => out.has(f) ? Buffer.from(out.get(f)) : fs.readFileSync(path.join(root, f));
   const hash = f => createHash('sha256').update(read(f)).digest('hex').slice(0, 8);
-  const packs = list('assets/textures', '.js'), pages = ['index.html', ...list('simulations', '.html')];
+  // VR modelleri yalnızca gözlükte yüklenir ama internetsiz kullanım için onlar da saklanır.
+  const packs = [...list('assets/textures', '.js'), ...list('assets/vr', '.js')], pages = ['index.html', ...list('simulations', '.html')];
 
-  out.set('js/surumler.js', `/* node tools/surum.js yazar: sonradan yüklenen görsel dosyalarının ekleri (ortam.js, fetch) */\nself.Surumler = ${JSON.stringify(Object.fromEntries(packs.map(f => [f.slice('assets/textures/'.length, -3), hash(f)])), null, 1)};\n`);
-  for (const page of pages) out.set(page, read(page).toString('utf8').replace(/((?:src|href)=")([^"?:]+\.(?:js|css))(?:\?v=\w+)?"/g,
+  out.set('js/surumler.js', `/* node tools/surum.js yazar: sonradan yüklenen görsel dosyalarının ekleri (ortam.js, fetch) */\nself.Surumler = ${JSON.stringify(Object.fromEntries(packs.map(f => [f.replace(/^assets\/(textures\/)?/, '').slice(0, -3), hash(f)])), null, 1)};\n`);
+  for (const page of pages) out.set(page, read(page).toString('utf8').replace(/((?:src|href)=")([^"?:]+\.(?:js|css|pdf))(?:\?v=\w+)?"/g,
     (_, head, rel) => `${head}${rel}?v=${hash(path.posix.join(path.posix.dirname(page), rel))}"`));
   // Önce sayfalar ve kod, sonra büyük görseller: yarıda kesilse de en gerekli olan inmiş olur.
-  const files = [...pages, 'css/style.css', ...[...new Set([...list('js', '.js'), 'js/surumler.js'])].sort(), ...list('vendor', '.js'), 'assets/textures/gok.jpg', ...packs];
+  const files = [...pages, 'css/style.css', ...[...new Set([...list('js', '.js'), 'js/surumler.js'])].sort(), ...list('vendor', '.js'), 'assets/textures/gok.jpg', ...packs, ...list('belgeler', '.pdf')];
   const lines = files.map(f => `  ${JSON.stringify([f, hash(f), read(f).length])}`).join(',\n');
   out.set('sw.js', read('sw.js').toString('utf8').replace(/const DOSYALAR = \[[\s\S]*?\];\n/, () => `const DOSYALAR = [\n${lines}\n];\n`));
   return out;

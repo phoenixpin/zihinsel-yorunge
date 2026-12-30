@@ -6,7 +6,7 @@ Atışlar konusu için 3 boyutlu, gerçekçi fizik deneyleri: **serbest düşme,
 
 Yayındaki adres: https://phoenixpin.github.io/zihinsel-yorunge/
 
-Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve internet gerekmez; A-Frame 1.8.0 ve karekod kitaplığı `vendor/` içindedir. Yayındaki site de bir kez açıldıktan sonra internetsiz çalışır (10,7 MB arkada iner); hazır olup olmadığı Ayarlar menüsünün altında yazar.
+Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve internet gerekmez; A-Frame 1.8.0 ve karekod kitaplığı `vendor/` içindedir. Yayındaki site de bir kez açıldıktan sonra internetsiz çalışır (13,9 MB arkada iner); hazır olup olmadığı Ayarlar menüsünün altında yazar.
 
 ## Kullanma
 
@@ -56,7 +56,9 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/paylas.js` | "Paylaş" penceresi: bağlantı ve karekod |
 | `js/cevrimdisi.js`, `sw.js` | İnternetsiz kullanım: dosyaları cihazda saklar, durumunu yazar |
 | `js/paneller.js` | Panellerin açılıp kapanması, seyir modu, sahne üstündeki grafikler, ayarlar menüsü |
-| `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, kule, fırlatıcı, mıknatıs, çarpma izi |
+| `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, çarpma izi |
+| `js/yapi.js` | Kule, döşeme, fırlatıcı, mıknatıs, direk ve kırmızı düğmeli kumanda kutusu |
+| `js/tas.js` | Mars ve Ay'daki taşlar |
 | `js/uzay.js` | Yükseklerden görünüş: uydu görüntüsü, kavisli ufuk, kararan gökyüzü |
 | `js/bulut.js` | Hacimli bulutlar: içinden geçilir, üstünden bakılır, yere gölge düşürür |
 | `js/scene.js` | Toplar, oklar, yazılar ve bakış yerleri |
@@ -69,11 +71,15 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/tutma.js` | Sahnede tutulup çekilen sarı halkalar: hız, açı, yükseklik |
 | `js/kalite.js` | Yavaş bilgisayarda görüntüyü kendiliğinden hafifletir |
 | `js/kumanda.js` | VR'da kumandalar ve çıplak el: tutma, seçme, yer değiştirme |
+| `js/eller.js` | VR'daki eldivenli eller ve kumandalar |
 | `js/vr-panel.js` | VR'daki kontrol paneli |
+| `belgeler/` | Ders belgeleri (PDF): dört haftalık ders planı, öğrenci etkinlikleri, öğretmen yönergeleri |
 | `tests/physics-tests.js` | Doğruluk testleri: `node tests/physics-tests.js` |
 | `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir (`dist/`): `node tools/tek-dosya.js` |
 | `tools/surum.js` | Her değişiklikten sonra çalıştırılır; tarayıcıların eski dosyaları kullanmasını önler, internetsiz kullanım listesini yazar: `node tools/surum.js` |
 | `tools/gorsel-gom.js` | Görselleri sayfanın okuyacağı dosyalara gömer: `node tools/gorsel-gom.js` |
+| `tools/doku.js` | Tahta, metal, boya, beton ve taş dokularını sitenin kullandığı biçime getirir |
+| `tools/eldiven.js`, `tools/vr-gom.js` | Eldiven dokularını üretir; el ve kumanda modellerini tek dosyada toplar |
 | `tools/uydu.js` | Uydu katmanlarını indirip atış yerine göre haritaya çevirir |
 | `tools/bulut-harita.js` | Bulutların yerini gösteren haritayı NASA uydu görüntüsünden çıkarır |
 | `tools/gezegen-gok.js` | Ay ve Mars ufkunu üretir |
@@ -102,9 +108,10 @@ Yayındaki adres Meta Quest'in tarayıcısında açılınca üstte "VR'da aç" d
 | B veya Y | Paneldeki "Paneli kapat", sonra "Paneli aç" | Paneli kapatır, açar |
 | Çubuk yana | Kendi dönmek | 30° döndürür |
 | Çubuk ileri | | Gösterilen yere götürür |
-| Yan tuş | | Paneli tutup taşır |
+| Yan tuş, veya alttaki çubukta tetik | Alttaki çubuğu veya kenarını tutma | Paneli taşır; bırakılan yerde kalır |
+| Kumandanın ucu | Parmak | Kırmızı düğmeye ve panele dokunarak basar |
 
-Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir kararmayla olur. VR kısmı yalnızca Meta'nın taklit aracıyla (IWER) bilgisayarda denendi, gerçek gözlükte denenmedi.
+Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir pusun ardında olur. VR kısmı Meta Quest 3'te (30 Aralık 2026) ve bilgisayarda taklit aracıyla (IWER) denendi.
 
 ## Görseller
 

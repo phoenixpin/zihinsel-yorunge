@@ -1,6 +1,7 @@
 /* tutma.js: sahnede elle tutulup çekilen yerler. Hız okunun ucu hızı (eğik atışta açıyı da), jalondaki
-   sarı halka yüksekliği ayarlar. Fare, parmak, VR kumandası ve VR'da el aynı yeri aynı biçimde tutar:
-   hepsi bir ışın verir. Yalnızca atış başlamadan önce görünürler. */
+   sarı halka yüksekliği ayarlar; kumanda kutusundaki kırmızı düğme deneyi başlatır ve durdurur. Fare, parmak,
+   VR kumandası ve VR'da el aynı yeri aynı biçimde tutar: hepsi bir ışın verir. Halkalar yalnızca atış
+   başlamadan önce görünür. */
 (function (root) {
   const RING = 1.12;                       // halkanın jalondaki yüksekliği (m)
   const RAD = Math.PI / 180, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -44,6 +45,8 @@
         this.group.add(sprite);
         return { id, sprite, at: new THREE.Vector3() };
       });
+      // Kumanda kutusunun düğmesi (ortam.js, buildBox): simgesi yoktur, kendisi basılır.
+      this.knobs.push({ id: 'dugme', sprite: null, at: new THREE.Vector3(), size: 0.09 });
       this.label = root.Yazi.makeLabel(0.1, '#ffe08a'); // yüksekliğin değeri, halkanın yanında
       this.label.visible = false;
       this.group.add(this.label);
@@ -58,6 +61,7 @@
       const e = view.eye, pulse = this.used ? 1 : 1 + 0.12 * Math.sin(performance.now() / 260);
       for (const k of this.knobs) {
         let on = ready;
+        if (k.id === 'dugme') { this.press(k); continue; }
         if (k.id === 'h') {
           if (view.view === 'yan') k.at.set(view.frame.mast, p.h, 0);
           else { k.at.copy(view.real.pole.position); k.at.y += RING; on = ready && view.view === 'yakin'; }
@@ -69,7 +73,7 @@
           k.reach = unit / (S * view.vScale);
           if (on) k.at.copy(b.v.position).add({ x: now.vx * unit, y: now.vy * unit, z: 0 });
         }
-        k.sprite.visible = on;
+        k.on = k.sprite.visible = on;
         if (!on) continue;
         const hot = this.hot === k.id || (this.held && this.held.id === k.id), dirs = k.id === 'h' || p.tur === 'dusey' ? '90,270' : p.tur === 'yatay' ? '0,180' : '0,90,180,270';
         const key = dirs + hot, map = this.icons[key] || (this.icons[key] = icon(dirs.split(',').map(Number), hot));
@@ -101,19 +105,46 @@
     pick(ray, margin) {
       let best = null, least = Infinity;
       for (const k of this.knobs) {
-        if (!k.sprite.visible) continue;
+        if (!k.on) continue;
         const to = k.at.clone().sub(ray.origin), d = to.length(), a = to.divideScalar(d).angleTo(ray.direction), limit = Math.max(margin || 0, k.size / d * 0.55);
         if (a < limit && a < least) { least = a; best = k; }
       }
       return best && best.id;
     },
     hover(id) { this.hot = id; },
+    // (p) noktasının hemen yanındaki tutma yeri (VR'da elle doğrudan tutmak için)
+    nearest(p, reach) { return this.knobs.filter(k => k.on && k.at.distanceTo(p) < reach).sort((a, b) => a.at.distanceTo(p) - b.at.distanceTo(p))[0]; },
+
+    // Kırmızı düğmenin yeri ve görünüşü; basılınca iner, sonra kendiliğinden kalkar.
+    press(k) {
+      const { box, cap } = this.view.real;
+      k.on = box.visible = this.view.view === 'yakin';
+      if (!k.on) return;
+      cap.getWorldPosition(k.at);
+      const down = Math.max(this.finger || 0, performance.now() - (this.pushed ?? -1e9) < 160 ? 1 : 0);
+      cap.position.y += (cap.userData.y - 0.008 * down - cap.position.y) * 0.45;
+      cap.material.emissiveIntensity = this.hot === 'dugme' ? 0.55 : 0.12;
+      this.finger = 0;
+    },
+    push() { this.pushed = performance.now(); this.used = true; root.Ses.wake(); this.sim.toggle(); },
+    /* Parmak ucu düğmeye değdi mi? hand: o elin durumu (kumanda.js); düğme bir kez basılır, parmak kalkınca yeniden kurulur. */
+    poke(tip, hand) {
+      const { box, cap } = this.view.real;
+      if (!box.visible) return false;
+      const q = tip.clone().applyMatrix4(cap.parent.matrixWorld.clone().invert()), over = Math.hypot(q.x, q.z) < 0.042 && q.y < cap.userData.top + 0.02 && q.y > -0.05, deep = cap.userData.top + 0.006 - q.y;
+      if (!over) { hand.armed = q.y > cap.userData.top; return false; }
+      this.finger = clamp(deep / 0.008, 0, 1);
+      if (deep < 0.003 || !hand.armed) return false;
+      hand.armed = false; this.push();
+      return true;
+    },
 
     /* Tutmaya başla. ray: { origin, direction }, y: ekrandaki düşey yer (VR'da yok). Ok çekilirken kadraj ve
        ok ölçeği sabit kalır, ok ucu tam elin altında durur; bırakınca sahne yeni değerlere göre yerleşir.
        Yükseklik çekilirken sahne birlikte yükselir ve uzaklaşır. */
     start(id, ray, y) {
       const k = this.knobs.find(q => q.id === id), { view, sim } = this;
+      if (id === 'dugme') { this.push(); return; }
       this.used = true;
       this.view.hold = id !== 'h';
       this.held = { id, ray: null, y0: y, from: k.at.clone(), line: sim.toLine('h', sim.params.h) };

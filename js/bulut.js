@@ -128,18 +128,20 @@
       float a = (1. - T) * (1. - smoothstep(8.5e5, 1.25e6, uzaklik));
       return vec4((L / max(1. - T, 1e-4) * mix(vec3(1.), gecen, .85) + isik) * a, a);
     }
+    // Hesaplanamayan tek bir nokta bile büyütülünce siyah kare olur ve sonraki karelere taşınır; saydam yazılır.
+    vec4 temiz(vec4 c) { return c.a >= 0. && c.a <= 1.01 && c.r + c.g + c.b < 1e3 ? c : vec4(0.); }
     void main() {
       float zar = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + sira * .61803399), uzaklik;
       #ifdef CEVRE
         vec2 u = vUv * 2. - 1.; float e = sign(u.y) * u.y * u.y * 1.5707963, a = u.x * 3.14159265;
-        gl_FragColor = vec4(ciz(vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e)), zar, uzaklik).rgba);
+        gl_FragColor = temiz(ciz(vec3(sin(a) * cos(e), sin(e), cos(a) * cos(e)), zar, uzaklik));
       #else
         vec4 v = bakis * vec4(vUv * 2. - 1. + kayma, 1., 1.); vec3 d = normalize(v.xyz);
-        vec4 yeni = ciz(d, zar, uzaklik);
+        vec4 yeni = temiz(ciz(d, zar, uzaklik));
         // Önceki kareler, bulutun o karede durduğu yerden okunup karıştırılır: titreme kalmaz.
         vec4 k = pay < 1. ? onceki * vec4(gidilen + d * uzaklik, 1.) : vec4(0., 0., 0., 1.); vec2 e = k.xy / k.w * .5 + .5;
         bool var_ = pay < 1. && k.w > 0. && all(greaterThan(e, vec2(0.))) && all(lessThan(e, vec2(1.)));
-        vec4 g = var_ ? texture2D(gecmis, e) : yeni;
+        vec4 g = var_ ? temiz(texture2D(gecmis, e)) : yeni;
         gl_FragColor = mix(g, yeni, clamp(pay + hiz * smoothstep(.05, .4, abs(g.a - yeni.a)), 0., 1.));
       #endif
     }`;
@@ -267,7 +269,7 @@
       const first = this.n === 0, turn = (this.n - 1) / PANO.KARO | 0, k = (this.n - 1) % PANO.KARO;
       own.sira.value = first ? 0 : turn + 1;
       this.mPano.blendAlpha = first ? 1 : 1 / (turn + 2);
-      t.scissorTest = !first; t.scissor.set(first ? 0 : k * W / PANO.KARO, 0, first ? W : W / PANO.KARO, H);
+      t.scissorTest = !first; t.scissor.set(first ? 0 : Math.floor(k * W / PANO.KARO), 0, first ? W : Math.ceil(W / PANO.KARO), H);
       this.draw(renderer, t, this.mPano);
       this.n++;
       u.bulutTablo.value = t.texture;

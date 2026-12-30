@@ -24,6 +24,24 @@
       return 1. + .5 * (dalga(p / 11.) - .5) * (1. - smoothstep(3., 9., piksel)) + .42 * (dalga(p / 4.3) - .5) * (1. - smoothstep(1.2, 4., piksel));
     }`;
 
+  /* Kraterlerin güneşe doğru eğimi (dy/dz). a: karelaj, olas: karede krater bulunma olasılığı, karma: rastgele sayı
+     işlevinin adı. Yakın zemin (ortam.js) de bunu kullanır; kraterler iki çizimde aynı yerdedir. En yakın dört kareye
+     bakmak yeter: daha uzaktaki kraterin etkisi oraya varmadan söner. */
+  const KRATER = karma => `
+    float kraterEgim(vec2 p, float a, float olas) {
+      vec2 c = floor(p / a - .5); float e = 0.;
+      for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {
+        vec2 k = c + vec2(i, j);
+        if (${karma}(k + a) > olas) continue;
+        vec2 d = p - (k + .2 + .6 * vec2(${karma}(k + 3.), ${karma}(k + 5.))) * a; float L = length(d);
+        if (L > .7 * a) continue;
+        float R = a * (.05 + .3 * pow(${karma}(k + 9.), 2.)), q = L / R;
+        float m = q < 1. ? .62 * q * (1. - smoothstep(.82, 1., q)) - .3 * smoothstep(.86, 1., q) : -.3 * exp(-(q - 1.) * 4.) * (1. - smoothstep(.5, .7, L / a));
+        e += m * d.y / max(L, 1e-3);
+      }
+      return e;
+    }`;
+
   /* Havada saçılan ışık: bakış ışını boyunca, gözden s1 metreye kadar toplanır. bulut.js de kullanır.
      bb: ışının yere göre eğimi, alt: gözün yüksekliği (m), cc: 2·alt/R + (alt/R)² */
   const HAVA = `
@@ -83,18 +101,7 @@
       vec2 q = p + gunes.xz / gunes.y * 1900., c = ortu(q, piksel);
       return c.x < .02 ? 1. : 1. - .62 * smoothstep(-.02, .3, c.x * 1.05 - .1 + 1.3 * kabarik(vec3(q.x, 1700., q.y), max(piksel, 60.)));
     }
-    float kraterEgim(vec2 p, float a, float olas) {
-      vec2 c = floor(p / a); float e = 0.;
-      for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
-        vec2 k = c + vec2(i, j);
-        if (rastK(k + a) > olas) continue;
-        float r = a * (.05 + .3 * pow(rastK(k + 9.), 2.)); vec2 d = p - (k + .2 + .6 * vec2(rastK(k + 3.), rastK(k + 5.))) * a;
-        float L = length(d), q = L / r;
-        float m = q < 1. ? .62 * q * (1. - smoothstep(.82, 1., q)) - .3 * smoothstep(.86, 1., q) : -.3 * exp(-(q - 1.) * 4.);
-        e += m * d.y / max(L, 1e-3);
-      }
-      return e;
-    }
+    ${KRATER('rastK')}
     void main() {
       vec3 d = normalize(vYon);
       // Küreyle kesişme, yarıçapa bölünmüş birimle: ufka yakın ışınlarda da duyarlı kalır.
@@ -147,6 +154,7 @@
         vec4 b = texture2D(bulutTablo, cevre > .5 ? vec2(atan(d.x, d.z) / 6.2831853 + .5, .5 + .5 * sign(d.y) * sqrt(abs(asin(clamp(d.y, -1., 1.))) / 1.5707963)) : gl_FragCoord.xy / ekran);
         renk = renk * (1. - b.a) + b.rgb;
       }
+      if (!(renk.r + renk.g + renk.b < 1e5)) renk = zemin;          // hesaplanamayan nokta siyah kare olarak görünmesin
       renk = 1. - exp(-renk * 1.25);                                // parlak ufuk beyaza patlamasın, film gibi yumuşasın
       // Ufuk çizgisi bir piksel kadar yumuşatılır; altı yer, üstü gökyüzü ağırlığıyla çizilir.
       float ufkaUzak = -bb - sqrt(max(cc, 0.)), incelik = max(fwidth(d.y), 1e-6);
@@ -203,6 +211,6 @@
       return { sky, ground };
     }
   }
-  Uzay.ORMAN = ORMAN;
+  Uzay.ORMAN = ORMAN; Uzay.KRATER = KRATER;
   root.Uzay = Uzay;
 })(self);

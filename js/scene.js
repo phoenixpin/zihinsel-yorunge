@@ -9,6 +9,7 @@
   const NEAR_SCALE = 0.05;              // sahada dururken uzaklığın her metresi için ölçek
   const CHASE_SCALE = 0.2;              // topla birlikte giderken ölçek
   const RAD = Math.PI / 180;
+  const PUS = { dunya: '#93a7b5', mars: '#b28d6b', ay: '#3a3937' }; // VR'da yer değişirken inen pusun rengi
   const CALM = 24; // çakıştığı için gizlenen yazının geri gelmeden önce beklediği kare
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, k) => a + (b - a) * k;
   const turn = a => Math.atan2(Math.sin(a), Math.cos(a)); // −180° ile 180° arasına indirger
@@ -57,7 +58,7 @@
       this.balls = [0, 1].map(i => {
         const c = 'c' + (i + 1);
         const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32),
-          new THREE.MeshStandardMaterial({ color: COLORS[c], roughness: 0.35, metalness: 0.25, transparent: true }));
+          this.real.paint(COLORS[c], 0.36, { transparent: true })); // boyalı demir gülle
         ball.renderOrder = 9; // top, kendi oklarının önünde çizilir
         this.real.shiny.push(ball.material);
         const arrow = (k, order) => root.Vektor.makeArrow(COLORS[k], order), label = k => root.Yazi.makeLabel(1, INKS[k]);
@@ -231,7 +232,7 @@
       this.real.arrange({ h, tur, length, major: step, minor: part, line: this.near ? 0.05 : Math.max(0.05, 0.02 * this.scale), span: this.frame.right - this.frame.left,
         units: sim.bodies.map(i => {
           const b = sim.launch(i);
-          return { ...this.place(i), r: root.Fizik.ironRadius(b.m), angle: b.angle, release: b.v0 === 0, back: this.returnTime(i) };
+          return { ...this.place(i), r: root.Fizik.ironRadius(b.m), angle: b.angle, release: b.v0 === 0, v: b.v0, back: this.returnTime(i) };
         }) });
       this.real.poleLabel.visible = this.view === 'yakin';
     },
@@ -334,7 +335,7 @@
       const put = (o, dx, dy, rt, up) => o.position.set(x + dx + (right.x * rt + top.x * up) * S, cy + dy + top.y * up * S, z + (right.z * rt + top.z * up) * S);
       const texts = [b.vText, b.vxText, b.vyText, b.aText, b.name];
       if (b.S !== S) { b.S = S; texts.forEach(t => t.setSize(0.85 * S)); }
-      const label = (t, str, visible, align) => { t.visible = visible; if (visible) t.write(str, align); };
+      const label = (t, str, visible, align) => { t.visible = visible; if (visible) t.write(str, align, moving && t === b.vText); };
       const speed = 'v = ' + sayi(now.speed, 1) + ' m/s';
 
       if (planar) {
@@ -487,15 +488,21 @@
       this.fit = 30; // yandan bakışta deneyin sığdığı uzaklık (m)
       this.orbit = { yaw: root.deney.planar ? 0.14 : 0.24, pitch: -0.04, zoom: 1 };
       this.look = { yaw: 0, pitch: 0, zoom: 1, free: false };
-      this.queue = []; this.dark = 0; this.local = { x: 0, y: EYE, z: 0, yaw: 0 };
-      const THREE = AFRAME.THREE, black = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: THREE.BackSide });
-      this.lid = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), black); // VR'da kararma
-      this.lid.renderOrder = 999; this.lid.visible = false; this.lid.frustumCulled = false;
+      this.queue = []; this.dark = 0; this.local = { x: 0, y: EYE, z: 0, yaw: 0 }; this.front = 0;
+      const THREE = AFRAME.THREE, haze = new THREE.MeshBasicMaterial({ color: PUS.dunya, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: THREE.BackSide });
+      /* VR'da yer değişirken inen pus. Siyah değildir: aydınlık sahada siyah bir an, görüntü bozuldu sanılır.
+         Bütün dünyayı örter ama elden ve panelden önce çizilir; öğrenci elini ve panelini görmeyi sürdürür. */
+      this.lid = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 12), haze);
+      this.lid.renderOrder = 19; this.lid.visible = false; this.lid.frustumCulled = false;
       this.foot = root.Tutma.spot(); this.foot.scale.setScalar(2.6); // yüksekten bakarken ayak altındaki halka
       this.el.object3D.add(this.lid, this.foot);
       this.spot = root.Tutma.spot();
       this.el.sceneEl.object3D.add(this.spot);
-      this.el.sceneEl.addEventListener('enter-vr', () => { this.frames = 0; this.rig = null; this.goal = null; this.spot.visible = false; });
+      this.el.sceneEl.addEventListener('enter-vr', () => {
+        this.frames = 0; this.rig = null; this.goal = null; this.spot.visible = false; this.dark = 1; // sahne yerleşene kadar pus kalkmaz
+        const space = this.el.sceneEl.renderer.xr.getReferenceSpace(); // gözlükte görünüm ortalanınca saha da yeniden kurulur
+        if (space && space.addEventListener) space.addEventListener('reset', () => { this.rig = null; });
+      });
       this.el.sceneEl.addEventListener('exit-vr', () => { this.lid.visible = this.foot.visible = false; this.queue = []; this.dark = 0; this.lens = null; this.view = null; this.now = null; this.scene().walk = { x: 0, z: 0 }; });
       this.keys = new Set();
       this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -611,7 +618,7 @@
     goTo(p) {
       const s = this.scene();
       if (!this.el.sceneEl.is('vr-mode')) { this.goal = { x: p.x, z: p.z }; return; }
-      this.blink(() => { s.walk.x += p.x - s.stand.x; s.walk.z += p.z - s.stand.z; s.layout(); this.rig = { ...this.target(), key: this.rig && this.rig.key }; this.recenter(this.rig, true); });
+      this.blink(() => { s.walk.x += p.x - s.stand.x; s.walk.z += p.z - s.stand.z; s.layout(); this.rig = { ...this.target(), key: this.rig && this.rig.key }; this.recenter(this.rig, this.el.object3D.rotation.y); });
     },
 
     // ---- VR ----
@@ -624,16 +631,18 @@
       const s = this.scene(), { left, right, distance } = s.frame;
       return s.view === 'yan' ? { x: (left + right) / 2, y: s.sim.maxHeight > 60 ? 0.2 * s.sim.maxHeight : 0, z: distance, yaw: 0 } : s.stand;
     },
-    // Baş tam t noktasına gelecek (ve keep yoksa t.yaw yönüne bakacak) biçimde yeri kaydırır; odada nerede durulduğu fark etmez.
-    recenter(t, keep) {
-      const h = this.local, o = this.el.object3D, yaw = keep ? o.rotation.y : t.yaw - h.yaw, cos = Math.cos(yaw), sin = Math.sin(yaw);
+    /* Baş tam t noktasına gelecek biçimde yeri kaydırır; odada nerede durulduğu fark etmez. yaw verilmezse deney,
+       öğrencinin odadaki ön yönüne (front) kurulur. Ön yön VR açılırken belirlenir ve panele dönüp düğmeye basmakla
+       değişmez; yoksa her değişiklikte biraz daha dönülür, panel de deneyin önüne gelirdi. */
+    recenter(t, yaw = t.yaw - this.front) {
+      const h = this.local, o = this.el.object3D, cos = Math.cos(yaw), sin = Math.sin(yaw);
       o.rotation.set(0, yaw, 0);
       o.position.set(t.x - (h.x * cos + h.z * sin), t.y, t.z - (h.z * cos - h.x * sin));
     },
     // Çubukla dönüş: baş olduğu yerde kalır.
     snap(deg) {
       const o = this.el.object3D, e = this.scene().eye;
-      this.recenter({ x: e.x, y: o.position.y, z: e.z, yaw: o.rotation.y + this.local.yaw + deg * RAD });
+      this.recenter({ x: e.x, y: o.position.y, z: e.z }, o.rotation.y + deg * RAD);
     },
     inVR(seconds) {
       const s = this.scene(), cam = this.el.sceneEl.camera, o = this.el.object3D, THREE = AFRAME.THREE;
@@ -645,22 +654,25 @@
       this.local = { x: p.x, y: p.y, z: p.z, yaw: Math.atan2(-d.x, -d.z) };
       this.frames = (this.frames || 0) + 1;
 
-      // Kararma: önce kararır, sırada bekleyen değişiklik yapılır, sonra açılır.
-      if (this.queue.length) { this.dark = Math.min(1, this.dark + seconds / 0.1); if (this.dark === 1) this.queue.splice(0).forEach(f => f()); }
-      else this.dark = Math.max(0, this.dark - seconds / 0.22);
-      this.lid.visible = this.dark > 0; this.lid.material.opacity = this.dark; this.lid.position.copy(p);
+      // Pus: önce iner, sırada bekleyen değişiklik yapılır, sonra kalkar.
+      if (this.queue.length) { this.dark = Math.min(1, this.dark + seconds / 0.16); if (this.dark === 1) this.queue.splice(0).forEach(f => f()); }
+      else if (this.frames > 24) this.dark = Math.max(0, this.dark - Math.min(seconds, 0.03) / 0.38); // takılan kareden sonra birden açılmaz
+      this.lid.visible = this.dark > 0; this.lid.material.color.set(PUS[s.sim.params.gravity]); this.lid.material.opacity = this.dark * this.dark * (3 - 2 * this.dark); this.lid.position.copy(p);
 
       const t = this.target(), key = s.view + s.sim.params.tur, panel = this.el.querySelector('[vr-panel]').components['vr-panel'];
       if (this.frames > 3 && (!this.rig || this.rig.key !== key)) { // VR açıldı, bakış yeri veya atış türü değişti
-        this.recenter(t); this.rig = { ...t, key }; this.still = 0; panel.place(false);
+        if (!this.rig) panel.place(); // paneli yana koyar, bakılan yönü ön yön yapar
+        this.recenter(t); this.rig = { ...t, key }; this.still = 0;
       } else if (this.rig) {
-        o.position.y = t.y;
-        // Menzil değişince duracağı yer de değişir; değer çekilirken değil, durulunca bir kez geçilir.
-        const off = Math.hypot(t.x - this.rig.x, t.z - this.rig.z) + Math.abs(t.y - this.rig.y) * (s.view === 'yan');
-        if (off < 0.02 * Math.max(1, Math.hypot(t.x, t.z))) this.still = 0;
+        const side = s.view === 'yan';
+        o.position.y = side ? this.rig.y : t.y;
+        /* Menzil değişince duracağı yer de değişir. Küçük değişiklikte öğrenci yerinde kalır, deney yine görüşün
+           içindedir; büyük değişiklikte, değer çekilirken değil durulunca, bir kez yeni yere geçilir. */
+        const off = Math.hypot(t.x - this.rig.x, t.z - this.rig.z) + Math.abs(t.y - this.rig.y) * side, far = Math.hypot(t.x, t.z);
+        if (off < (side ? 0.22 * Math.max(VR_DISTANCE, far) : 1.2 + 0.03 * far)) this.still = 0;
         else if (!this.queue.length && !s.hold) {
           const at = [t.x, t.z].join(); this.still = at === this.aimed ? this.still + seconds : 0; this.aimed = at;
-          if (this.still > 0.45) this.blink(() => { const n = this.target(); this.recenter(n, true); this.rig = { ...n, key }; });
+          if (this.still > 0.7) this.blink(() => { const n = this.target(); this.recenter(n, o.rotation.y); this.rig = { ...n, key }; });
         }
       }
       const yaw = o.rotation.y, cos = Math.cos(yaw), sin = Math.sin(yaw), h = this.local;

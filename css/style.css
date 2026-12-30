@@ -281,10 +281,18 @@ dialog { color: var(--ink); }
 .giris ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .giris li { position: relative; padding: 16px 18px 18px; border-radius: 10px; background: var(--panel); border-bottom: 3px solid transparent; }
 .giris li:hover, .giris li:focus-within { border-bottom-color: var(--sari); background: rgba(28,37,34,.95); }
-.giris li svg { height: 92px; margin-bottom: 10px; }
+.giris li svg { display: block; height: 92px; margin-bottom: 10px; }
 .giris li a { color: var(--ink); font-weight: 600; font-size: 19px; text-decoration: none; }
 .giris li a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
 .giris li span { display: block; color: var(--soft); font-size: 14px; }
 .giris .yer { stroke: rgba(255,255,255,.3); } .giris .yol { fill: none; stroke: var(--c1); stroke-width: 2.5; } .giris .yol.iki { stroke: var(--c2); stroke-dasharray: 6 5; }
 .giris circle { fill: var(--c1); } .giris circle.iki { fill: var(--c2); }
-@media (max-width: 560px) { .giris ul { grid-template-columns: 1fr; } .giris li svg { display: none; } }
+#yardim h2:focus { outline: none; } /* pencere baştan açılsın diye odak başlıktadır */
+/* Ders belgeleri: atışların altında, onlardan küçük durur. */
+.giris .belgeler h2 { margin: 0 0 10px; color: var(--ink); font-size: 17px; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+.giris .belgeler ul { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.giris .belgeler li { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 14px; align-items: center; align-content: center; padding: 11px 16px 12px; }
+.giris .belgeler li svg { grid-row: span 2; width: 26px; height: 33px; margin: 0; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.giris .belgeler li a { font-size: 16px; }
+@media (min-width: 561px) and (max-width: 980px) { .giris > ul { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .giris ul { grid-template-columns: 1fr; } .giris > ul li svg { display: none; } .giris .belgeler ul { grid-template-columns: 1fr; } }

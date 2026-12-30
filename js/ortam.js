@@ -1,5 +1,5 @@
 /* ortam.js: gerçekçi açık hava atış sahası. Dünya, Mars ve Ay için gökyüzü, zemin, güneş ve
-   gölgeler; atış kulesi, fırlatıcı, mıknatıslı bırakma düzeneği ve boyu bilinen jalon.
+   gölgeler. Kule, fırlatıcı ve öteki yapılar yapi.js'te, taşlar tas.js'tedir.
    Bütün ölçüler gerçektir (1 birim = 1 metre). Zemindeki çizgiler, kraterler ve topun gölgesi
    ayrı nesne değildir, zemin gölgelendiricisinde hesaplanır: tek çizimle biter, titremez. */
 (function (root) {
@@ -14,29 +14,31 @@
   const JALON = 2;                       // jalonun boyu (m)
 
   /* serit: düzeltilmiş atış alanının renginin çevresine oranı. Çevreden belirgin ayrılmamalı.
+     kabart: dokunun güneşe göre kabartması.
      Zemin renkleri doğrusal ışık değeridir; doku, ortalamasına (ort) bölünüp bu renklerle çarpılır.
-     gunes: güneşin ufuktan yüksekliği (°). golge: top gölgesinin koyuluğu. */
+     gunes: güneşin ufuktan yüksekliği (°). golge: top gölgesinin koyuluğu. kir: yapıların üstüne konan tozun
+     rengi ve miktarı. tasToz, tasCanli: taşların tozu ve renk doygunluğu. */
   const GEZEGEN = {
-    dunya: { gok: 'gok', genis: 'gok_genis', zemin: 'cim', ort: [0.1208, 0.1553, 0.0318], kare: 1.9, canli: 0.45, bosRenk: '#b9cfe8',
+    dunya: { gok: 'gok', genis: 'gok_genis', zemin: 'cim', ort: [0.1208, 0.1553, 0.0318], kare: 1.9, canli: 0.45, kabart: 0.6, bosRenk: '#b9cfe8',
       dogalA: [0.105, 0.130, 0.036], dogalB: [0.205, 0.190, 0.066], serit: [0.95, 1.04, 0.90],
       uzak: [0.150, 0.132, 0.052], obek: 1, tepe: 3200, bicim: 0.07, krater: 0, gunes: 62, isik: ['#fff4e2', 2.45], yer: ['#cfe0f5', '#6f7348', 1.25],
-      golge: 0.68, toz: ['#8a7a4e', '#5f7a35'], hava: 1, altRenk: '#5f633a' },
-    mars: { gok: 'mars_gok', zemin: 'mars', ort: [0.2166, 0.1004, 0.0596], kare: 3, canli: 0.8, bosRenk: '#b98f66',
+      golge: 0.68, toz: ['#8a7a4e', '#5f7a35'], hava: 1, altRenk: '#5f633a', kir: [0.2, 0.17, 0.1, 0.05], tasToz: 0, tasCanli: 1 },
+    mars: { gok: 'mars_gok', zemin: 'mars', ort: [0.2166, 0.1004, 0.0596], kare: 3, canli: 0.8, kabart: 1.6, bosRenk: '#b98f66',
       dogalA: [0.330, 0.150, 0.078], dogalB: [0.440, 0.222, 0.122], serit: [1.05, 1.05, 1.05],
       uzak: [0.415, 0.200, 0.105], obek: 0.35, tepe: 5000, bicim: 0.03, krater: 0.4, gunes: 48, isik: ['#ffe9d2', 2.5], yer: ['#e2b48c', '#8c5236', 1.15],
-      golge: 0.6, toz: ['#c08457', '#a8683f'], hava: 0.25, altRenk: '#8a5636' },
-    ay: { gok: 'ay_gok', zemin: 'ay', ort: [0.2084, 0.1876, 0.1557], kare: 3.1, canli: 0.25, bosRenk: '#000000',
+      golge: 0.6, toz: ['#c08457', '#a8683f'], hava: 0.25, altRenk: '#8a5636', kir: [0.42, 0.205, 0.108, 0.62], tasToz: 0.75, tasCanli: 0.6 },
+    ay: { gok: 'ay_gok', zemin: 'ay', ort: [0.2084, 0.1876, 0.1557], kare: 3.1, canli: 0.25, kabart: 2.2, bosRenk: '#000000',
       dogalA: [0.335, 0.326, 0.308], dogalB: [0.475, 0.462, 0.435], serit: [1.05, 1.05, 1.05],
       uzak: [0.410, 0.399, 0.377], obek: 0.3, tepe: 6000, bicim: 0.02, krater: 1, gunes: 32, isik: ['#fffaf0', 2.75], yer: ['#20242a', '#5c5a55', 0.4],
-      golge: 0.93, toz: ['#8d8a84', '#a5a29b'], hava: 0, altRenk: '#5e5c58' }
+      golge: 0.93, toz: ['#8d8a84', '#a5a29b'], hava: 0, altRenk: '#5e5c58', kir: [0.40, 0.39, 0.37, 0.16], tasToz: 0.45, tasCanli: 0.35 }
   };
   const RAD = Math.PI / 180;
 
   const GROUND_HEAD = `
-    uniform sampler2D cim;
+    uniform sampler2D cim, betonDoku;
     uniform vec2 sahaMerkezi; uniform vec3 merkez, ort, dogalA, dogalB, seritRenk, uzakRenk, isikKat, kazanc, orta;
     uniform sampler2D uk0, uk1; uniform float katSayi, yari[5], uyduGecis, yumusat;
-    uniform float yuksek, ufuk, uzunluk, anaAralik, araAralik, cizgi, daire, kare, canli, obekGucu, bicimGucu, krater, gunesSin, gunesCos, golgeKoyu;
+    uniform float yuksek, ufuk, uzunluk, anaAralik, araAralik, cizgi, daire, kare, canli, kabart, obekGucu, bicimGucu, krater, gunesSin, gunesCos, golgeKoyu;
     uniform vec4 golge[2]; uniform vec3 iz[2]; varying vec3 vSaha;
     float rast(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
     float dalga(vec2 p) {
@@ -49,19 +51,7 @@
       return (1. - smoothstep(k - piksel * .5, k + piksel * .5, abs(d))) * min(1., g / k + .25);
     }
     float tekrar(float x, float a) { return abs(fract(x / a + .5) - .5) * a; }
-    // Kraterlerin güneşe doğru eğimi (dy/dz); a: karelaj, olas: karede krater bulunma olasılığı
-    float kraterEgim(vec2 p, float a, float olas) {
-      vec2 c = floor(p / a); float e = 0.;
-      for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
-        vec2 k = c + vec2(i, j);
-        if (rast(k + a) > olas) continue;
-        float R = a * (.05 + .3 * pow(rast(k + 9.), 2.)); vec2 d = p - (k + .2 + .6 * vec2(rast(k + 3.), rast(k + 5.))) * a;
-        float L = length(d), q = L / R;
-        float m = q < 1. ? .62 * q * (1. - smoothstep(.82, 1., q)) - .3 * smoothstep(.86, 1., q) : -.3 * exp(-(q - 1.) * 4.);
-        e += m * d.y / max(L, 1e-3);
-      }
-      return e;
-    }`;
+    ${root.Uzay.KRATER('rast')}`;
 
   const GROUND_BODY = `
     vec2 p = vSaha.xz;
@@ -75,6 +65,11 @@
     vec3 kaba = textureGrad(cim, q * k0 * .5, tx.yx * .83 * k0 * .5, ty.yx * .83 * k0 * .5).rgb;
     vec3 doku = mix(ince, kaba, .3 + .4 * smoothstep(0., 1., fract(kat))) / ort;
     doku = mix(vec3(dot(doku, vec3(.3, .6, .1))), doku, canli);
+    /* Kabartma: dokunun açık yeri yüksek sayılır, güneşe (+z) bakan yamaç aydınlanır. Alçak güneşte belirginleşir. */
+    if (kabart > 0.) {
+      float adim = .011 * exp2(floor(kat)) * kare / 2., yamac = dot(ince - textureGrad(cim, (p + vec2(0., adim)) * k0, tx * k0, ty * k0).rgb, vec3(.3, .6, .1)) / dot(ort, vec3(.3, .6, .1));
+      doku *= clamp(1. + kabart * yamac * gunesCos / gunesSin, .3, 1.8);
+    }
     float leke = dalga(p / 3.1) * .35 + dalga(p / 11.) * .4 + dalga(p / 43.) * .25;
     // Ot ve toprak öbekleri: doku uzakta düzleşince zeminin pürüzlü görünmesini sağlar.
     float obek = obekGucu * ((dalga(p * vec2(2.3, 1.1)) - .5) * .3 + (dalga(p * vec2(.8, .4) + 7.) - .5) * .3) * smoothstep(3., 14., uzak);
@@ -99,18 +94,24 @@
       renk = mix(renk, (1. - exp(-uydu * kazanc * ayrinti * 1.25)) / isikKat, uyduGecis);
     }
     if (krater > 0.) {
-      float e = kraterEgim(p, 5.5, .5) * (1. - smoothstep(.15, .9, pz)) + kraterEgim(p + 31., 26., .5) * (1. - smoothstep(.8, 4., pz))
-        + kraterEgim(p + 77., 120., .4) * (1. - smoothstep(4., 18., pz));
+      // Bir pikselden küçülen krater kare kare siyah beyaz titrer; ona varmadan söner (pr: pikselin yerdeki en uzun kenarı).
+      float e = 0.;
+      if (pr < .45) e += kraterEgim(p, 5.5, .5) * (1. - smoothstep(.08, .45, pr));
+      if (pr < 2.2) e += kraterEgim(p + 31., 26., .5) * (1. - smoothstep(.4, 2.2, pr));
+      if (pr < 10.) e += kraterEgim(p + 77., 120., .4) * (1. - smoothstep(2., 10., pr));
       renk *= mix(1., clamp((gunesSin - e * gunesCos) / gunesSin, .06, 1.7), krater * (1. - bicik));
     }
     renk *= mix(vec3(1.), seritRenk * (1. + bicimGucu * yon), bicik);
 
     // Atış dairesi (gülle atmadaki gibi 2,135 m) ve zemine çekilmiş uzaklık çizgileri
     float r = length(p);
-    float kum = 1. - smoothstep(.002, .012, pr);
-    vec3 beton = vec3(.43, .42, .395) * (.72 + .16 * dalga(p * 1.7) + .2 * dalga(p * 9.) + .14 * dalga(p * 61.) + kum * .3 * (dalga(p * 240.) - .5)) * (1. - .16 * smoothstep(.8, 1.05, r));
-    float cember = serit(r - 1.0675, .02, pr);
-    renk = mix(renk, mix(beton, vec3(.75), cember), daire * (1. - smoothstep(1.07, 1.07 + pr, r)));
+    if (daire > .5 && r < 1.3) {
+    vec3 beton = vec3(.43, .42, .395) * (.28 + 1.15 * textureGrad(betonDoku, p / 2.3 + .5, tx / 2.3, ty / 2.3).r + .14 * dalga(p * 1.7)) * (1. - .2 * smoothstep(.7, 1.05, r));
+    // Betonun çevresindeki beyaz boyalı çelik çember: güneşe bakan iç kenarı parlak, dışında ince toprak aralığı
+    float cember = serit(r - 1.0675, .02, pr), yan = p.y / max(r, .01);
+    renk = mix(renk, renk * .45, (1. - smoothstep(.0, .035 + pr, abs(r - 1.10))) * .8);
+    renk = mix(renk, mix(beton, vec3(.70, .70, .67) * (1. - .16 * yan), cember), 1. - smoothstep(1.088, 1.088 + pr, r));
+    }
     float boya = 0.;
     float icinde = step(-cizgi, p.x) * step(p.x, uzunluk + cizgi) * mix(1., step(1.09, r), daire);
     boya = max(boya, serit(p.y, cizgi, pz));
@@ -138,35 +139,6 @@
     float sinir = length(p - sahaMerkezi) + 160. * (dalga(p / 70.) - .5) + 60. * (dalga(p / 19.) - .5);
     diffuseColor.a = mix(1. - smoothstep(ufuk * .6, ufuk, uzak), 1. - smoothstep(190., 460., sinir), yuksek);`.replace(/LANE/g, LANE.toFixed(1));
 
-  // Çok sayıda çubuğu tek çizimde gösterir. list: [başlangıç, bitiş, yarıçap]
-  function rods(material, list) {
-    const THREE = AFRAME.THREE, up = new THREE.Vector3(0, 1, 0);
-    const mesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 12), material, list.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion();
-    list.forEach(([a, b, r], i) => {
-      const p = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(p), L = d.length();
-      q.setFromUnitVectors(up, d.clone().normalize());
-      m.compose(p.addScaledVector(d, 0.5), q, new THREE.Vector3(r, L, r));
-      mesh.setMatrixAt(i, m);
-    });
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.computeBoundingSphere();
-    return mesh;
-  }
-  // Yay: x ekseni boyunca, a ile b arasında
-  function coil(material, a, b, radius, turns) {
-    const THREE = AFRAME.THREE, P = [];
-    for (let i = 0; i <= turns * 12; i++) { const t = i / (turns * 12), k = t * turns * 2 * Math.PI; P.push(new THREE.Vector3(a + (b - a) * t, Math.cos(k) * radius, Math.sin(k) * radius)); }
-    const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), turns * 14, 0.0034, 6), material);
-    mesh.castShadow = true;
-    return mesh;
-  }
-  function box(material, w, h, d, x, y, z) {
-    const THREE = AFRAME.THREE, mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-    mesh.position.set(x, y, z);
-    mesh.castShadow = mesh.receiveShadow = true;
-    return mesh;
-  }
   function empty(group) {
     group.children.slice().forEach(o => {
       if (o.children.length) empty(o);
@@ -189,6 +161,7 @@
   const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
   AFRAME.registerComponent('ortam', {
+    ...root.Yapi, canvas, empty,
     init() {
       const THREE = AFRAME.THREE, scene = this.el, renderer = scene.renderer;
       const g = () => new THREE.Group();
@@ -197,12 +170,14 @@
       scene.object3D.add(this.group);
       this.mobile = AFRAME.utils.device.isMobile() || AFRAME.utils.device.isMobileVR();
       this.space = new root.Uzay(this.group, this.mobile, scene);
-      this.lights(); this.sky(); this.ground(); this.materials(); this.grass(); this.rocks(); this.dust(); this.buildPole();
+      this.lights(); this.sky(); this.ground(); this.materials(); this.grass(); this.dust(); this.buildPole(JALON); this.buildBox();
+      this.stones = new root.Taslar(this.group, this.mobile);
       scene.systems.shadow.setShadowMapEnabled(true);
       renderer.shadowMap.type = THREE.PCFShadowMap;
       this.setPlanet('dunya');
       // Görseller sonradan gelir; her paket yüklendiğinde eldeki gezegen yeniden giydirilir.
-      document.addEventListener('gorseller', () => this.dress());
+      document.addEventListener('gorseller', () => { this.dress(); if (root.VrModel) this.prepare(); });
+      document.addEventListener('vrmodel', () => this.prepare());
       this.loadWide();
     },
 
@@ -217,7 +192,7 @@
       if (this.asked.has(name)) return;
       this.asked.add(name);
       const s = document.createElement('script');
-      s.src = `../assets/textures/${name}.js?v=${(root.Surumler || {})[name]}`; s.async = true;
+      s.src = `../assets/${name.startsWith('vr/') ? '' : 'textures/'}${name}.js?v=${(root.Surumler || {})[name]}`; s.async = true;
       document.head.appendChild(s);
     },
     // Yüksekten görünüşün uydu katmanları; ilk gerektiğinde yüklenir. Hepsi gelince birden gösterilir.
@@ -277,9 +252,9 @@
     ground() {
       const THREE = AFRAME.THREE, v = value => ({ value }), c = () => v(new THREE.Vector3(0.2, 0.2, 0.2));
       this.blank = canvas(1, 1, x => { x.fillStyle = '#808080'; x.fillRect(0, 0, 1, 1); });
-      this.u = { cim: v(this.blank), merkez: c(), ort: c(), dogalA: c(), dogalB: c(), seritRenk: c(), uzakRenk: c(), isikKat: c(), uyduGecis: v(0),
+      this.u = { cim: v(this.blank), betonDoku: v(canvas(1, 1, x => { x.fillStyle = '#808080'; x.fillRect(0, 0, 1, 1); })), merkez: c(), ort: c(), dogalA: c(), dogalB: c(), seritRenk: c(), uzakRenk: c(), isikKat: c(), uyduGecis: v(0),
         uk0: this.space.u.k0, uk1: this.space.u.k1, katSayi: this.space.u.katSayi, yari: this.space.u.yari, kazanc: this.space.u.kazanc, orta: this.space.u.orta, yumusat: this.space.u.yumusat,
-        yuksek: v(0), sahaMerkezi: v(new THREE.Vector2()), ufuk: v(420), uzunluk: v(40), anaAralik: v(10), araAralik: v(2), cizgi: v(0.05), daire: v(1), kare: v(2), canli: v(1), obekGucu: v(1),
+        yuksek: v(0), sahaMerkezi: v(new THREE.Vector2()), ufuk: v(420), uzunluk: v(40), anaAralik: v(10), araAralik: v(2), cizgi: v(0.05), daire: v(1), kare: v(2), canli: v(1), kabart: v(0), obekGucu: v(1),
         bicimGucu: v(0), krater: v(0), gunesSin: v(1), gunesCos: v(0), golgeKoyu: v(0.7),
         golge: v([new THREE.Vector4(), new THREE.Vector4()]), iz: v([new THREE.Vector3(), new THREE.Vector3()]) };
       const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
@@ -296,40 +271,6 @@
       this.floor.receiveShadow = true;
       this.floor.frustumCulled = false;
       this.group.add(this.floor);
-    },
-
-    materials() {
-      const THREE = AFRAME.THREE, metal = (color, roughness, metalness) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-      this.m = {
-        steel: metal('#dfe4e5', 0.45, 0.35), dark: metal('#3c4347', 0.5, 0.6), yellow: metal('#e3b21c', 0.45, 0.1),
-        chrome: metal('#eef1f2', 0.16, 0.92), brass: metal('#c1913c', 0.28, 0.85), rubber: metal('#1c1f21', 0.9, 0),
-        red: metal('#c4281f', 0.5, 0), white: metal('#f1f1ec', 0.5, 0), copper: metal('#b5652b', 0.35, 0.7),
-        wood: new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvas(512, 512, (c, w, h) => {
-          for (let i = 0; i < 16; i++) {
-            const y = i * h / 16, tone = 150 + (i * 37 % 29);
-            c.fillStyle = `rgb(${tone + 28},${tone},${tone - 42})`; c.fillRect(0, y, w, h / 16);
-            c.globalAlpha = 0.12; c.fillStyle = '#4b3418';
-            for (let k = 0; k < 9; k++) c.fillRect((i * 97 + k * 61) % w, y + (k * 13 + i * 5) % 30, 90 + k * 23, 1);
-            c.globalAlpha = 1; c.fillStyle = '#3a2b18'; c.fillRect(0, y, w, 2);
-          }
-        }) }),
-        // Açı ölçer: atış açısı buradan da okunur.
-        dial: new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, map: canvas(1024, 1024, (c, w) => {
-          c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, w, w);
-          c.strokeStyle = '#c4281f'; c.lineWidth = 7; c.beginPath(); c.arc(0, w, 700, -Math.PI / 2, 0); c.stroke();
-          c.strokeStyle = c.fillStyle = '#1c1f21'; c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.font = '600 74px ' + root.Yazi.FONT;
-          for (let a = 0; a <= 90; a++) {
-            const k = a * RAD, x = Math.cos(k), y = Math.sin(k), long = a % 10 === 0 ? 76 : a % 5 === 0 ? 52 : 26;
-            c.lineWidth = a % 10 === 0 ? 9 : 4;
-            c.beginPath(); c.moveTo(x * 1008, w - y * 1008); c.lineTo(x * (1008 - long), w - y * (1008 - long)); c.stroke();
-            if (a % 15 === 0 && a > 0 && a < 90) c.fillText(a + '°', x * 850, w - y * 850);
-          }
-        }) })
-      };
-      const d = this.m.dial.map;
-      d.repeat.set(2, 2); d.offset.set(-1, -1); d.wrapS = d.wrapT = THREE.RepeatWrapping;
-      this.shiny.push(this.m.steel, this.m.dark, this.m.yellow, this.m.red, this.m.white, this.m.copper, this.m.chrome, this.m.brass);
     },
 
     /* Gözlemcinin çevresindeki otlar. Her 2 metrelik karenin otları kendine özgüdür;
@@ -351,7 +292,7 @@
       this.group.add(this.blades);
     },
     placeGrass(cx, cz) {
-      const key = cx + ',' + cz;
+      const key = [cx, cz, this.u.daire.value, this.u.anaAralik.value].join();
       if (key === this.grassKey) return;
       this.grassKey = key;
       const THREE = AFRAME.THREE, m = new THREE.Matrix4(), c = new THREE.Color(), q = new THREE.Quaternion();
@@ -360,7 +301,23 @@
       let n = 0;
       for (let i = -R; i < R; i += 2) for (let j = -R; j < R; j += 2) {
         const x0 = cx + i, z0 = cz + j, far = Math.hypot(i + 1, j + 1) / R;
-        if (far > 1 || (Math.abs(z0 + 1) < LANE - 1 && x0 > -9)) continue;
+        if (far > 1) continue;
+        if (Math.abs(z0 + 1) < LANE - 1 && x0 > -9) { // düzeltilmiş şerit: yalnızca ayak ucunda, biçilmiş kısa çim
+          const near = Math.hypot(x0 + 1 - cx, z0 + 1 - cz);
+          if (near > 5.5) continue;
+          const rnd = random(1 + ((x0 * 7919 + z0 * 104729) % 2147483000 + 2147483000) % 2147483000), lines = this.u, minor = lines.araAralik.value, major = lines.anaAralik.value, on = lines.uzunluk.value > 0;
+          rnd(); rnd();
+          for (let k = 0; k < 4 * each * (1 - near / 7) && n < max; k++) {
+            p.set(x0 + rnd() * 2, -0.004, z0 + rnd() * 2);
+            const h = 0.022 + 0.026 * rnd(), turn = rnd() * 6.28, dry = rnd(), dx = m => Math.abs(p.x / m - Math.round(p.x / m)) * m;
+            if ((Math.hypot(p.x, p.z) < 1.2 && this.u.daire.value) || (Math.abs(p.x - this.box.position.x) < 0.16 && Math.abs(p.z - this.box.position.z) < 0.16)) continue; // betonda ve boyalı çizgilerin üstünde ot olmaz
+            if (on && p.x > -0.1 && (Math.abs(p.z) < 0.08 || dx(major) < 0.08 || (dx(minor) < 0.07 && Math.abs(p.z) < major * 0.08 + 0.05))) continue;
+            s.set(0.36 + h, h, 0.36 + h);
+            this.blades.setMatrixAt(n, m.compose(p, q.setFromAxisAngle(up, turn), s));
+            this.blades.setColorAt(n++, c.setRGB(0.105 + 0.07 * dry, 0.135 + 0.055 * dry, 0.028 + 0.02 * dry));
+          }
+          continue;
+        }
         const rnd = random(1 + ((x0 * 7919 + z0 * 104729) % 2147483000 + 2147483000) % 2147483000);
         rnd(); rnd();
         for (let k = 0; k < each * (1 - 0.6 * far) && n < max; k++) {
@@ -375,57 +332,6 @@
       this.blades.count = n;
       this.blades.instanceMatrix.needsUpdate = true;
       if (this.blades.instanceColor) this.blades.instanceColor.needsUpdate = true;
-    },
-
-    // Mars ve Ay'daki taşlar ile yere düşen gölgeleri
-    rocks() {
-      const THREE = AFRAME.THREE, N = 420, g = new THREE.IcosahedronGeometry(1, 2), pos = g.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i);
-        const k = 1 + 0.16 * Math.sin(v.x * 5.1 + 1) * Math.cos(v.z * 4.3) + 0.12 * Math.sin(v.y * 7.7 + v.x * 3);
-        pos.setXYZ(i, v.x * k, v.y * k * 0.72, v.z * k);
-      }
-      g.computeVertexNormals();
-      this.stones = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ flatShading: true }), N);
-      const blob = canvas(64, 64, (c, w) => {
-        const f = c.createRadialGradient(w / 2, w / 2, 6, w / 2, w / 2, w / 2);
-        f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(0.62, 'rgba(0,0,0,.9)'); f.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = f; c.fillRect(0, 0, w, w);
-      });
-      const flat = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-      this.stoneShadows = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false }), N);
-      this.stoneShadows.renderOrder = -4;
-      this.stones.frustumCulled = this.stoneShadows.frustumCulled = false;
-      this.group.add(this.stones, this.stoneShadows);
-    },
-    placeRocks(P) {
-      const THREE = AFRAME.THREE, rnd = random(4211), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      const p = new THREE.Vector3(), s = new THREE.Vector3(), none = new THREE.Quaternion(), slope = 1 / Math.tan(P.gunes * RAD), c = new THREE.Color();
-      for (let i = 0; i < this.stones.count; i++) {
-        const r = 7 + 120 * Math.pow(rnd(), 1.5), a = rnd() * 6.283, size = 0.05 + 0.5 * Math.pow(rnd(), 5) + 0.05 * rnd();
-        p.set(Math.cos(a) * r + 8, 0, Math.sin(a) * r);
-        if (Math.abs(p.z) < LANE + 0.8) p.z += p.z < 0 ? -(LANE + 1) : LANE + 1;
-        p.y = size * 0.3;
-        s.set(size * (0.8 + 0.5 * rnd()), size * (0.7 + 0.5 * rnd()), size * (0.8 + 0.5 * rnd()));
-        this.stones.setMatrixAt(i, m.compose(p, q.setFromEuler(e.set(rnd(), rnd() * 6, rnd())), s));
-        const tone = 0.75 + 0.45 * rnd();
-        this.stones.setColorAt(i, c.setRGB(P.dogalB[0] * tone, P.dogalB[1] * tone, P.dogalB[2] * tone));
-        // Gölge güneşten uzağa (−z) uzar.
-        const len = size * (0.9 + slope * 0.8);
-        this.stoneShadows.setMatrixAt(i, m.compose(p.set(p.x, 0.012, p.z - len * 0.55), none, s.set(size * 1.15, 1, len)));
-      }
-      this.stones.instanceMatrix.needsUpdate = this.stoneShadows.instanceMatrix.needsUpdate = true;
-      this.stones.instanceColor.needsUpdate = true;
-      this.stoneShadows.material.opacity = P.golge * 0.85;
-    },
-
-    buildPole() {
-      // Jalon: arazi ölçümünde kullanılan, 50 cm'lik kırmızı beyaz kuşaklı 2 metrelik direk.
-      for (let i = 0; i < 4; i++) this.pole.add(rods(i % 2 ? this.m.white : this.m.red, [[[0, i * 0.5, 0], [0, i * 0.5 + 0.5, 0], 0.022]]));
-      this.poleLabel = root.Yazi.makeLabel(0.14);
-      this.poleLabel.write('2 m', 'center');
-      this.poleLabel.position.y = JALON + 0.12;
-      this.pole.add(this.poleLabel);
     },
 
     /* Çarpma tozu. Dünya'da hava direnci toprağı çabuk yavaşlatır; Ay'da hava yoktur, her tanecik
@@ -478,12 +384,18 @@
 
     // Görüntü kalitesi (kalite.js): 0 yüksek, 1 orta, 2 hafif
     quality(level) {
-      this.lush = [1, 0.55, 0.25][level]; this.grassKey = '';
+      this.lush = [1, 0.55, 0.25][level]; this.grassKey = ''; this.level = level; this.detail();
       const m = this.space.mesh.material, steps = [this.mobile ? 9 : 16, 9, 6][level];
       if (m.defines.ADIM !== steps) { m.defines.ADIM = steps; m.needsUpdate = true; }
       this.space.clouds.quality(level);
       const size = level === 2 ? 1024 : 2048, s = this.sun.shadow;
       if (s.mapSize.x !== size) { s.mapSize.set(size, size); if (s.map) { s.map.dispose(); s.map = null; } s.needsUpdate = true; }
+    },
+
+    // Zeminin kabartması ve ayak ucundaki çakıllar: hafif düzeyde azalır.
+    detail() {
+      this.u.kabart.value = this.level === 2 ? 0 : GEZEGEN[this.planet].kabart;
+      this.stones.thin([1, 0.6, 0.25][this.level || 0]);
     },
 
     texture(name, use) {
@@ -515,9 +427,11 @@
       u.isikKat.value.set(share('r'), share('g'), share('b'));
       this.space.setPlanet(name, e);
       this.layered = '';
-      const rocky = name !== 'dunya';
-      this.stones.visible = this.stoneShadows.visible = rocky;
-      if (rocky) this.placeRocks(P);
+      this.toz.value.set(...P.kir);
+      this.stones.visible = name !== 'dunya'; this.detail();
+      // Gölgedeki zeminin rengi: yalnızca göğün ışığını alır.
+      const shade = i => (P.dogalA[i] + P.dogalB[i]) / 2 * F.color.toArray()[i] * F.intensity / Math.PI;
+      if (name !== 'dunya') this.stones.plant(P, e, new AFRAME.THREE.Color().setRGB(shade(0), shade(1), shade(2)), LANE);
       this.dress();
       this.aim();
     },
@@ -535,11 +449,15 @@
       }
       u.cim.value = this.blank; u.ort.value.set(0.2159, 0.2159, 0.2159);
       this.texture(P.zemin, mine(t => { u.cim.value = t; u.ort.value.fromArray(P.ort); }));
+      this.coat(); this.texture('beton', t => { t.colorSpace = AFRAME.THREE.NoColorSpace; t.needsUpdate = true; u.betonDoku.value = t; });
+      this.stones.dress((n, f) => this.texture(n, f), (root.Gorseller || {}).kaya_bicim);
       this.earth.visible = false;
       if (name === 'ay') this.texture('dunya', mine(t => { this.earth.material.map = t; this.earth.material.needsUpdate = true; this.earth.visible = true; }));
     },
+    // VR'da gezegen değişirken yansıma haritası hesaplanmasın (görüntü takılır); üçü de önceden hazırlanır.
+    prepare() { for (const n of Object.keys(GEZEGEN)) if (!this.env[n]) this.texture(GEZEGEN[n].gok, t => this.mirror(n, t.image)); },
     // Metal yüzeylerde ve toplarda gökyüzü ile zeminin yansıması
-    reflect(name, image) {
+    mirror(name, image) {
       const THREE = AFRAME.THREE;
       if (!this.env[name]) {
         const map = canvas(512, 256, (c, w, h) => {
@@ -552,6 +470,9 @@
         this.env[name] = pmrem.fromEquirectangular(map).texture;
         pmrem.dispose(); map.dispose();
       }
+    },
+    reflect(name, image) {
+      this.mirror(name, image);
       this.shiny.forEach(m => { m.envMap = this.env[name]; m.envMapIntensity = 0.75; m.needsUpdate = true; });
     },
 
@@ -579,9 +500,9 @@
       u.ufuk.value = Math.min(2500, Math.max(420, span * 6));
       if (span > 250 || h > 60) this.high();
       this.floor.scale.setScalar(u.ufuk.value * 1.05);
-      // Topun fırlatıcıya geri döndüğü an (dönmüyorsa sonsuz). Hızla değişir ama düzeneği yeniden kurdurmaz.
-      this.returns = units.filter(u => !u.release).map(u => u.back); this.slide = null;
-      const key = JSON.stringify([h, tur, units.map(({ back, ...u }) => u), h > KULE && this.planet]);
+      // Topun fırlatıcıya geri döndüğü an (dönmüyorsa sonsuz) ve hızı. Sık değişirler ama düzeneği yeniden kurdurmazlar.
+      this.returns = units.filter(u => !u.release).map(u => u.back); this.speeds = units.filter(u => !u.release).map(u => u.v); this.slide = null;
+      const key = JSON.stringify([h, tur, units.map(({ back, v, ...u }) => u), h > KULE && this.planet]);
       if (key === this.key) return;
       this.key = key; this.h = h;
       // Jalon elin uzanacağı yerdedir: üstündeki sarı halkadan yükseklik ayarlanır (tutma.js). Yerde ve kulede aynı yerde durur.
@@ -590,145 +511,18 @@
       this.rig.position.y = this.stand.position.y = h;
       this.buildTower(h);
       this.buildRig(h, tur, units);
+      this.placeBox(h, ...(upright ? [-1.7, 2.62, 0.06] : [-2.8, 2.64, -0.62]), this.plug);
       this.aim();
     },
 
-    // Yüksekliği ayara göre değişen iskele kule; 100 metrenin üstünde balonun taşıdığı döşeme
-    buildTower(h) {
-      empty(this.tower); this.legs = null;
-      if (!(h > 0)) return;
-      const { x0, x1, z0, z1 } = DECK, steel = [], legs = [], rail = [], floors = h < 0.6 || h > KULE ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.12) / (floors || 1);
-      const xs = [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], zs = [z0 + 0.1, (z0 + z1) / 2, z1 - 0.1];
-      if (h <= KULE) for (const x of xs) for (const z of zs) if (x !== xs[1] || z !== zs[1]) legs.push([[x, 0, z], [x, h - 0.05, z], 0.05]);
-      if (h > KULE) {
-        for (const z of zs) steel.push([[xs[0], h - 0.14, z], [xs[2], h - 0.14, z], 0.06]);
-        for (const x of xs) steel.push([[x, h - 0.14, zs[0]], [x, h - 0.14, zs[2]], 0.06]);
-        if (this.planet === 'dunya' && h <= BALON) this.buildBalloon(h, steel);
-      }
-      // Her katta yatay kuşak ve iki gözde birbirine ters çapraz
-      for (let k = 1; k <= floors; k++) {
-        const y = k * step, y0 = y - step;
-        for (const i of [0, 1]) {
-          const [a, b] = (k + i) % 2 ? [i, i + 1] : [i + 1, i];
-          for (const z of [zs[0], zs[2]]) legs.push([[xs[i], y, z], [xs[i + 1], y, z], 0.036], [[xs[a], y0, z], [xs[b], y, z], 0.026]);
-          for (const x of [xs[0], xs[2]]) legs.push([[x, y, zs[i]], [x, y, zs[i + 1]], 0.036], [[x, y0, zs[a]], [x, y, zs[b]], 0.026]);
-        }
-      }
-      // Korkuluk; atış yönünde düzeneğin geçtiği yer açıktır.
-      const post = (x, z) => rail.push([[x, h, z], [x, h + 1.1, z], 0.022]), gap = [-1.25, 0.6];
-      for (const x of [x0 + 0.05, (x0 + x1) / 2, x1 - 0.05]) { post(x, z0 + 0.05); post(x, z1 - 0.05); }
-      for (const z of [gap[1], (z1 + gap[1]) / 2, gap[0]]) post(x1 - 0.05, z);
-      post(x0 + 0.05, (z0 + z1) / 2);
-      for (const y of [h + 0.55, h + 1.1]) {
-        for (const z of [z0 + 0.05, z1 - 0.05]) rail.push([[x0 + 0.05, y, z], [x1 - 0.05, y, z], 0.02]);
-        rail.push([[x0 + 0.05, y, z0 + 0.05], [x0 + 0.05, y, z1 - 0.05], 0.02], [[x1 - 0.05, y, gap[1]], [x1 - 0.05, y, z1 - 0.05], 0.02],
-          [[x1 - 0.05, y, z0 + 0.05], [x1 - 0.05, y, gap[0]], 0.02]);
-      }
-      if (legs.length) this.tower.add(this.legs = rods(this.m.steel, legs));
-      if (steel.length) this.tower.add(rods(this.m.steel, steel));
-      this.tower.add(rods(this.m.yellow, rail),
-        box(this.m.wood, x1 - x0, 0.06, z1 - z0, (x0 + x1) / 2, h - 0.03, (z0 + z1) / 2));
-    },
-
-    /* Döşemeyi taşıyan iki helyum balonu. Aralarında 5 metrelik boşluk vardır: yukarı atılan top (z = 0)
-       balonlara çarpmadan geçer, döşemedeki öğrenci de onu bu aralıktan görür. Balonları ayrı tutan bir
-       çubuk vardır. Hava inceldikçe gaz genleşir; balon aşağıda dar ve uzun, yukarıda geniş ve yuvarlaktır. */
-    buildBalloon(h, ropes) {
-      const THREE = AFRAME.THREE, { x0, x1, z0, z1 } = DECK, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = smooth(h / 35000);
-      const bar = h + 14, neck = h + 17, r = 5.5 + 19 * k, tall = r * (2.5 - 0.75 * k), away = r + 2.5;
-      const outline = [];
-      for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * Math.PI; outline.push(new THREE.Vector2(Math.max(0.05, r * Math.sin(a) ** (1 + 0.6 * (1 - t))), tall * (1 - Math.cos(a)) / 2)); }
-      const skin = this.m.skin || (this.m.skin = new THREE.MeshStandardMaterial({ color: '#f4f4f0', emissive: '#8f969c', emissiveIntensity: 0.4, roughness: 0.42, metalness: 0, transparent: true, opacity: 0.93, side: THREE.DoubleSide }));
-      const shape = new THREE.LatheGeometry(outline, 80);
-      for (const side of [-1, 1]) {
-        const z = cz + side * away, edge = side < 0 ? z0 + 0.1 : z1 - 0.1;
-        for (const x of [x0 + 0.1, x1 - 0.1]) ropes.push([[x, h, edge], [cx, bar, z], 0.022]);
-        ropes.push([[cx, bar, z], [cx, neck, z], 0.03]);
-        const balloon = new THREE.Mesh(shape, skin);
-        balloon.position.set(cx, neck, z);
-        this.tower.add(balloon);
-      }
-      ropes.push([[cx, bar, cz - away], [cx, bar, cz + away], 0.05]);
-    },
-
-    /* Atış düzeneği. stand: yerinde duran parçalar (raylar, mıknatıs kolu); rig: fırlatıcılar.
-       Top fırlatıcının üstüne dönecekse fırlatıcı ray üzerinde çekilir (retract). */
-    buildRig(h, tur, units) {
-      const THREE = AFRAME.THREE, { dark, steel, copper } = this.m, throwers = units.filter(u => !u.release), magnets = units.filter(u => u.release);
-      empty(this.rig); empty(this.stand);
-      const vertical = tur === 'dusey', reach = Math.max(...units.map(u => u.x));
-      this.back = vertical ? [0, 0, -0.95] : [-1.15, 0, 0];
-      const under = h > 0 ? -0.05 : 0.02;
-      if (throwers.length) {
-        const bars = [];
-        if (vertical) for (const z of [-0.6, -1.0]) bars.push([[h > 0 ? DECK.x1 - 0.5 : -0.35, under, z], [reach + 0.35, under, z], 0.025]);
-        else throwers.forEach(u => { for (const s of [-1, 1]) bars.push([[h > 0 ? -1.75 : -1.45, under, u.z + s * 0.17], [0.42, under, u.z + s * 0.17], 0.022]); });
-        // Rayların altındaki takozlar ve uçlarındaki lastik tamponlar
-        const ties = vertical ? [] : throwers.flatMap(u => [-1.25, -0.65, 0.2].map(x => [[x, under - 0.012, u.z - 0.24], [x, under - 0.012, u.z + 0.24], 0.016]));
-        const ends = bars.flatMap(([p, q, w]) => { const d = Math.sign(q[0] - p[0]); return [[[q[0] - d * 0.004, q[1], q[2]], [q[0] + d * 0.022, q[1], q[2]], w * 1.25], [[p[0] + d * 0.004, p[1], p[2]], [p[0] - d * 0.022, p[1], p[2]], w * 1.25]]; });
-        this.stand.add(rods(this.m.rubber, ends)); if (ties.length) this.stand.add(rods(dark, ties));
-        this.stand.add(rods(steel, bars));
-      }
-      throwers.forEach((u, k) => {
-        const g = new THREE.Group(), r = u.r, arm = new THREE.Group(), zr = r * 0.72, y = -r - 0.004, tint = this.tint(units.indexOf(u));
-        // Açıölçer: 14 mm kalınlığında levha, önünde ölçek, kenarında metal şerit, ortasında pirinç mil
-        const { chrome, brass, rubber } = this.m, dial = new THREE.Group(), side = new THREE.Shape();
-        side.moveTo(0, 0); side.lineTo(0.468, 0); side.absarc(0, 0, 0.468, 0, Math.PI / 2, false); side.lineTo(0, 0);
-        const board = new THREE.Mesh(new THREE.ExtrudeGeometry(side, { depth: 0.014, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 40 }), steel);
-        const face = new THREE.Mesh(new THREE.CircleGeometry(0.46, 48, 0, Math.PI / 2), this.m.dial);
-        board.position.z = -0.0165; face.position.z = 0.0008; board.castShadow = true; board.receiveShadow = face.receiveShadow = true;
-        dial.add(board, face, rods(brass, [[[0, 0, -0.024], [0, 0, 0.012], 0.02], [[0, 0, 0.01], [0, 0, 0.018], 0.011]]));
-        dial.position.set(0, r, -0.12);
-        // Kızak: açı ölçeri ve kolu taşıyan alçak çerçeve; ortası topun yolu için açıktır.
-        const frame = [[[-0.3, 0.03, -0.12], [0.36, 0.03, -0.12], 0.014], [[-0.3, 0.03, 0.12], [0.36, 0.03, 0.12], 0.014],
-          [[-0.3, 0.03, -0.12], [-0.3, 0.03, 0.12], 0.014], [[0.36, 0.03, -0.12], [0.36, 0.03, 0.12], 0.014],
-          [[-0.02, 0.03, 0.12], [-0.02, r, 0.12], 0.016]];
-        const bolts = [[-0.3, -0.12], [0.36, -0.12], [-0.3, 0.12], [0.36, 0.12]]; // köşe cıvataları ve lastik ayaklar
-        g.add(rods(brass, bolts.map(([x, z]) => [[x, 0.03, z], [x, 0.052, z], 0.0085])), rods(rubber, bolts.map(([x, z]) => [[x, -0.004, z], [x, 0.02, z], 0.021])));
-        if (vertical) frame.push([[-0.3, 0.02, -1.02], [-0.3, 0.02, 0.12], 0.016], [[0.36, 0.02, -1.02], [0.36, 0.02, 0.12], 0.016]);
-        g.add(dial, rods(dark, frame));
-        // Kol: topu taşıyan iki kısa kılavuz çubuk, arkasında yaylı itici, ucunda renkli halka
-        arm.add(rods(chrome, [[[-0.05, y, -zr], [0.3, y, -zr], 0.0085], [[-0.05, y, zr], [0.3, y, zr], 0.0085]]));
-        const back = Math.min(0.2, u.angle > 0 && !vertical && !(h > 0) ? 0.05 : 0.2);
-        // İtici: lastik yüzlü tabla, arkasında yay, yayın içinde mil, en arkada pirinç topuz
-        const rear = -r - 0.018 - back;
-        arm.add(rods(dark, [[[-r - 0.018, 0, 0], [-r - 0.006, 0, 0], r * 0.86], [[rear - 0.012, 0, 0], [rear, 0, 0], r * 0.8],
-          [[-0.02, 0, 0.12], [-0.02, y, zr], 0.007], [[-0.02, 0, -0.1], [-0.02, y, -zr], 0.007]]),
-          rods(rubber, [[[-r - 0.006, 0, 0], [-r, 0, 0], r * 0.78]]), rods(chrome, [[[rear - 0.03, 0, 0], [-r - 0.018, 0, 0], r * 0.22]]),
-          rods(brass, [[[rear - 0.045, 0, 0], [rear - 0.028, 0, 0], r * 0.42]]), coil(chrome, rear, -r - 0.018, r * 0.58, back > 0.1 ? 9 : 4));
-        const tip = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.008, 10, 32), tint);
-        tip.rotation.y = Math.PI / 2; tip.position.x = 0.3; tip.castShadow = true;
-        const needle = box(tint, 0.46, 0.008, 0.004, 0.23, 0, -0.114);
-        arm.add(tip, needle);
-        arm.position.y = r;
-        arm.rotation.z = u.angle * RAD;
-        g.add(arm);
-        g.position.set(u.x, 0, u.z);
-        Object.assign(g.userData, { x: u.x, z: u.z });
-        this.rig.add(g);
-      });
-      /* Elektromıknatıs: akım kesilince demir top ilk hızsız düşer. Kütleleri farklı iki topu
-         aynı anda bırakmanın okul laboratuvarındaki yolu da budur. */
-      if (magnets.length) {
-        const top = 2 * Math.max(...magnets.map(u => u.r)) + 0.32, z = magnets[0].z, x0 = h > 0 ? DECK.x1 - 0.35 : -0.6;
-        const foot = tur === 'yatay' ? z - 0.35 : z;
-        const list = [[[x0, 0, foot], [x0, top, foot], 0.035], [[x0 - 0.1, top, foot], [reach + 0.12, top, foot], 0.028], [[x0, 0.02, foot], [x0 + 0.55 * top, top, foot], 0.014]];
-        if (foot !== z) list.push([[0, top, foot], [0, top, z], 0.022]);
-        this.stand.add(rods(steel, list));
-        this.stand.add(rods(copper, magnets.map(u => [[u.x, 2 * u.r + 0.045, u.z], [u.x, 2 * u.r + 0.15, u.z], 0.052])));
-        this.stand.add(rods(dark, magnets.flatMap(u => [[[u.x, 2 * u.r + 0.002, u.z], [u.x, 2 * u.r + 0.17, u.z], 0.026],
-          [[u.x, 2 * u.r + 0.15, u.z], [u.x, 2 * u.r + 0.165, u.z], 0.056], [[u.x, 2 * u.r + 0.17, u.z], [u.x, top, u.z], 0.01]])));
-      }
-      this.slide = null;
-    },
-    // Fırlatıcının ucundaki halka ve ibre, attığı topla aynı renktedir.
-    tint(i) {
-      this.tints = this.tints || [1, 2].map(k => new AFRAME.THREE.MeshStandardMaterial({ color: root.Sahne.COLORS['c' + k], roughness: 0.4 }));
-      return this.tints[i];
-    },
     /* t: atıştan sonra geçen süre. Fırlatıcı topun çıktığı yerde kalır; yalnızca top üstüne geri dönecekse
        (düşey ve çok dik atış) dönüşünden hemen önce rayın üstünde çekilir. */
     retract(t) {
+      /* Yay boşalınca itici topla birlikte ileri fırlar, kolun ortasında titreyerek durur; sıfırlanınca yeniden kurulur. */
+      this.rig.children.forEach(({ userData: { push, spring, back } }, i) => {
+        const L = 0.12, go = this.speeds[i] * t, x = go < L ? go : L * (1 + 0.1 * Math.exp(-t * 16) * Math.sin((go - L) * 9));
+        push.position.x = x; spring.scale.x = (back + x) / back;
+      });
       const slide = this.returns.map(back => { const D = Math.min(0.8, back * 0.45); return back === Infinity ? 0 : smooth((t - back * 0.92 + D) / D); }), key = slide.join();
       if (key === this.slide) return;
       this.slide = key;
@@ -764,7 +558,7 @@
       this.earth.lookAt(eye);
       this.u.merkez.value.copy(eye);
       this.floor.position.set(eye.x, -lift, eye.z);
-      this.stones.position.y = this.stoneShadows.position.y = -lift;
+      if (this.planet !== 'dunya') { this.stones.lower(-lift); this.stones.update(eye, near && tall < 3, LANE); }
       this.floor.scale.setScalar(Math.max(u.ufuk.value * 1.05, up ? 700 + Math.hypot(eye.x - u.sahaMerkezi.value.x, eye.z - u.sahaMerkezi.value.y) : 0));
       this.blades.visible = near && Math.abs(lift) < 0.3 && this.planet === 'dunya';
       if (this.blades.visible) this.placeGrass(Math.round(eye.x / 2) * 2, Math.round(eye.z / 2) * 2);

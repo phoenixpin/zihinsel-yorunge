@@ -83,7 +83,7 @@
 ${tab('ust')}
 
 <main class="sahne" aria-label="Üç boyutlu deney sahnesi">
-  <a-scene id="sahne" embedded ortam atis-sahnesi tutma kalite xr-mode-ui="enabled: false" webxr="optionalFeatures: hand-tracking" renderer="antialias: true; colorManagement: true; foveationLevel: 1"
+  <a-scene id="sahne" embedded ortam atis-sahnesi tutma kalite xr-mode-ui="enabled: false" webxr="optionalFeatures: hand-tracking" renderer="antialias: true; colorManagement: true; foveationLevel: 0; highRefreshRate: false"
     light="defaultLightsEnabled: false" loading-screen="enabled: false" keyboard-shortcuts="enterVR: false">
     <a-entity gozlem-noktasi kumanda>
       <a-entity camera="fov: 60; near: 0.05; far: 8000000" look-controls="enabled: false; mouseEnabled: false; touchEnabled: false; magicWindowTrackingEnabled: false"></a-entity>
@@ -198,7 +198,7 @@ ${tab('sag')}
 </dialog>
 
 <dialog id="yardim" aria-labelledby="yardimBaslik">
-  <h2 id="yardimBaslik">Nasıl kullanılır?</h2>
+  <h2 id="yardimBaslik" tabindex="-1" autofocus>Nasıl kullanılır?</h2>
   <ol>
     <li>${tur === 'serbest' ? '' : `Hız okunu sarı halkasından tutup çek: ${tur === 'egik' ? 'hem hız hem açı değişir' : 'hız değişir'}. `}Direkteki sarı halkayı yukarı çekince yükselirsin.</li>
     <li>İstersen soldan yeri ve değerleri seç. Sayıyı kutuya yazabilir, oklarla değiştirebilir veya çizgiyi çekebilirsin. Yükseklik 100 km'ye, atmosfer sınırına kadar çıkar; kutuya "40 km" de yazabilirsin.</li>
@@ -213,7 +213,7 @@ ${tab('sag')}
         ['Sayı kutusunda ↑ ↓', 'Artır, azalt (Shift ile onda biri kadar)'], ['Çift tık', 'Bakışı ilk hâline döndür']].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`).join('')}
     </tbody>
   </table>
-  <p id="vrYardim" hidden><b>Gözlükte:</b> tetikle (çıplak elde baş ve işaret parmağını birleştirerek) düğmelere bas, sarı halkaları tut, yere tutup oraya git. A veya X başlatır, B veya Y paneli açar. Çubuğu yana itince dönersin.</p>
+  <p id="vrYardim" hidden><b>Gözlükte:</b> tetikle (çıplak elde baş ve işaret parmağını birleştirerek) düğmelere bas, sarı halkaları tut, yere tutup oraya git. A veya X, ya da yanındaki kırmızı düğme başlatır. Panel önünde kalırsa altındaki çubuktan tutup kenara çek; B veya Y kapatıp açar. Çubuğu yana itince dönersin.</p>
   <p class="kaynak">Dünya'nın uydu görüntüsü: Sentinel-2 cloudless, <a href="https://s2maps.eu">s2maps.eu</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017), CC BY 4.0. Bulutların yerleri: NASA GIBS, Suomi NPP/VIIRS, 19 Ağustos 2023. Mars: NASA/JPL/USGS. Ay: NASA/GSFC/Arizona State University.</p>
   <form method="dialog"><button id="yardimKapat">Kapat</button></form>
 </dialog>`);

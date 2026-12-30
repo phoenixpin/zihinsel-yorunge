@@ -5,7 +5,8 @@ const fs = require('node:fs'), path = require('node:path');
 const dir = path.join(__dirname, '..', 'assets', 'textures');
 const PAKET = {
   'gorseller.js': ['gok', 'cim'],                                        // her sayfada, önce
-  'gezegenler.js': ['ay', 'ay_gok', 'dunya', 'mars', 'mars_gok'],        // arkadan yüklenir
+  'yapi.js': ['tahta', 'tahta_n', 'metal', 'boya', 'beton'],             // yapıların yüzeyleri (tools/doku.js)
+  'gezegenler.js': ['ay', 'ay_gok', 'dunya', 'mars', 'mars_gok', 'kaya', 'kaya_n'], // arkadan yüklenir
   'genis/gok-genis.js': ['genis/gok_genis'],                             // yalnızca geniş ekranda
   'uydu/uydu-dunya.js': [0, 1, 2, 3, 4].map(i => 'uydu/dunya' + i),      // yükseğe çıkılınca
   'uydu/uydu-bulut.js': ['uydu/bulut0', 'uydu/bulut1'],
@@ -14,6 +15,7 @@ const PAKET = {
 };
 for (const [file, names] of Object.entries(PAKET)) {
   const lines = names.map(n => `  ${path.basename(n)}: 'data:image/jpeg;base64,${fs.readFileSync(path.join(dir, n + '.jpg')).toString('base64')}'`);
+  if (names.includes('kaya')) lines.push(`  kaya_bicim: 'data:application/octet-stream;base64,${fs.readFileSync(path.join(dir, 'kaya.bin')).toString('base64')}'`);
   fs.writeFileSync(path.join(dir, file), '/* tools/gorsel-gom.js ile üretildi; elle değiştirme. Kaynaklar: KAYNAK.md */\n' +
     `self.Gorseller = Object.assign(self.Gorseller || {}, {\n${lines.join(',\n')}\n});\ndocument.dispatchEvent(new Event('gorseller'));\n`);
 }
