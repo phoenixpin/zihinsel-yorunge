@@ -197,6 +197,8 @@ th { font-weight: 600; font-size: 13px; color: var(--soft); vertical-align: bott
 .irtifa { position: absolute; right: calc(var(--bos) + 16px); top: calc(var(--ust) + 14px); text-align: right; margin: 0; pointer-events: none; color: #fff; text-shadow: 0 1px 10px rgba(0,0,0,.75), 0 0 2px rgba(0,0,0,.7); transition: right .22s ease-out; }
 .irtifa b { display: block; font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; } .irtifa span { font-size: 16px; font-weight: 600; }
 #acilis { position: fixed; z-index: 4; left: 50%; top: 42%; transform: translate(-50%, -50%); margin: 0; padding: 9px 16px; border-radius: 8px; background: rgba(16,22,20,.85); font-weight: 600; pointer-events: none; }
+/* Saha açıldı ama görselleri iniyor: yazı topun önünden çekilir, ölçek yazısının altına iner. */
+#acilis.iniyor { left: calc(var(--sol) + 14px); top: calc(var(--ust) + 50px); transform: none; padding: 5px 10px; border-radius: 6px; font-size: 14px; font-weight: 400; }
 .ipucu-sahne { position: absolute; left: var(--sol); right: var(--bos); bottom: calc(var(--alt) + 12px); width: fit-content; margin: 0 auto; padding: 5px 11px; border-radius: 6px;
   font-size: 14px; background: rgba(16,22,20,.78); pointer-events: none; transition: opacity .6s; }
 .ipucu-sahne.sonuk { opacity: 0; }
@@ -260,7 +262,7 @@ dialog { color: var(--ink); }
   .oynat { flex-wrap: nowrap; gap: 8px; } .oynat #zaman { flex: 1 1 40px; min-width: 40px; } .baslat { min-width: 104px; } button { padding: 0 12px; } #zamanYazi { min-width: 0; font-size: 13px; }
   .sol, .sag { padding: 16px; overflow: visible; background: var(--zemin); }
   .sag { border-top: 1px solid var(--line); padding-bottom: 32px; }
-  .olcek { left: 10px; top: 10px; font-size: 12px; } .irtifa { right: 12px; top: 44px; } .irtifa b { font-size: 28px; } .irtifa span { font-size: 13px; } #acilis { top: 28dvh; } .ipucu-sahne { left: 0; right: 0; bottom: 8px; font-size: 12px; }
+  .olcek { left: 10px; top: 10px; font-size: 12px; } .irtifa { right: 12px; top: 44px; } .irtifa b { font-size: 28px; } .irtifa span { font-size: 13px; } #acilis { top: 28dvh; } #acilis.iniyor { left: 10px; top: 124px; font-size: 12px; } .ipucu-sahne { left: 0; right: 0; bottom: 8px; font-size: 12px; }
 }
 @media (max-width: 380px) { .ust { gap: 0 6px; } .ad { font-size: 13px; } .araclar button { padding: 0 5px; font-size: 13px; } #paylas .eylem button { padding: 0 9px; font-size: 13px; } }
 @media (max-width: 700px) and (orientation: portrait) { #paylas[open] { display: block; padding: 18px; } #karekod { width: min(100%, 320px, 46dvh); margin: 0 auto 12px; } .eylem button { padding: 0 11px; } #paylas p { margin-bottom: 9px; } }

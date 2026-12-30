@@ -75,7 +75,7 @@
       const THREE = AFRAME.THREE, s = side === 'left' ? -1 : 1, g = model.tips = new THREE.Group(), out = s > 0 ? 'left' : 'right', inn = s > 0 ? 'right' : 'left';
       const tip = (text, p, align, size = 0.0145) => { const t = root.Yazi.makeLabel(size, '#f2f5f2', 1024); t.write(text, align); t.position.copy(p); t.userData.at = p; t.renderOrder = 32; g.add(t); };
       if (hand) {
-        if (s > 0) { tip('Panele parmağınızla dokunun', new THREE.Vector3(0, 0.082, 0.02), 'center', 0.0165); tip('Uzaktan: iki parmağı birleştirip tutun', new THREE.Vector3(0, 0.062, 0.02), 'center', 0.0165); }
+        if (s > 0) { tip('Panele parmağınla dokun', new THREE.Vector3(0, 0.082, 0.02), 'center', 0.0165); tip('Uzaktan: iki parmağını birleştirip tut', new THREE.Vector3(0, 0.062, 0.02), 'center', 0.0165); }
         model.bones[model.names.indexOf('wrist')].add(g);
         return;
       }

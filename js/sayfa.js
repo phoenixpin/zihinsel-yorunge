@@ -217,4 +217,8 @@ ${tab('sag')}
   <p class="kaynak">Dünya'nın uydu görüntüsü: Sentinel-2 cloudless, <a href="https://s2maps.eu">s2maps.eu</a>, EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017), CC BY 4.0. Bulutların yerleri: NASA GIBS, Suomi NPP/VIIRS, 19 Ağustos 2023. Mars: NASA/JPL/USGS. Ay: NASA/GSFC/Arizona State University.</p>
   <form method="dialog"><button id="yardimKapat">Kapat</button></form>
 </dialog>`);
+
+  /* A-Frame kendi başına bırakılırsa bütün dosyaların, `async` görsellerin bile inmesini bekler. Sayfa okunur
+     okunmaz başlatılır: yavaş internette saha sade açılır, deney yapılabilir, görseller geldikçe giydirilir. */
+  document.addEventListener('DOMContentLoaded', () => root.AFRAME.emitReady());
 })(self);

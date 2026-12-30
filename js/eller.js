@@ -149,7 +149,8 @@
     if (root.VrModel) { ready(); return; }
     document.addEventListener('vrmodel', ready, { once: true });
     const xr = navigator.xr, fetch = () => scene.components.ortam.fetch('vr/vr');
-    const go = () => (scene.hasLoaded ? fetch() : scene.addEventListener('loaded', fetch, { once: true }));
+    // Sahanın görselleri önce insin; paket gelene kadar ışın ve düğmeler yine çalışır.
+    const go = () => (document.readyState === 'complete' && scene.hasLoaded ? fetch() : root.addEventListener('load', () => (scene.hasLoaded ? fetch() : scene.addEventListener('loaded', fetch, { once: true })), { once: true }));
     if (xr && xr.isSessionSupported) xr.isSessionSupported('immersive-vr').then(yes => { if (yes) go(); }, () => {});
   }
   root.Eller = { onde, load, Eldiven, Kumanda };

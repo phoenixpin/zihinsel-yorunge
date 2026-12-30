@@ -5,26 +5,26 @@
    Eski ve yeni dosyalar karışmaz: her dosya özetiyle birlikte (labels.js?v=1a2b3c4d) saklanır ve inen
    içerik özetiyle denetlenir. Yeni sürüm arkada iner; eskisinin dosyaları, açık sayfa kalmayınca silinir. */
 const DOSYALAR = [
-  ["index.html","8accd90d",3243],
-  ["simulations/dusey-atis.html","a3917629",2389],
-  ["simulations/egik-atis.html","33e8ad75",2392],
-  ["simulations/serbest-dusme.html","f14faabe",2454],
-  ["simulations/yatay-atis.html","7562f1aa",2389],
-  ["css/style.css","68180377",30086],
+  ["index.html","0dae3283",3243],
+  ["simulations/dusey-atis.html","8f01b4b7",2389],
+  ["simulations/egik-atis.html","452d080b",2392],
+  ["simulations/serbest-dusme.html","656d48fd",2454],
+  ["simulations/yatay-atis.html","53eb3263",2389],
+  ["css/style.css","44e7b670",30429],
   ["js/bulut.js","48d2c028",19990],
   ["js/cevrimdisi.js","8e2d678e",1996],
   ["js/charts.js","3d6a2baa",7277],
   ["js/cizgi.js","cdbb89ce",8291],
   ["js/controls.js","e7f7fc40",23609],
-  ["js/eller.js","77053302",10655],
+  ["js/eller.js","b6784622",10876],
   ["js/kalite.js","b3660dbb",2808],
-  ["js/kumanda.js","75c66327",16397],
+  ["js/kumanda.js","21d4a50b",16393],
   ["js/labels.js","4d8f5aef",3593],
-  ["js/ortam.js","24bab252",37147],
+  ["js/ortam.js","d35bd077",37221],
   ["js/paneller.js","1c834384",7350],
   ["js/paylas.js","ca9c29dd",3219],
   ["js/physics.js","351f1979",2142],
-  ["js/sayfa.js","2069f09e",17536],
+  ["js/sayfa.js","7341edfa",17860],
   ["js/scene.js","9bc27ec1",53693],
   ["js/ses.js","52579c79",2697],
   ["js/simulation.js","c8e7e307",11618],
@@ -64,7 +64,7 @@ async function indir(depo, yol, ozet) {
   const url = adres(yol, ozet);
   if (await depo.match(url)) return;
   for (const cache of ['default', 'reload']) {
-    const cevap = await fetch(url, { cache });
+    const cevap = await fetch(url, { cache, priority: 'low' }); // açık sayfanın istekleri öne geçsin
     if (cevap.ok && await ozetle(await cevap.clone().arrayBuffer()) === ozet) { await depo.put(url, cevap); return; }
   }
   throw new Error('İndirilemedi: ' + yol);

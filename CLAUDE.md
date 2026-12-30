@@ -54,7 +54,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Kraterleri iki zemin de `Uzay.KRATER` ile çizer; ayrı ayrı değiştirme.
 - Gölgelendiricide bölme ve kök geçersiz sayı (NaN) verebilir; bir tabloya yazmadan önce denetle (`bulut.js`, `temiz`). Tek geçersiz nokta ekranda kareye dönüşebilir.
 - Görseller `assets/textures/*.jpg`; sayfa bunları `gorseller.js`, `gezegenler.js` ve (yalnızca geniş ekranda) `genis/gok-genis.js` içinden okur. JPG değişince `node tools/gorsel-gom.js` çalıştır, kaynağı ve lisansı `KAYNAK.md`'ye yaz. Ay ve Mars ufkunu `tools/gezegen-gok.js` üretir.
-- Görsel dosyaları `async` yüklenir: yavaş internette saha görselsiz açılır, görsel gelince `ortam.js` `dress` giydirir. Sahneyi görsellere bekletme.
+- Görsel dosyaları `async` yüklenir: yavaş internette saha görselsiz açılır, görsel gelince `ortam.js` `dress` giydirir. Sahneyi görsellere bekletme. A-Frame kendi başına bırakılırsa bütün dosyaları bekler; `sayfa.js` sonundaki `emitReady` çağrısını kaldırma. Sınamak için görselleri geç veren yerel bir sunucu kullan.
 - A-Frame bileşen tanımında `get` kullanma: değer kayıt anında donar.
 - Ortam durağan kalmalı: hareketli arka plan, müzik ve gereksiz süs yok (teknik rehber, bölüm 3). Ses yalnızca atışta ve yere değmede çıkar, Ay'da hiç çıkmaz.
 - Sahnedeki yazılar koyu zeminli etikettir; renkler `scene.js` `COLORS` ve `INKS`, paneldeki karşılıkları `style.css` başındadır. Birini değiştirirsen diğerini de değiştir.

@@ -444,7 +444,7 @@
       const wide = P.genis && this.texture(P.genis, cover);
       const ready = P.gok in this.textures && this.textures[P.gok].ready;
       if (!wide || !ready) {
-        if (!ready) { if (note) note.hidden = false; dome.map = null; dome.color.set(P.bosRenk); dome.needsUpdate = true; }
+        if (!ready) { if (note) { note.hidden = false; note.className = 'iniyor'; note.textContent = 'Görseller iniyor…'; } dome.map = null; dome.color.set(P.bosRenk); dome.needsUpdate = true; }
         this.texture(P.gok, mine(t => { if (!(P.genis && this.textures[P.genis] && this.textures[P.genis].ready)) cover(t); }));
       }
       u.cim.value = this.blank; u.ort.value.set(0.2159, 0.2159, 0.2159);
