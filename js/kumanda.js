@@ -76,7 +76,7 @@
       const tip = (text, p, align, size = 0.0145) => { const t = root.Yazi.makeLabel(size, '#f2f5f2', 1024); t.write(text, align); t.position.copy(p); t.userData.at = p; t.renderOrder = 32; g.add(t); };
       if (hand) {
         if (s > 0) { tip('Panele parmağınla dokun', new THREE.Vector3(0, 0.082, 0.02), 'center', 0.0165); tip('Uzaktan: iki parmağını birleştirip tut', new THREE.Vector3(0, 0.062, 0.02), 'center', 0.0165); }
-        model.bones[model.names.indexOf('wrist')].add(g);
+        model.wrist.add(g);
         return;
       }
       const mid = name => new THREE.Box3().setFromObject(model.parts[name].node).getCenter(new THREE.Vector3()), at = (name, x, y, z = 0) => mid(name).add({ x: x * s, y, z });

@@ -241,8 +241,10 @@
       /* Ay'dan görünen Dünya: gerçekteki gibi yaklaşık 2° genişliğindedir. Güneş gözlemcinin
          arkasında olduğu için karşısındaki Dünya tam yuvarlak aydınlanır. */
       const size = 1000 * Math.tan(2 * RAD), az = 50 * RAD, el = 17 * RAD;
-      this.earth = new THREE.Mesh(new THREE.CircleGeometry(size / 2, 48), new THREE.MeshBasicMaterial({ depthWrite: false, depthTest: false, fog: false }));
-      this.earth.renderOrder = -9;
+      const far = new THREE.MeshBasicMaterial({ depthWrite: false, fog: false });
+      far.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z = gl_Position.w;'); }; // her şeyin arkasında
+      this.earth = new THREE.Mesh(new THREE.CircleGeometry(size / 2, 48), far);
+      this.earth.renderOrder = 2; // uzay.js'in gökyüzünden sonra
       this.earth.frustumCulled = false;
       this.earthAt = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)).multiplyScalar(990);
       this.earth.visible = false;

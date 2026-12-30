@@ -214,32 +214,34 @@
     // Kutunun yeri: (x, z) döşemede, yaw öğrencinin baktığı yön; kablo düzeneğin bağlantı kutusuna (to) gider.
     placeBox(h, x, z, yaw, to) {
       this.box.position.set(x, h, z); this.box.rotation.y = yaw;
-      this.empty(this.cable);
-      const y = h + 0.012, mid = (a, b, k) => a + (b - a) * k;
-      this.cable.add(tube(this.m.rubber, [[x, h + 0.9, z - 0.035], [x, h + 0.5, z - 0.05], [x + 0.02, h + 0.06, z - 0.07], [mid(x, to[0], 0.12), y, mid(z, to[1], 0.14)], [mid(x, to[0], 0.4) + 0.16, y, mid(z, to[1], 0.4) + 0.1], [mid(x, to[0], 0.7) - 0.1, y, mid(z, to[1], 0.7) + 0.12], [to[0], y, to[1] + 0.08], [to[0], h + 0.035, to[1]]], 0.0055, 72));
+      this.empty(this.cable); this.cable.position.y = h;
+      const y = 0.012, mid = (a, b, k) => a + (b - a) * k;
+      this.cable.add(tube(this.m.rubber, [[x, 0.9, z - 0.035], [x, 0.5, z - 0.05], [x + 0.02, 0.06, z - 0.07], [mid(x, to[0], 0.12), y, mid(z, to[1], 0.14)], [mid(x, to[0], 0.4) + 0.16, y, mid(z, to[1], 0.4) + 0.1], [mid(x, to[0], 0.7) - 0.1, y, mid(z, to[1], 0.7) + 0.12], [to[0], y, to[1] + 0.08], [to[0], 0.035, to[1]]], 0.0055, 72));
     },
 
     // ---- kule ----
-    // Yüksekliği ayara göre değişen iskele kule; 100 metrenin üstünde balonun taşıdığı döşeme
+    /* Yüksekliği ayara göre değişen iskele kule; 100 metrenin üstünde balonun taşıdığı döşeme. Bütün ölçüler
+       döşemenin üstüne göredir (y = 0 döşeme, yer aşağıda), grup h yüksekliğine konur. Yüksekliği köşelere yazma:
+       ekran kartının sayıları 100 km'de 8 mm'lik adımlarla ilerler, baş oynadıkça bütün döşeme titrer. */
     buildTower(h) {
-      this.empty(this.tower); this.legs = null;
+      this.empty(this.tower); this.legs = null; this.tower.position.y = h;
       if (!(h > 0)) return;
       const THREE = AFRAME.THREE, { DECK, KULE, BALON } = root.Ortam, { x0, x1, z0, z1 } = DECK, { steel, yellow, wood, dark } = this.m, tall = h > KULE;
       const M = (x, y, z, rx = 0, ry = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')).setPosition(x, y, z);
-      const legs = [], ropes = [], floors = h < 0.6 || tall ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.13) / (floors || 1);
+      const yer = -h, legs = [], ropes = [], floors = h < 0.6 || tall ? 0 : Math.max(1, Math.round(h / 2)), step = (h - 0.13) / (floors || 1);
       const xs = [x0 + 0.1, (x0 + x1) / 2, x1 - 0.1], zs = [z0 + 0.1, (z0 + z1) / 2, z1 - 0.1], cz = zs[1];
       const planks = new Tahtalar(5381), posts = [];
       if (!tall) for (const x of xs) for (const z of zs) if (x !== xs[1] || z !== zs[1]) {
-        posts.push([x, z]); legs.push([[x, 0.02, z], [x, h - 0.05, z], 0.045]);
-        if (h > 0.6) { legs.push([[x, 0, z], [x, 0.014, z], 0.1]); planks.add(0.62, 0.23, 0.045, M(x, 0.0225 - 0.03, z, 0, (x + z) % 0.3), 0.75); } // ayağın altındaki pabuç ve kalas
+        posts.push([x, z]); legs.push([[x, yer + 0.02, z], [x, -0.05, z], 0.045]);
+        if (h > 0.6) { legs.push([[x, yer, z], [x, yer + 0.014, z], 0.1]); planks.add(0.62, 0.23, 0.045, M(x, yer + 0.0225 - 0.03, z, 0, (x + z) % 0.3), 0.75); } // ayağın altındaki pabuç ve kalas
       }
       if (tall) {
-        for (const z of zs) legs.push([[xs[0], h - 0.15, z], [xs[2], h - 0.15, z], 0.06]);
-        for (const x of xs) legs.push([[x, h - 0.15, zs[0]], [x, h - 0.15, zs[2]], 0.06]);
+        for (const z of zs) legs.push([[xs[0], -0.15, z], [xs[2], -0.15, z], 0.06]);
+        for (const x of xs) legs.push([[x, -0.15, zs[0]], [x, -0.15, zs[2]], 0.06]);
       }
       // Her katta yatay kuşak, iki gözde birbirine ters çapraz ve direklerde bağlantı flanşı
       for (let k = 1; k <= floors; k++) {
-        const y = k * step, y0 = y - step;
+        const y = yer + k * step, y0 = y - step;
         for (const i of [0, 1]) {
           const [a, b] = (k + i) % 2 ? [i, i + 1] : [i + 1, i];
           for (const z of [zs[0], zs[2]]) legs.push([[xs[i], y, z], [xs[i + 1], y, z], 0.032], [[xs[a], y0, z], [xs[b], y, z], 0.024]);
@@ -250,14 +252,14 @@
       // Arka yüzdeki dik merdiven
       if (floors) {
         const x = x0 - 0.06, z = [0.95, 1.4], n = Math.floor((h - 0.1) / 0.3);
-        for (const q of z) legs.push([[x, 0, q], [x, h + 1.05, q], 0.021]);
-        for (let k = 1; k <= n; k++) legs.push([[x, k * 0.3, z[0]], [x, k * 0.3, z[1]], 0.0135]);
-        for (let y = 2; y < h; y += 4) for (const q of z) legs.push([[x, y, q], [x0 + 0.1, y, q], 0.012]);
+        for (const q of z) legs.push([[x, yer, q], [x, 1.05, q], 0.021]);
+        for (let k = 1; k <= n; k++) legs.push([[x, yer + k * 0.3, z[0]], [x, yer + k * 0.3, z[1]], 0.0135]);
+        for (let y = yer + 2; y < 0; y += 4) for (const q of z) legs.push([[x, y, q], [x0 + 0.1, y, q], 0.012]);
       }
 
       // Döşeme: 22 cm'lik kalaslar, uçları sac çemberli; altında çelik taşıyıcılar
       const T = 0.045, W = 0.2222, rows = Math.round((z1 - z0) / W), hoops = [], hoop = new THREE.BoxGeometry(1, 1, 1);
-      const lay = (a, b, z) => { const y = h - T / 2 - 0.0018 * planks.rnd(); planks.add(b - a - 0.006, W - 0.006, T, M((a + b) / 2, y, z)); for (const x of [a + 0.024, b - 0.024]) if (planks.rnd() < 0.72) hoops.push([x, y, z]); };
+      const lay = (a, b, z) => { const y = -T / 2 - 0.0018 * planks.rnd(); planks.add(b - a - 0.006, W - 0.006, T, M((a + b) / 2, y, z)); for (const x of [a + 0.024, b - 0.024]) if (planks.rnd() < 0.72) hoops.push([x, y, z]); };
       const cut = [-4.18, -2.95, -1.72];
       for (let r = 0; r < rows; r++) {
         const z = z0 + (r + 0.5) * W;
@@ -266,25 +268,25 @@
       const bands = new THREE.InstancedMesh(hoop, this.m.band, hoops.length), m4 = new THREE.Matrix4();
       hoops.forEach(([x, y, z], i) => bands.setMatrixAt(i, m4.makeScale(0.019, T + 0.0014, W - 0.005).setPosition(x, y, z)));
       bands.receiveShadow = true; bands.computeBoundingSphere();
-      const beams = [x0 + 0.12, ...cut, x1 - 0.12].map(x => [[x, h - T - 0.026, z0 + 0.02], [x, h - T - 0.026, z1 - 0.02], 0.024]);
+      const beams = [x0 + 0.12, ...cut, x1 - 0.12].map(x => [[x, -T - 0.026, z0 + 0.02], [x, -T - 0.026, z1 - 0.02], 0.024]);
 
       /* Korkuluk: sarı boyalı borular, birleşim yerlerinde çelik manşon, diplerinde taban sacı. Atış yönünde
          düzeneğin geçtiği yer (gap) açıktır; merdiven başında zincir vardır. */
       const rail = [], sleeve = [], plates = [], gap = [-1.25, 0.6], gate = [0.85, 1.5], e = 0.05, X0 = x0 + e, X1 = x1 - e, Z0 = z0 + e, Z1 = z1 - e, r = 0.0212;
-      const post = (x, z) => { rail.push([[x, h, z], [x, h + 1.1, z], r]); plates.push([x, z]); for (const y of [0.55, 1.1]) sleeve.push([[x, h + y - 0.03, z], [x, h + y + 0.03, z], 0.0275]); };
+      const post = (x, z) => { rail.push([[x, 0, z], [x, 1.1, z], r]); plates.push([x, z]); for (const y of [0.55, 1.1]) sleeve.push([[x, y - 0.03, z], [x, y + 0.03, z], 0.0275]); };
       for (const x of [X0, (x0 + x1) / 2, X1]) { post(x, Z0); post(x, Z1); }
       for (const z of [gap[1], (z1 + gap[1]) / 2, gap[0]]) post(X1, z);
       for (const z of [gate[0], gate[1], (gate[1] + z1) / 2]) post(X0, z);
-      for (const y of [h + 0.55, h + 1.1]) {
+      for (const y of [0.55, 1.1]) {
         for (const z of [Z0, Z1]) rail.push([[X0, y, z], [X1, y, z], r]);
         rail.push([[X0, y, Z0], [X0, y, gate[0]], r], [[X0, y, gate[1]], [X0, y, Z1], r], [[X1, y, gap[1]], [X1, y, Z1], r], [[X1, y, Z0], [X1, y, gap[0]], r]);
         const chain = []; for (let i = 0; i <= 10; i++) { const k = i / 10; chain.push([X0, y - 0.02 - 0.36 * k * (1 - k), gate[0] + (gate[1] - gate[0]) * k]); }
         this.tower.add(tube(dark, chain, 0.0055, 24));
       }
-      this.tower.add(blocks(yellow, plates.map(([x, z]) => [0.1, 0.008, 0.1, x, h + 0.004, z, 0.002])),
-        rods(dark, plates.flatMap(([x, z]) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [[x + a * 0.036, h + 0.007, z + b * 0.036], [x + a * 0.036, h + 0.017, z + b * 0.036], 0.0075]))));
+      this.tower.add(blocks(yellow, plates.map(([x, z]) => [0.1, 0.008, 0.1, x, 0.004, z, 0.002])),
+        rods(dark, plates.flatMap(([x, z]) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [[x + a * 0.036, 0.007, z + b * 0.036], [x + a * 0.036, 0.017, z + b * 0.036], 0.0075]))));
       // Süpürgelik: ayağa takılan şeyin aşağı düşmesini önleyen tahta
-      const kick = (a, b, side) => planks.add(b - a, 0.15, 0.025, M(side === 'z0' || side === 'z1' ? (a + b) / 2 : side === 'x0' ? x0 + 0.015 : x1 - 0.015, h + 0.078, side === 'z0' ? z0 + 0.015 : side === 'z1' ? z1 - 0.015 : (a + b) / 2,
+      const kick = (a, b, side) => planks.add(b - a, 0.15, 0.025, M(side === 'z0' || side === 'z1' ? (a + b) / 2 : side === 'x0' ? x0 + 0.015 : x1 - 0.015, 0.078, side === 'z0' ? z0 + 0.015 : side === 'z1' ? z1 - 0.015 : (a + b) / 2,
         side === 'z0' ? -Math.PI / 2 : Math.PI / 2, side === 'x0' ? -Math.PI / 2 : side === 'x1' ? Math.PI / 2 : 0), 0.9);
       kick(x0, cut[1], 'z0'); kick(cut[1], x1, 'z0'); kick(x0, cut[1], 'z1'); kick(cut[1], x1, 'z1');
       kick(z0 + 0.03, gate[0], 'x0'); kick(gate[1], z1 - 0.03, 'x0'); kick(gap[1], z1 - 0.03, 'x1');
@@ -300,7 +302,7 @@
        çubuk vardır. Hava inceldikçe gaz genleşir; balon aşağıda dar ve uzun, yukarıda geniş ve yuvarlaktır. */
     buildBalloon(h, ropes) {
       const THREE = AFRAME.THREE, { x0, x1, z0, z1 } = root.Ortam.DECK, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, k = smooth(h / 35000);
-      const bar = h + 14, neck = h + 17, r = 5.5 + 19 * k, tall = r * (2.5 - 0.75 * k), away = r + 2.5;
+      const bar = 14, neck = 17, r = 5.5 + 19 * k, tall = r * (2.5 - 0.75 * k), away = r + 2.5;
       const outline = [];
       for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * Math.PI; outline.push(new THREE.Vector2(Math.max(0.05, r * Math.sin(a) ** (1 + 0.6 * (1 - t))), tall * (1 - Math.cos(a)) / 2)); }
       // İnce plastik zar: dilimlerin kaynak yerleri ve taşıyıcı şeritler boyuna çizgiler oluşturur.
@@ -315,7 +317,7 @@
       const shape = new THREE.LatheGeometry(outline, 112);
       for (const side of [-1, 1]) {
         const z = cz + side * away, edge = side < 0 ? z0 + 0.1 : z1 - 0.1;
-        for (const x of [x0 + 0.1, x1 - 0.1]) ropes.push([[x, h, edge], [cx, bar, z], 0.018]);
+        for (const x of [x0 + 0.1, x1 - 0.1]) ropes.push([[x, 0, edge], [cx, bar, z], 0.018]);
         ropes.push([[cx, bar, z], [cx, neck, z], 0.03]);
         const balloon = new THREE.Mesh(shape, skin);
         balloon.position.set(cx, neck, z);

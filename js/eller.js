@@ -82,10 +82,14 @@
     constructor(parent, side) {
       const THREE = AFRAME.THREE, m = root.VrModel.el[side], M = i => new THREE.Matrix4().fromArray(m.ters, i * 16);
       this.names = m.ek;
-      this.bones = m.ek.map(() => { const b = new THREE.Bone(); b.matrixAutoUpdate = false; return b; });
+      /* Kemikler sahneye eklenmez: yerleri elin kendi uzayındadır, yüzey de orada bükülür (detached). Dünyadaki
+         yerleriyle hesaplansaydı yüksekte ekran kartının sayıları yetmez, el titrer ve biçimi bozulurdu. */
+      this.bones = m.ek.map(() => new THREE.Bone());
       this.mesh = new THREE.SkinnedMesh(surface(m, true), skin('arazi'));
+      this.mesh.bindMode = THREE.DetachedBindMode;
       this.mesh.frustumCulled = false; this.mesh.renderOrder = 25;
-      this.group = new THREE.Group(); this.group.add(this.mesh, ...this.bones);
+      this.wrist = new THREE.Group(); this.wrist.matrixAutoUpdate = false; // bileğe bağlı parçalar: halka, kol, ipuçları
+      this.group = new THREE.Group(); this.group.add(this.mesh, this.wrist);
       parent.add(this.group);
       this.mesh.bind(new THREE.Skeleton(this.bones, m.ek.map((_, i) => M(i))), new THREE.Matrix4());
       // Uzay eldiveninin bilek halkası: kilitli metal bilezik
@@ -96,7 +100,7 @@
       ring.scale.set(1, 0.8, 1); ring.position.set(0, -0.001, 0.0135);
       this.sleeve = new THREE.Mesh(cuff(), onde(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, vertexColors: true, transparent: true, side: THREE.DoubleSide, map: weave() })));
       this.sleeve.renderOrder = 24; this.sleeve.frustumCulled = false;
-      this.bones[m.ek.indexOf('wrist')].add(ring, this.sleeve);
+      this.wrist.add(ring, this.sleeve);
       this.shiny = [metal, band];
     }
     dress(planet, env) {
@@ -112,7 +116,7 @@
     // joints: gözlüğün izlediği eklemler. Bir eklem bile görünmüyorsa el çizilmez.
     update(joints) {
       const ok = this.group.visible = this.names.every(n => joints[n] && joints[n].visible);
-      if (ok) this.names.forEach((n, i) => { this.bones[i].matrix.copy(joints[n].matrix); this.bones[i].matrixWorldNeedsUpdate = true; });
+      if (ok) { this.names.forEach((n, i) => this.bones[i].matrixWorld.copy(joints[n].matrix)); this.wrist.matrix.copy(joints.wrist.matrix); this.wrist.matrixWorldNeedsUpdate = true; }
       return ok;
     }
   }
@@ -148,9 +152,14 @@
   function load(scene, ready) {
     if (root.VrModel) { ready(); return; }
     document.addEventListener('vrmodel', ready, { once: true });
-    const xr = navigator.xr, fetch = () => scene.components.ortam.fetch('vr/vr');
-    // Sahanın görselleri önce insin; paket gelene kadar ışın ve düğmeler yine çalışır.
-    const go = () => (document.readyState === 'complete' && scene.hasLoaded ? fetch() : root.addEventListener('load', () => (scene.hasLoaded ? fetch() : scene.addEventListener('loaded', fetch, { once: true })), { once: true }));
+    const xr = navigator.xr;
+    /* Sahanın görselleri önce insin; paket gelene kadar ışın ve düğmeler yine çalışır. Sayfa ile sahnenin hangisinin
+       önce hazır olacağı belli değildir, her biri ayrı beklenir. */
+    const go = () => {
+      if (document.readyState !== 'complete') root.addEventListener('load', go, { once: true });
+      else if (!scene.hasLoaded) scene.addEventListener('loaded', go, { once: true });
+      else scene.components.ortam.fetch('vr/vr');
+    };
     if (xr && xr.isSessionSupported) xr.isSessionSupported('immersive-vr').then(yes => { if (yes) go(); }, () => {});
   }
   root.Eller = { onde, load, Eldiven, Kumanda };

@@ -53,6 +53,7 @@
       this.hot = null; this.held = null;
       this.ray = new THREE.Raycaster();
       this.touch = matchMedia('(pointer: coarse)').matches;
+      this.span = this.touch ? 76 : 58; // halkanın ekrandaki eni (piksel)
     },
 
     // Tutulacak yerleri günceller. Sahne her karede, oklar çizildikten sonra çağırır.
@@ -68,9 +69,9 @@
         } else {
           const i = Number(k.id[1]), b = view.balls[i], now = sim.at(0, i), S = view.scaleAt(b.x0, p.h, b.z0), held = this.held && this.held.id === k.id;
           on = ready && b.on && view.show.velocity && now.speed > 0;
-          // Çok yüksekten atışta ok kısacık kalır; halka yine de tutulabilecek kadar uzakta durur.
-          const unit = held ? this.held.unit : Math.max(S * view.vScale, 0.6 * S / now.speed);
-          k.reach = unit / (S * view.vScale);
+          // Halka okun ucundadır. İkinci top çok daha hızlıysa ok kısa kalır; halka yine de tutulabilecek kadar uzakta durur.
+          const unit = held ? this.held.unit : Math.max(S * view.setScale, 0.6 * S / now.speed);
+          k.reach = unit / (S * view.setScale);
           if (on) k.at.copy(b.v.position).add({ x: now.vx * unit, y: now.vy * unit, z: 0 });
         }
         k.on = k.sprite.visible = on;
@@ -80,7 +81,7 @@
         if (k.sprite.material.map !== map) { k.sprite.material.map = map; k.sprite.material.needsUpdate = true; }
         k.sprite.position.copy(k.at);
         const d = Math.hypot(k.at.x - e.x, k.at.y - e.y, k.at.z - e.z);
-        k.size = vr ? d * 0.075 : this.pixels(d) * (this.touch ? 76 : 58);
+        k.size = vr ? d * 0.075 : this.pixels(d) * this.span;
         k.sprite.scale.setScalar(k.size * (hot ? 1.12 : pulse));
       }
       const h = this.knobs[2], shown = h.sprite.visible && view.view !== 'yan', value = this.pending ?? p.h;
