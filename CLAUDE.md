@@ -96,4 +96,4 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 
 Yayın: https://phoenixpin.github.io/zihinsel-yorunge/ (`main` dalına gönderilen her kayıt birkaç dakikada yayına girer). Depo herkese açıktır: kişisel bilgi ve Word rehberi eklenmez.
 
-Tahmin ve soru ekranları yapılmayacak (kullanıcının kararı). Meta Quest 3'te 30 Aralık 2026'da denendi; yükseklerde titreyen görüntü ve sapıtan hız okları düzeltildi, kullanıcı 31 Aralık'taki denemesini başarılı buldu. Giriş sayfasından doğrudan VR'a geçiş yalnızca taklitte sınandı, gözlükte denenmeli. Henüz yok: gerçek telefonda deneme.
+Tahmin ve soru ekranları yapılmayacak (kullanıcının kararı). Meta Quest 3'te 30 Aralık 2026'da denendi; yükseklerde titreyen görüntü ve sapıtan hız okları düzeltildi, kullanıcı 31 Aralık'taki denemesini başarılı buldu. Giriş sayfasından doğrudan VR'a geçişi ve okların siyah çerçevesini de aynı gün gözlükte deneyip beğendi. Henüz yok: gerçek telefonda deneme.

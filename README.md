@@ -125,7 +125,7 @@ Panelde kutucuğu olan ölçüme basınca oku sahnede gizlenir, yeniden basınca
 
 **Ders kaydı için:** Ayarlar menüsünün altında sürüm ve o gün gözlükte geçen süreler yazar. Süreler yalnızca o cihazda durur, ad içermez, bir yere gönderilmez.
 
-Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir pusun ardında olur. VR kısmı Meta Quest 3'te (30 ve 31 Aralık 2026) ve bilgisayarda taklit aracıyla (IWER) denendi. Giriş sayfasından doğrudan geçiş henüz yalnızca taklitle denendi.
+Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir pusun ardında olur. VR kısmı Meta Quest 3'te (30 ve 31 Aralık 2026) ve bilgisayarda taklit aracıyla (IWER) denendi. Giriş sayfasından doğrudan geçiş de gözlükte denendi.
 
 ## Görseller
 
