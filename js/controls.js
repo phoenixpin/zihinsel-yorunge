@@ -391,6 +391,7 @@
 
   sim.onChange(what => {
     if (scene.is && scene.is('vr-mode')) return; // sayfa görünmüyor; VR'da panel çizilir
+    if (sim.params.tur !== tur) return; // gözlükten başka bir atışta çıkıldı, onun sayfası açılıyor (exit-vr)
     if (what !== 'tick') everything();
     else if (sim.state === 'calisiyor') readouts();
     else scaleNote(); // yaklaşınca büyütme değişir
