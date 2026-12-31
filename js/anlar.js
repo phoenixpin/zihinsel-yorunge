@@ -8,12 +8,11 @@
   class Anlar {
     // view: atis-sahnesi (scene.js)
     constructor(view) {
-      const { COLORS, INKS } = root.Sahne, arrow = (k, order) => root.Vektor.makeArrow(COLORS[k], order);
+      const { COLORS, INKS } = root.Sahne, arrow = (k, order) => root.Vektor.makeArrow(COLORS[k], order, true);
       this.view = view; this.group = new AFRAME.THREE.Group(); this.list = [];
       this.marks = [0, 1, 2, 3].map(() => {
         const m = { letter: root.Yazi.makeLabel(1, '#ffffff', 128), v: arrow('v', 6.6), vx: arrow('vx', 6.3), vy: arrow('vy', 6.3), a: arrow('a', 6.6) };
         this.group.add(...Object.values(m));
-        OKLAR.forEach(k => m[k].children.forEach(c => { c.material.opacity = 0.7; })); // geride kalan oklar, topunkilerden soluktur
         return { ...m, at: new AFRAME.THREE.Vector3() };
       });
       this.radius = root.Yazi.makeLabel(1, INKS.c4);
@@ -84,10 +83,10 @@
         put(m.letter, v[0] * k, v[1] * k, 0, 0);
       } else { const side = compare ? 1 : -1; put(m.letter, 0, 0, side * (rr + 0.6 + 0.8 * m.slot), 0.5); }
       if (!frozen) return;
-      const long = S * view.vScale, dx = s.vx * long, dy = s.vy * long, ay = s.ay * root.Sahne.A_SCALE * S;
+      const { thick } = root.Vektor, long = S * view.vScale, dx = s.vx * long, dy = s.vy * long, ay = s.ay * root.Sahne.A_SCALE * S;
       if (planar) {
         for (const o of ['v', 'vx', 'vy']) put(m[o], 0, 0, 0, 0);
-        arrow(m.v, dx, dy, show.velocity); arrow(m.vx, dx, 0, show.vx, 1.25); arrow(m.vy, 0, dy, show.vy, 1.25);
+        arrow(m.v, dx, dy, show.velocity); arrow(m.vx, dx, 0, show.vx, thick(dy, S)); arrow(m.vy, 0, dy, show.vy, thick(dx, S));
         put(m.a, 0, 0, -rr - 0.45, 0);
       } else {
         const side = compare ? -1 : 1;

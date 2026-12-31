@@ -434,10 +434,10 @@
         /* Oklar cismin merkezinden çıkar (yönleri: axes). Bileşenler uçuş boyunca görünür: tepe noktasında vᵧ
            sıfıra iner, vₓ hiç değişmez. O anda vₓ hız okuyla üst üstedir; biraz kalınlaşıp çevresinden görünür. */
         const dx = now.vx * long, dy = now.vy * long, sgn = dy >= 0 ? 1 : -1;
-        const parts = flying && (i === 0 || four), thick = u => 1 + 0.9 * clamp(1 - Math.abs(u) / (0.7 * S), 0, 1);
+        const parts = flying && (i === 0 || four), { thick } = root.Vektor;
         for (const o of [b.v, b.vx, b.vy]) put(o, 0, 0, 0, 0);
         arrow(b.v, dx, dy, flying && show.velocity);
-        arrow(b.vx, dx, 0, parts && show.vx, thick(dy)); arrow(b.vy, 0, dy, parts && show.vy, thick(dx));
+        arrow(b.vx, dx, 0, parts && show.vx, thick(dy, S)); arrow(b.vy, 0, dy, parts && show.vy, thick(dx, S));
         label(b.vText, speed, flying && show.velocity && !four && !(compare && !moving), 'left'); { const k = this.knobRoom(i, S), q = k && !pulled ? knobs[i].reach : 1; put(b.vText, dx * q, dy * q, Math.max(0.25, k), k ? 0.1 * sgn : 0.4 * sgn); }
         label(b.vxText, 'v_{x}', b.vx.visible && i === 0 && Math.abs(dx) > 0.3 * S, 'left'); put(b.vxText, dx, 0, 0.2, -0.45 * sgn);
         label(b.vyText, 'v_{y}', b.vy.visible && i === 0 && Math.abs(dy) > 0.3 * S, 'right'); put(b.vyText, 0, dy, -0.2, 0.3 * sgn);
