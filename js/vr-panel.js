@@ -257,7 +257,7 @@
       this.row(YER, 'yer', 24, 112, 720, 70, p.gravity, v => eye.blink(() => sim.set('gravity', v)), 32);
 
       const b = this.who, rows = [];
-      if (p.tur !== 'serbest' && !(p.tur === 'yatay' && b)) rows.push([b && p.tur === 'dusey' ? 'v0b' : 'v0', 'İlk hız', ' m/s']);
+      if (p.tur !== 'serbest' && !(p.tur === 'yatay' && b)) rows.push([b ? 'v0b' : 'v0', 'İlk hız', ' m/s']);
       if (p.tur === 'egik' || four) rows.push([b ? 'angleB' : 'angle', four ? 'Eğik atışın açısı' : 'Atış açısı', '°']);
       rows.push(['h', sim.min('h') ? 'Yükseklik' : 'Başlangıç yüksekliği', ' m'], [b ? 'm2' : 'm1', 'Kütle', ' kg']);
       let y = 200;

@@ -62,6 +62,16 @@ near('atılan ve bırakılan aynı anda düşer', yatay.duration(0), yatay.durat
 near('bırakılan yatayda ilerlemez', yatay.range(1), 0, 0);
 const iki = new Deney({ tur: 'egik', angle: 30, angleB: 60, compare: true });
 near('30° ve 60° aynı menzil', iki.range(0), iki.range(1), 1e-9);
+// Eğik atışta iki topun hızı ayrı değişkendir: birini değiştirmek ötekini değiştirmez
+{
+  const e = new Deney({ tur: 'egik' }); e.set('compare', true); e.set('v0', 33); near('ikinci topun hızı yerinde', e.launch(1).v0, 20, 0);
+  e.set('v0b', 12); near('birinci topun hızı yerinde', e.launch(0).v0, 33, 0); near('ikinci topun menzili kendi hızıyla', e.range(1), 12 * 12 * Math.sin(120 * Math.PI / 180) / 9.81, 1e-9);
+  e.set('compare', false); e.set('v0', 25); e.set('compare', true); near('ayarlanan hız top çıkıp girince kalır', e.launch(1).v0, 12, 0);
+  e.set('v0', 1400); e.set('v0b', 5000); e.set('gravity', 'ay'); near('ikinci topun hız sınırı', e.params.v0b, 569, 0); e.restore(); assert.equal(e.changed, false); assert.equal(e.params.v0b, 20);
+  // Top henüz eklenmemişken aynı hızda bekler; hiz2 yazmayan eski bağlantı da aynı deneyi açar
+  e.set('v0', 30); e.set('compare', true); near('eklenince aynı hızda başlar', e.launch(1).v0, 30, 0);
+  const eski = new Deney({ tur: 'egik' }); eski.fromQuery('?yer=dunya&hiz=25&aci=5&yukseklik=0&ikinci=1&aci2=85&kutle2=1'); near('eski bağlantı', eski.launch(1).v0, 25, 0); eski.set('v0', 40); near('eski bağlantıda da ayrı', eski.launch(1).v0, 25, 0);
+}
 near('erken düşen cisim yerde kalır', iki.at(iki.T, 0).y, 0, 1e-9);
 // Tepe noktasında durma: düşey hız sıfır, ivme −g; sonra devam edilebilir
 const tepe = new Deney({ tur: 'dusey', stopTop: true });
@@ -141,7 +151,7 @@ for (const tur of ['serbest', 'dusey', 'yatay', 'egik', 'dort']) {
 }
 // Paylaşılan bağlantı: gidip gelen deney aynıdır, bozuk adres deneyi bozamaz
 const PAYLAS = [['serbest', { gravity: 'ay', h: 12.5, m1: 3, compare: true, m2: 7 }], ['dusey', { gravity: 'mars', v0: 862, h: 40000, stopTop: true, rate: 20 }],
-  ['dusey', { v0: 33.5, compare: true, v0b: 60, m2: 4 }], ['yatay', { v0: 1400, h: 100000, compare: true }], ['egik', { v0: 25, angle: 5, h: 0, compare: true, angleB: 85, rate: 0.25 }], ['egik', {}], ['dort', { gravity: 'ay', v0: 22, angle: 30, h: 40, m1: 2 }]];
+  ['dusey', { v0: 33.5, compare: true, v0b: 60, m2: 4 }], ['yatay', { v0: 1400, h: 100000, compare: true }], ['egik', { v0: 25, angle: 5, h: 0, compare: true, angleB: 85, rate: 0.25 }], ['egik', { v0: 40, compare: true, v0b: 12.5, angleB: 45, m2: 3 }], ['egik', {}], ['dort', { gravity: 'ay', v0: 22, angle: 30, h: 40, m1: 2 }]];
 for (const [tur, params] of PAYLAS) {
   const a = new Deney({ tur }); a.set('gravity', params.gravity || 'dunya'); for (const k in params) a.set(k, params[k]);
   const b = new Deney({ tur, gravity: 'mars' }), q = a.toQuery(); b.fromQuery('?' + q);

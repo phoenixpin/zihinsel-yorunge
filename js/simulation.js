@@ -10,7 +10,7 @@
     serbest: { v0: 0, angle: 0, h: 20, m2: 10 },
     dusey: { v0: 15, angle: 90, h: 0, v0b: 20 },
     yatay: { v0: 10, angle: 0, h: 20, v0b: 0 },
-    egik: { v0: 20, angle: 45, h: 0, angleB: 60 },
+    egik: { v0: 20, angle: 45, h: 0, v0b: 20, angleB: 60 },
     dort: { v0: 15, angle: 45, h: 20, compare: true }
   };
   /* "Dört atış bir arada": aynı yerden, aynı anda ve aynı süratle. Eğik atış başta durur, çünkü ölçümler ve
@@ -24,7 +24,7 @@
   const RATES = [0.25, 0.5, 1, 5, 20];
   const ADRES = { gravity: 'yer', v0: 'hiz', angle: 'aci', h: 'yukseklik', m1: 'kutle', v0b: 'hiz2', angleB: 'aci2', m2: 'kutle2' };
   const KENDI = { serbest: ['h'], dusey: ['v0', 'h'], yatay: ['v0', 'h'], egik: ['v0', 'angle', 'h'], dort: ['v0', 'angle', 'h'] };
-  const IKINCI = { serbest: ['m2'], dusey: ['v0b', 'm2'], yatay: ['m2'], egik: ['angleB', 'm2'], dort: [] };
+  const IKINCI = { serbest: ['m2'], dusey: ['v0b', 'm2'], yatay: ['m2'], egik: ['v0b', 'angleB', 'm2'], dort: [] };
 
   class Deney {
     constructor(params) {
@@ -211,7 +211,11 @@
     set(key, value) {
       if (typeof value === 'number' && /^(h|v0b?|m[12])$/.test(key)) value = Math.max(0, Math.min(value, this.max(key))); // sınır hiçbir yoldan aşılmaz
       if (this.params[key] === value) return;
-      this.params[key] = value;
+      /* Eğik atışta ikinci topun hızı ayrı bir değişkendir. Yalnızca top henüz eklenmemişken birincinin hızını izler: eklenince
+         iki top önce aynı hızda ve farklı açıdadır. hiz2 yazmayan eski bağlantılar da bu sayede aynı deneyi açar. */
+      const p = this.params;
+      if (key === 'v0' && p.tur === 'egik' && !p.compare && p.v0b === p.v0) p.v0b = value;
+      p[key] = value;
       // Yer çekimi azalınca hız sınırı da düşer.
       if (key === 'gravity') for (const k of ['v0', 'v0b']) if (this.params[k] > this.max(k)) this.params[k] = this.max(k);
       if (key !== 'rate' && key !== 'stopTop') { this.t = this.reach = 0; this.state = 'hazir'; }

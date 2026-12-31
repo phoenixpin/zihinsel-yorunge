@@ -52,7 +52,7 @@
   const ESAN = check('esan', 'Aynı anı birleştiren çizgiler');
   const IKINCI = {
     serbest: ['Farklı kütleli ikinci top', '', ESAN], dusey: ['Farklı hızla atılan ikinci top', number('ilkHiz2', 'İlk hızı', 'm/s', 5, 30, 2)],
-    yatay: ['Aynı anda bırakılan ikinci top', '', ESAN], egik: ['Farklı açıyla atılan ikinci top', slider('aci2', 'Atış açısı', 5, 90, 2)]
+    yatay: ['Aynı anda bırakılan ikinci top', '', ESAN], egik: ['Farklı hız veya açıyla atılan ikinci top', number('ilkHiz2', 'İlk hızı', 'm/s', 5, 30, 2) + slider('aci2', 'Atış açısı', 5, 90, 2)]
   }[tur];
 
   // Panelin içindeki kapatma düğmesi ve kapanınca yerinde kalan sekme

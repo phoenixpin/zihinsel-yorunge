@@ -45,7 +45,7 @@ Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla is
 | `serbest-dusme.html` | yükseklik | farklı kütleli |
 | `dusey-atis.html` | ilk hız, başlangıç yüksekliği | farklı ilk hızlı |
 | `yatay-atis.html` | ilk hız, yükseklik | aynı anda serbest bırakılan |
-| `egik-atis.html` | ilk hız, açı (5–90°), başlangıç yüksekliği | farklı açılı |
+| `egik-atis.html` | ilk hız, açı (5–90°), başlangıç yüksekliği | ilk hızı ve açısı ayrı ayarlanan |
 | `dort-atis.html` | ilk hız, eğik atışın açısı, yükseklik | dört top birden: eğik, yatay, düşey atılan ve bırakılan |
 
 Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve eğik atış, istenirse tepe noktasında kendiliğinden durur.

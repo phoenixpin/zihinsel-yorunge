@@ -447,7 +447,7 @@
 
       // Adlar yalnızca iki cisim karşılaştırılırken gerekir.
       const start = sim.launch(i), same = four || sim.params.m1 === sim.params.m2;
-      const tag = { serbest: '', dusey: root.Yazi.kisa(start.v0) + ' m/s', yatay: i ? 'Bırakılan' : 'Atılan', egik: start.angle + '°', dort: root.Deney.DORT[i].split(' ')[0] }[tur];
+      const tag = { serbest: '', dusey: root.Yazi.kisa(start.v0) + ' m/s', yatay: i ? 'Bırakılan' : 'Atılan', egik: (sim.params.v0 === sim.params.v0b ? '' : root.Yazi.kisa(start.v0) + ' m/s, ') + start.angle + '°', dort: root.Deney.DORT[i].split(' ')[0] }[tur];
       const landed = !flying && planar && i % 3 ? 0.95 : 0; // aynı yere düşen iki cismin adı üst üste binmesin
       label(b.name, tag + (tag && same ? '' : (tag ? ', ' : '') + root.Yazi.kisa(start.m) + ' kg'), on && compare && !(planar && !moving), 'center');
       if (planar) put(b.name, 0, 0, 0, flying && now.vy > 0 ? -rr - 0.7 : rr + 0.7 + landed);

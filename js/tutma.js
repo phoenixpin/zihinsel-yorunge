@@ -189,7 +189,7 @@
         else if (H.last) len = H.last > most * 0.5 ? most : H.last;
         len = clamp(len, 0, most); H.last = len;
         const raw = len / H.unit, q = raw < 100 ? 1 : raw < 1000 ? 5 : 10, speed = clamp(Math.round(raw / q) * q, 5, sim.max('v0'));
-        sim.set(i && tur === 'dusey' ? 'v0b' : 'v0', speed);
+        sim.set(i ? 'v0b' : 'v0', speed);
         if ((tur === 'egik' || sim.four) && angle !== null) sim.set(i ? 'angleB' : 'angle', clamp(angle, 5, 90));
       }
       H.ray = null;
