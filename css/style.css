@@ -300,20 +300,31 @@ dialog { color: var(--ink); }
 @media (max-width: 980px) { body.seyir { padding-left: 0; } body.seyir .sahne { position: fixed; inset: 0; width: auto; height: calc(100 * var(--dvh)); } }
 
 /* Giriş sayfası */
-.giris { min-height: 100vh; min-height: 100dvh; display: grid; align-content: end; gap: 28px; padding: clamp(24px, 5vw, 64px); background: linear-gradient(rgba(16,22,20,0) 30%, rgba(16,22,20,.82) 78%), url(../assets/textures/gok.jpg) 24% 88% / auto 190% #161c1a; }
-.giris h1 { font-size: clamp(38px, 6vw, 72px); margin: 0 0 10px; letter-spacing: -.02em; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
-.giris p { margin: 0; max-width: 46ch; font-size: 18px; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+.giris { position: relative; min-height: calc(100 * var(--dvh)); display: grid; align-content: end; gap: 26px; padding: clamp(24px, 5vw, 64px); }
+/* Üstteki görüntü sitenin kendi sahnesinden, gözlükten görüldüğü gibi alınmıştır. Yazının altına ve kartlara doğru koyulaşır. */
+.giris::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: max(66%, 41.7vw); background: linear-gradient(rgba(22,28,26,0) 52%, #161c1a), linear-gradient(90deg, rgba(22,28,26,.72), rgba(22,28,26,.5) 30%, rgba(22,28,26,0) 52%), url(../assets/giris.jpg) 74% 0 / cover; }
+.giris h1 { font-size: clamp(38px, 6vw, 72px); margin: 0 0 10px; letter-spacing: -.02em; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+.giris p { margin: 0; max-width: 40ch; font-size: 18px; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+/* Asıl düğme: gözlükte VR'ı doğrudan açar, başka cihazda gözlükte nasıl açılacağını anlatır (giris.js). */
+.basla { display: flex; align-items: center; gap: 18px; margin-top: 20px; }
+.basla .baslat { flex: none; min-height: 54px; padding: 0 26px; font-size: 19px; }
+.basla p { max-width: 34ch; font-size: 15px; color: #dfe6e1; }
+#vrSahne { position: fixed; z-index: -2; left: 0; top: 0; width: max(100%, 1280px); height: max(100%, 720px); border: 0; opacity: 0; pointer-events: none; } /* dar olursa deney sayfası telefon düzenine geçer, geniş gökyüzü yüklenmez */
 .giris ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.giris li { position: relative; padding: 16px 18px 18px; border-radius: 10px; background: var(--panel); border-bottom: 3px solid transparent; }
+.giris li { position: relative; padding: 16px 18px 18px; border-radius: 10px; background: rgba(19,25,23,.95); border-bottom: 3px solid transparent; }
 .giris li:hover, .giris li:focus-within { border-bottom-color: var(--sari); background: rgba(28,37,34,.95); }
 .giris li svg { display: block; height: 92px; margin-bottom: 10px; }
 .giris li a { color: var(--ink); font-weight: 600; font-size: 19px; text-decoration: none; }
 .giris li a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
 .giris li span { display: block; color: var(--soft); font-size: 14px; }
+.giris li button { position: relative; z-index: 1; width: 100%; margin-top: 12px; } .giris li button:hover { background: var(--sari); color: var(--koyu); }
 .giris .yer { stroke: rgba(255,255,255,.3); } .giris .yol { fill: none; stroke: var(--c1); stroke-width: 2.5; } .giris .yol.iki { stroke: var(--c2); stroke-dasharray: 6 5; }
 .giris circle { fill: var(--c1); } .giris circle.iki { fill: var(--c2); }
 .giris .yol.uc { stroke: var(--c3); } .giris .yol.dort { stroke: var(--c4); } .giris circle.uc { fill: var(--c3); } .giris circle.dort { fill: var(--c4); } .giris .cember { fill: none; stroke: var(--c4); stroke-width: 1.4; stroke-dasharray: 4 5; opacity: .6; }
 #yardim h2:focus { outline: none; } /* pencere baştan açılsın diye odak başlıktadır */
+#nasil { width: min(520px, calc(100vw - 32px)); padding: 22px 26px; border: 1px solid var(--line); border-radius: 12px; background: var(--zemin); }
+#nasil::backdrop { background: rgba(0,0,0,.6); } #nasil h2 { margin: 0 0 10px; font-size: 22px; color: var(--ink); outline: none; }
+#nasil ol { margin: 0; padding-left: 22px; } #nasil li { margin-bottom: 8px; } #nasil b { display: block; font-size: 19px; overflow-wrap: anywhere; user-select: all; }
 /* Ders belgeleri: atışların altında, onlardan küçük durur. */
 .giris .belgeler h2 { margin: 0 0 10px; color: var(--ink); font-size: 17px; font-weight: 600; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
 .giris .belgeler ul { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
@@ -321,4 +332,15 @@ dialog { color: var(--ink); }
 .giris .belgeler li svg { grid-row: span 2; width: 26px; height: 33px; margin: 0; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .giris .belgeler li a { font-size: 16px; }
 @media (min-width: 561px) and (max-width: 1225px) { .giris > ul { grid-template-columns: repeat(6, 1fr); } .giris > ul li { grid-column: span 2; } .giris > ul li:nth-child(n+4) { grid-column: span 3; } }
-@media (max-width: 560px) { .giris ul { grid-template-columns: 1fr; } .giris > ul li svg { display: none; } .giris .belgeler ul { grid-template-columns: 1fr; } }
+/* Dar pencere ve yan tutulan telefon: görüntü bütünüyle görünür, yazı solundaki boş gökte kalır. */
+@media (max-width: 1225px) {
+  .giris { align-content: start; } .giris::before { height: 41.7vw; }
+  .tanitim { min-height: calc(36vw - clamp(24px, 5vw, 64px)); } .tanitim > p { max-width: 36vw; font-size: clamp(15px, 1.9vw, 18px); }
+  .basla { flex-direction: column; align-items: flex-start; gap: 10px; } .basla p { max-width: 36vw; }
+}
+/* Dik tutulan telefon ve tablet: görüntü üstte, yazı onun altında */
+@media (max-width: 1100px) and (orientation: portrait) {
+  .giris { padding-top: calc(37 * var(--dvh)); } .giris::before { height: calc(52 * var(--dvh)); background: linear-gradient(rgba(22,28,26,0) 45%, #161c1a), url(../assets/giris.jpg) 71% 0 / cover; }
+  .tanitim { min-height: 0; } .tanitim > p { max-width: 40ch; font-size: 18px; } .basla p { max-width: none; }
+}
+@media (max-width: 560px) { .basla { align-items: stretch; } .giris ul { grid-template-columns: 1fr; } .giris > ul li svg { display: none; } .giris .belgeler ul { grid-template-columns: 1fr; } }

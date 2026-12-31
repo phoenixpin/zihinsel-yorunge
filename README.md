@@ -59,6 +59,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/sayfa.js` | Sayfaların ortak arayüzü |
 | `js/controls.js` | Denetimleri, ölçümleri ve grafikleri deneye bağlar |
 | `js/paylas.js` | "Paylaş" penceresi: bağlantı ve karekod |
+| `js/giris.js` | Giriş sayfası: VR'ı doğrudan açan düğmeler, gözlükte nasıl açılacağını anlatan pencere |
 | `js/cevrimdisi.js`, `sw.js` | İnternetsiz kullanım: dosyaları cihazda saklar, durumunu yazar |
 | `js/paneller.js` | Panellerin açılıp kapanması, seyir modu, sahne üstündeki grafikler, ayarlar menüsü |
 | `js/ortam.js` | Saha: gökyüzü, zemin, güneş ve gölge, çarpma izi |
@@ -108,7 +109,7 @@ Testler, formülleri yalnızca ivmeden yola çıkan bağımsız bir sayısal ç�
 
 ## VR
 
-Yayındaki adres Meta Quest'in tarayıcısında açılınca üstte "VR'da aç" düğmesi çıkar. Bütün atışlar gözlükten çıkmadan paneldeki düğmelerle değiştirilir.
+Yayındaki adres Meta Quest'in tarayıcısında açılınca giriş sayfasındaki sarı "VR'da başla" düğmesi doğrudan sahaya götürür; her deneyin altındaki "VR'da aç" o deneyle başlatır. Deney sayfalarında da üstte "VR'da aç" vardır. Gözlük olmayan cihazda sarı düğme, sitenin gözlükte nasıl açılacağını anlatır. Bütün atışlar gözlükten çıkmadan paneldeki düğmelerle değiştirilir.
 
 | Kumanda | Çıplak el | İşi |
 |---|---|---|
@@ -124,7 +125,7 @@ Panelde kutucuğu olan ölçüme basınca oku sahnede gizlenir, yeniden basınca
 
 **Ders kaydı için:** Ayarlar menüsünün altında sürüm ve o gün gözlükte geçen süreler yazar. Süreler yalnızca o cihazda durur, ad içermez, bir yere gönderilmez.
 
-Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir pusun ardında olur. VR kısmı Meta Quest 3'te (30 Aralık 2026) ve bilgisayarda taklit aracıyla (IWER) denendi.
+Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir pusun ardında olur. VR kısmı Meta Quest 3'te (30 ve 31 Aralık 2026) ve bilgisayarda taklit aracıyla (IWER) denendi. Giriş sayfasından doğrudan geçiş henüz yalnızca taklitle denendi.
 
 ## Görseller
 

@@ -25,7 +25,7 @@ function build() {
   for (const page of pages) out.set(page, read(page).toString('utf8').replace(/((?:src|href)=")([^"?:]+\.(?:js|css|pdf))(?:\?v=\w+)?"/g,
     (_, head, rel) => `${head}${rel}?v=${hash(path.posix.join(path.posix.dirname(page), rel))}"`));
   // Önce sayfalar ve kod, sonra büyük görseller: yarıda kesilse de en gerekli olan inmiş olur.
-  const files = [...pages, 'css/style.css', ...[...new Set([...list('js', '.js'), 'js/surumler.js'])].sort(), ...list('vendor', '.js'), 'assets/textures/gok.jpg', ...packs, ...list('belgeler', '.pdf')];
+  const files = [...pages, 'css/style.css', ...[...new Set([...list('js', '.js'), 'js/surumler.js'])].sort(), ...list('vendor', '.js'), 'assets/giris.jpg', ...packs, ...list('belgeler', '.pdf')];
   const lines = files.map(f => `  ${JSON.stringify([f, hash(f), read(f).length])}`).join(',\n');
   out.set('sw.js', read('sw.js').toString('utf8').replace(/const DOSYALAR = \[[\s\S]*?\];\n/, () => `const DOSYALAR = [\n${lines}\n];\n`));
   return out;

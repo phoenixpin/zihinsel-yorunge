@@ -418,7 +418,7 @@
     const p = sim.params;
     if (p.tur === tur) { everything(); return; }
     store('aktar', JSON.stringify(p)); store('gezegen', p.gravity);
-    location.href = root.Sayfalar[p.tur];
+    location[root.parent === root ? 'assign' : 'replace'](root.Sayfalar[p.tur]); // giriş sayfasındaki çerçevede (giris.js) geri tuşu şaşmasın
   });
   everything();
   if (scene.hasLoaded) start(); else scene.addEventListener('loaded', start);

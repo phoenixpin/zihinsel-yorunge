@@ -21,6 +21,7 @@ Hepsi bu projede kullanılabilir. Raporda kaynak gösterin; Sentinel-2 görünt�
 | `../vr/el-*.glb`, `../vr/kumanda-*.glb`, `../vr/vr.js` | WebXR Input Profiles (`@webxr-input-profiles/assets` 1.0), https://github.com/immersive-web/webxr-input-profiles. Kumanda biçimi ve adı üreticisinindir; bu proje üreticiyle bağlantılı değildir | MIT, © 2019 Amazon (`../vr/LISANS.txt`) |
 | `../vr/eldiven-*.jpg` | Bu proje için `tools/eldiven.js` ile üretildi | Projeye ait |
 | `ay_gok.jpg`, `mars_gok.jpg` | Bu proje için `tools/gezegen-gok.js` ile üretildi. Gerçek bir yerin fotoğrafı değil, hesaplanmış arazidir | Projeye ait |
+| `../giris.jpg`, `../onizleme.jpg` | Sitenin kendi sahnesinden, gözlükten görüldüğü gibi alındı (eğik atış). İçinde `gok.jpg`, `cim.jpg` ve eldivenli el görünür | Projeye ait; içindeki görsellerin lisansı yukarıdadır |
 
 Tahta, beton, metal, boya ve taş dokularını `tools/doku.js` küçültüp sitenin kullandığı biçime getirdi.
 
