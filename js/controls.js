@@ -1,6 +1,6 @@
 /* controls.js: sayfadaki denetimleri, ölçümleri ve grafikleri deneye bağlar. */
 (function (root) {
-  const sim = root.deney, { sayi, kisa, birim, mesafe } = root.Yazi, { Grafik, fillTable } = root.Grafikler, { tur } = sim.params;
+  const sim = root.deney, { sayi, kisa, birim, mesafe } = root.Yazi, { Grafik, fillTable } = root.Grafikler, { tur } = sim.params, { four } = sim, DORT = root.Deney.DORT.map(n => n.split(' ')[0]);
   const $ = id => document.getElementById(id), all = q => [...document.querySelectorAll(q)];
   const scene = $('sahne'), view = () => scene.components && scene.components['atis-sahnesi'];
   const store = (k, v) => { try { sessionStorage.setItem(k, v); } catch {} };
@@ -66,14 +66,14 @@
   });
   all('[data-h]').forEach(b => b.addEventListener('click', () => { warn('yukseklik', ''); sim.set('h', Number(b.dataset.h)); }));
   const { RATES } = root.Deney;
-  $('miniHiz').addEventListener('click', () => sim.set('rate', RATES[(RATES.indexOf(sim.params.rate) + 1) % RATES.length]));
+  all('.hizDugme').forEach(b => b.addEventListener('click', () => sim.set('rate', RATES[(RATES.indexOf(sim.params.rate) + 1) % RATES.length])));
   radios('hiz', v => sim.set('rate', Number(v)));
   radios('kalite', v => { store('kalite', v); scene.components.kalite.set(v); });
-  $('ikinci').addEventListener('change', e => sim.set('compare', e.target.checked));
+  if (!four) $('ikinci').addEventListener('change', e => sim.set('compare', e.target.checked));
   if ($('tepedeDur')) $('tepedeDur').addEventListener('change', e => sim.set('stopTop', e.target.checked));
 
   // Sahnede gösterilenler
-  const shows = present({ iz: 'trace', hizOku: 'velocity', bilesenler: 'components', ivmeOku: 'acceleration', onceki: 'ghost' }, e => e[0]);
+  const shows = present({ iz: 'trace', hizOku: 'velocity', vxOku: 'vx', vyOku: 'vy', ivmeOku: 'acceleration', onceki: 'ghost', harfler: 'letters', harfOku: 'frozen', esan: 'links', cember: 'circle' }, e => e[0]);
   for (const id in shows) $(id).addEventListener('change', e => {
     if (!view()) return;
     view().show[shows[id]] = e.target.checked;
@@ -81,7 +81,7 @@
   });
 
   // Bakış yeri
-  const PULL = { serbest: 'Sarı halkayı yukarı çek: yükseklik değişir.', dusey: 'Okun ucundaki halkayı çek: hız değişir.', yatay: 'Okun ucundaki halkayı çek: hız değişir.', egik: 'Okun ucundaki halkayı çek: hız ve açı değişir.' }[tur];
+  const PULL = { serbest: 'Sarı halkayı yukarı çek: yükseklik değişir.', dusey: 'Okun ucundaki halkayı çek: hız değişir.', yatay: 'Okun ucundaki halkayı çek: hız değişir.', egik: 'Okun ucundaki halkayı çek: hız ve açı değişir.', dort: 'Okun ucundaki halkayı çek: hız ve açı değişir.' }[tur];
   const HINT = { yan: PULL + ' Boş yeri sürükle: çevresinde dön.', yakin: PULL + ' Boş yeri sürükle: çevrene bak.', dusus: 'Sürükle: çevrene bak. Yere tıkla: oraya yürü. Tekerlek: yaklaş.', top: 'Sürükle: çevrene bak. Tekerlek: yaklaş.' };
   const touch = matchMedia('(pointer: coarse)').matches;
   let pulled = read('cekildi') === '1'; // tutup çekmeyi öğrendiyse öteki hareketler anlatılır
@@ -94,7 +94,7 @@
   document.addEventListener('bakildi', () => $('ipucu').classList.add('sonuk'));
   document.addEventListener('tutuldu', () => { pulled = true; store('cekildi', 1); $('ipucu').classList.add('sonuk'); });
   radios('bakis', v => { if (view()) view().setView(v); hint(v); });
-  hint('yakin');
+  hint(four ? 'yan' : 'yakin');
 
   const help = () => { if (!$('yardim').open) $('yardim').showModal(); };
   $('yardimAc').addEventListener('click', help);
@@ -108,6 +108,35 @@
   const VIEWS = ['yakin', 'yan', 'dusus', 'top'], go = v => { if (view()) { view().setView(v); hint(v); } };
   $('miniBakis').addEventListener('click', () => { if (view()) go(VIEWS[(VIEWS.indexOf(view().view) + 1) % 4]); });
   $('zaman').addEventListener('input', e => sim.seek(Number(e.target.value)));
+  /* Çubuğun üstündeki harfler: etkinlik kâğıtlarındaki noktalar (simulation.js, moments). Basınca top o ana gider ve durur. */
+  let letters = [], placed = '';
+  function moments() {
+    const list = sim.moments, key = list.map(m => m.ad + m.t).join() + sim.T;
+    if (key === placed) return;
+    placed = key;
+    letters = list.map(({ ad, t, not }) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = ad; b.title = `${not}: ${sayi(t, 2)} s`; b.setAttribute('aria-label', `${ad} noktası. ${not}, ${sayi(t, 2)} saniye`);
+      b.style.setProperty('--yer', (t / sim.T).toFixed(5)); b.addEventListener('click', () => sim.seek(t));
+      return { b, t };
+    });
+    $('anlar').replaceChildren(...letters.map(l => l.b));
+    $('anlar').parentNode.classList.toggle('harfli', letters.length > 0);
+    spread();
+  }
+  // Uzun atışta A, B ve C çubuğun başında üst üste düşer: harfler yan yana dizilir, altlarındaki çizgi gerçek yerinde kalır.
+  function spread() {
+    const W = $('anlar').clientWidth;
+    if (!W || !letters.length) return;
+    const gap = letters[0].b.offsetWidth - 2, at = letters.map(l => l.t / sim.T * W), x = at.slice();
+    for (let i = 1; i < x.length; i++) x[i] = Math.max(x[i], x[i - 1] + gap);
+    for (let i = x.length - 1, end = W; i >= 0; i--) { x[i] = Math.min(x[i], end); end = x[i] - gap; }
+    letters.forEach((l, i) => l.b.style.setProperty('--kay', (x[i] - at[i]).toFixed(1) + 'px'));
+  }
+  new ResizeObserver(spread).observe($('anlar'));
+
+  // Eski tarayıcı (Firefox 120 ve öncesi, 2022'den eski Chrome ve Safari) seçili düğmeyi CSS ile (:has) bulamaz.
+  if (!CSS.supports('selector(:has(a))')) setInterval(() => all('.secim input').forEach(i => { i.parentNode.classList.toggle('secili', i.checked); i.parentNode.classList.toggle('odak', i.matches(':focus-visible')); }), 150);
 
   /* Fareyle kullanılan denetim odakta kalmaz; böylece Boşluk ve ok tuşları hemen deneyi yönetir.
      Klavyeyle gezen öğrencide odak yerinde kalır. */
@@ -133,7 +162,7 @@
     else if (e.code === 'KeyH') help();
     else if (e.code === 'KeyP') root.Paneller.cinema();
     else if (e.code === 'KeyG') root.Paneller.charts();
-    else if (/^Digit[1-4]$/.test(e.code)) go(VIEWS[e.code[5] - 1]);
+    else if (/^(Digit|Numpad)[1-4]$/.test(e.code)) go(VIEWS[e.code.slice(-1) - 1]);
   });
 
   // Sekmeler
@@ -172,6 +201,7 @@
   };
   const KEYS = ['Y', 'V', 'A'];
   const charts = KEYS.map(k => new Grafik($('grafik' + k), sim));
+  if (four) $('grafikA').classList.add('ustuste'); // dört ivme çizgisi tam üst üstedir; iç içe kalınlıklarla dördü de görünür
   let shown = 'y';
   // Uzunluk ekseni büyük atışlarda kilometreye geçer.
   function axis(name = shown) {
@@ -200,6 +230,7 @@
     if (sim.state === 'hazir') return tur === 'serbest' ? 'Bırakılmaya hazır' : 'Atılmaya hazır';
     if (sim.state === 'bitti') return 'Yere değdiği andaki değerler';
     if (sim.state === 'durakladi') return top > 0 && Math.abs(sim.t - top) < 1e-9 ? 'Tepe noktasında durduruldu' : 'Durduruldu';
+    if (four) { const up = sim.bodies.filter(i => sim.t < sim.duration(i)); return up.length === 4 ? 'Dört top da havada' : 'Havada: ' + up.map(i => DORT[i].toLocaleLowerCase('tr-TR') + ' atılan').join(', '); }
     if (sim.focus) return `1. top yere değdi, 2. top ${sim.t < sim.topTime(1) ? 'yükseliyor' : 'alçalıyor'}`;
     return top === 0 ? 'Düşüyor' : sim.t < top ? 'Yükseliyor' : 'Alçalıyor';
   }
@@ -209,6 +240,10 @@
     const p = sim.params;
     if (sim.state !== 'bitti') return '';
     const end = i => m(sim.at(sim.duration(i), i).speed, 'm/s');
+    if (four) {
+      const [e, y] = [sim.range(0), sim.range(1)], far = Math.abs(e - y) < 0.005 ? '' : `En uzağa ${e > y ? 'eğik' : 'yatay'} atılan (${km(Math.max(e, y))}), en yükseğe düşey atılan (${km(sim.top(2))}) gitti. `;
+      return `Yatay atılanla serbest bırakılan aynı anda, ${m(sim.duration(3), 's')} sonra yere değdi. ${far}Süratle atılan üç top yere aynı süratle değdi: ${end(0)}.`;
+    }
     const one = i => ({
       serbest: () => `düşme süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
       dusey: () => `en büyük yükseklik ${km(sim.top(i))}, uçuş süresi ${m(sim.duration(i), 's')}, yere değme sürati ${end(i)}`,
@@ -223,7 +258,7 @@
 
   // Deneme listesi
   const PLACE = { dunya: 'Dünya', mars: 'Mars', ay: 'Ay' };
-  const describe = r => [tur !== 'serbest' && kisa(r.v0) + ' m/s', tur === 'egik' && r.angle + '°', 'h ' + kisa(r.h) + ' m', kisa(r.m) + ' kg', PLACE[r.gravity]].filter(Boolean).join(', ');
+  const describe = r => [four && DORT[r.i], tur !== 'serbest' && kisa(r.v0) + ' m/s', (tur === 'egik' || (four && !r.i)) && r.angle + '°', 'h ' + kisa(r.h) + ' m', kisa(r.m) + ' kg', PLACE[r.gravity]].filter(Boolean).join(', ');
   const cells = r => [sim.planar && sayi(r.range, 2), sayi(tur === 'serbest' ? r.speed : r.top, 2), sayi(r.T, 2)].filter(Boolean);
   let listed = -1;
   function trials() {
@@ -238,14 +273,18 @@
       return tr;
     }).reverse());
   }
-  $('kopyala').addEventListener('click', async () => {
-    const head = all('#denemeTablo th').map(t => t.textContent).join('\t');
-    const text = [head, ...sim.records.map(r => [describe(r), ...cells(r)].join('\t'))].join('\n');
-    let done = false;
-    try { await navigator.clipboard.writeText(text); done = true; } catch {}
-    $('kopyala').textContent = done ? 'Kopyalandı' : 'Kopyalanamadı';
-    setTimeout(() => { $('kopyala').textContent = 'Tabloyu kopyala'; }, 1800);
-  });
+  // Tabloyu Excel'e yapıştırılacak biçimde panoya koyar. Ekrandaki uzun eksi (−) Excel'de sayı sayılmaz, kısa çizgiye çevrilir.
+  function copyable(id, table, rows) {
+    $(id).addEventListener('click', async () => {
+      const text = [all(table + ' th').map(t => t.textContent), ...rows()].map(r => r.join('\t')).join('\n').replace(/−/g, '-');
+      let done = false;
+      try { await navigator.clipboard.writeText(text); done = true; } catch {}
+      $(id).textContent = done ? 'Kopyalandı' : 'Kopyalanamadı';
+      setTimeout(() => { $(id).textContent = 'Tabloyu kopyala'; }, 1800);
+    });
+  }
+  copyable('kopyala', '#denemeTablo', () => sim.records.map(r => [describe(r), ...cells(r)]));
+  copyable('veriKopyala', '#bolmeVeri', () => all('#tablo tr').map(tr => [...tr.children].map(td => td.textContent)));
 
   const outputs = present({
     oT: () => Math.min(sim.t, sim.duration(sim.focus)), oX: s => s.x, oY: s => Math.max(0, s.y), oHiz: s => s.speed,
@@ -255,9 +294,14 @@
   const say = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
   function readouts() {
-    const now = sim.watched, two = sim.params.compare;
+    const now = sim.watched, two = sim.params.compare && !four;
     if ($('olculen').hidden === two) $('olculen').hidden = !two;
     if (two) { say($('olculen'), `${sim.focus + 1}. topun ölçümleri`); $('olculen').dataset.top = sim.focus + 1; }
+    if (four) sim.bodies.forEach(i => {
+      const s = sim.at(sim.t, i);
+      say($('dVx' + i), sayi(s.vx, 2)); say($('dVy' + i), sayi(s.vy, 2)); say($('dA' + i), '↓ ' + sayi(-s.ay, 2));
+    });
+    letters.forEach(({ b, t }) => b.setAttribute('aria-pressed', sim.state !== 'calisiyor' && Math.abs(sim.t - t) < 1e-9));
     for (const id in outputs) {
       const x = outputs[id](now), [k, unit] = id === 'oX' || id === 'oY' ? birim(x) : [1, ''];
       say($(id), sayi(x / k, 2));
@@ -271,7 +315,7 @@
     if (root.Paneller.chartsVisible()) {
       charts.forEach(c => c.draw());
       // Her grafiğin başlığında o anki değer; iki top varsa ikisi de
-      charts.forEach((c, k) => sim.bodies.forEach(i => say($('anlik' + KEYS[k] + (i + 1)), sayi(c.pick(sim.at(sim.t, i)), 2))));
+      if (!four) charts.forEach((c, k) => sim.bodies.forEach(i => say($('anlik' + KEYS[k] + (i + 1)), sayi(c.pick(sim.at(sim.t, i)), 2))));
     }
     const n = Math.floor(sim.t / sim.strobe) + (sim.t >= sim.duration(0) ? 1000 : 0);
     if (n !== rows && !$('bolmeVeri').hidden) { rows = n; fillTable($('tablo'), sim); }
@@ -318,8 +362,7 @@
     const pick = (name, test) => all(`input[name=${name}]`).forEach(r => { r.checked = test(r.value); });
     pick('yercekimi', x => x === p.gravity);
     pick('hiz', x => Number(x) === p.rate);
-    $('ikinci').checked = p.compare;
-    $('ikinciAyar').hidden = $('anahtar').hidden = !p.compare;
+    if (!four) { $('ikinci').checked = p.compare; $('ikinciAyar').hidden = $('anahtar').hidden = !p.compare; }
     if (v) {
       for (const id in shows) $(id).checked = v.show[shows[id]];
       pick('bakis', x => x === v.view);
@@ -333,11 +376,12 @@
       : p.h <= BALON ? 'Döşemeyi iki helyum balonu taşır.' : 'Balonlar en çok 53,7 km\'ye çıkabildi; buradaki döşeme hayalidir.';
     say($('tasiyici'), carrier); $('tasiyici').hidden = !carrier;
     axis();
-    say($('miniHiz'), 'Hız: ' + (p.rate === 1 ? 'gerçek' : '×' + String(p.rate).replace('.', ',')));
+    { const k = '×' + String(p.rate).replace('.', ','); say($('miniHiz'), 'Hız: ' + (p.rate === 1 ? 'gerçek' : k)); say($('hizDar'), 'Hız ' + k); }
     $('izAralik').textContent = sayi(sim.strobe, { 0.25: 2, 0.5: 1 }[sim.strobe] || 0);
     $('zaman').max = sim.T;
+    moments();
     for (const id of ['baslat', 'miniBaslat']) $(id).textContent = BUTTON[sim.state];
-    document.body.classList.toggle('ikili', p.compare);
+    document.body.classList.toggle('ikili', p.compare && !four);
     say($('miniBakis'), 'Bakış: ' + (document.querySelector('input[name=bakis]:checked') || { parentNode: { textContent: '' } }).parentNode.textContent.toLocaleLowerCase('tr-TR'));
     $('sonuc').innerHTML = resultText(); // yalnızca hesaplanan sayılar ve sabit metin
     rows = -1;
@@ -360,7 +404,17 @@
     if (VIEWS.includes(from)) go(from);
     everything();
   };
+  // Gözlükte geçen süreler (oturum.js); öğretmen kayıt formuna buradan geçirir.
+  function sessions() {
+    const list = root.Oturum.list, two = n => String(n).padStart(2, '0');
+    $('sureler').hidden = !list.length;
+    $('sureListe').textContent = list.map(({ at, s }, i) => `${i + 1}. saat ${two(at.getHours())}.${two(at.getMinutes())}: ${s < 60 ? '' : Math.floor(s / 60) + ' dk '}${s % 60} s`).join('\n');
+  }
+  $('sureSil').addEventListener('click', () => { root.Oturum.clear(); sessions(); });
+  sessions();
+
   scene.addEventListener('exit-vr', () => {
+    root.Oturum.stop(); sessions();
     const p = sim.params;
     if (p.tur === tur) { everything(); return; }
     store('aktar', JSON.stringify(p)); store('gezegen', p.gravity);

@@ -67,12 +67,13 @@
         if (faded) l.material.opacity = 0.8;
         group.add(l);
       };
-      if (sim.planar && (R > 0.01 || top > 0)) text(this.landing, (faded ? 'önceki ' : 'R = ') + mesafe(R), x0 + R, 0, edge, at(x0 + R, 0), beside || faded ? -2.25 : -1.2);
+      const flat = R < 0.01 && sim.four; // dört atışta dik çıkan topun menzili ve tepe çizgisi yazılmaz, yolunun üstüne binerdi
+      if (sim.planar && !flat && (R > 0.01 || top > 0)) text(this.landing, (faded ? 'önceki ' : 'R = ') + mesafe(R), x0 + R, 0, edge, at(x0 + R, 0), beside || faded ? -2.25 : -1.2);
       if (top > 0) {
         const x = x0 + (sim.planar ? sim.at(top, i).x : 0), S = at(x, H), label = (faded ? 'önceki ' : 'h_{max} = ') + mesafe(H);
         const dash = (...ends) => this.apex.add(lines([ends], { renk: this.color, kalin: 2, kesik: 15, sira: 4, opak: faded ? 0.7 : 0.9 }));
         if (sim.planar) {
-          if (!faded) dash(x, 0, z0, x, H + c, z0);
+          if (!faded && !flat) dash(x, 0, z0, x, H + c, z0);
           // İki yörünge varken alçak olanın yazısı eğrinin altına, yüksek olanınki üstüne gelir.
           const below = !faded && sim.params.compare && H < sim.maxHeight;
           if (!faded) text(this.apex, label, x, H, z0, S, below ? -0.8 : 1.9);

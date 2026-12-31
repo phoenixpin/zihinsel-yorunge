@@ -1,8 +1,8 @@
 /* scene.js: deneyin 3B görünümü ve gözlem noktaları. 1 sahne birimi = 1 metre; hareket gerçek
    süresindedir. Saha ve düzenek ortam.js'tedir. */
 (function (root) {
-  const COLORS = { c1: '#2f80e0', c2: '#ee6a2c', v: '#8b6cf5', vx: '#12b5a4', vy: '#e5489d', a: '#f7b917' };
-  const INKS = { c1: '#9fcbff', c2: '#ffbd9c', v: '#cfc4ff', vx: '#7ce8db', vy: '#ffabd8', a: '#ffdc7d' }; // etiketlerde
+  const COLORS = { c1: '#2f80e0', c2: '#ee6a2c', c3: '#8cc63f', c4: '#f1eee2', v: '#8b6cf5', vx: '#12b5a4', vy: '#e5489d', a: '#f7b917' };
+  const INKS = { c1: '#9fcbff', c2: '#ffbd9c', c3: '#cdeb9d', c4: '#f4f1e6', v: '#cfc4ff', vx: '#7ce8db', vy: '#ffabd8', a: '#ffdc7d' }; // etiketlerde
   const V_SCALE = 0.14, A_SCALE = 0.2;  // m/s ve m/s² başına ok boyu (ölçek 1 iken m)
   const VR_DISTANCE = 13;               // VR'da yandan bakışın en küçük uzaklığı (m)
   const EYE = 1.65, FOV = 60;           // ayakta duran öğrencinin göz yüksekliği (m) ve görüş açısı (°)
@@ -36,14 +36,17 @@
       top: Math.max(lift, !sim.planar && sim.params.compare ? H + 3.6 * S : h > 0 ? Math.max(H + 2.6 * S, h + 2 + 2.2 * S) : H + 2.6 * S), bottom: (sim.planar && sim.params.compare ? -3.3 : h > 0 ? -2.6 : -1.8) * S }; // kulenin öne taşan ayakları ve korkuluğu da sığsın
   }
 
+  // Sahnede gösterilenlerin ilk hâli
+  const SHOW = { trace: true, velocity: true, vx: true, vy: true, acceleration: true, ghost: true, letters: true, frozen: false, links: true, circle: true };
+
   AFRAME.registerComponent('atis-sahnesi', {
     init() {
       const THREE = AFRAME.THREE;
       this.sim = root.deney;
       this.real = this.el.components.ortam;
-      this.view = 'yakin';                    // 'yan', 'yakin', 'dusus' veya 'top'
-      this.big = 1;                           // "Büyük yazı" açıkken yazı ve okların çarpanı
-      this.near = true;                       // yandan bakış dışındakiler sahanın içindedir
+      this.view = this.sim.four ? 'yan' : 'yakin'; // 'yan', 'yakin', 'dusus' veya 'top'; dört atış en iyi yandan karşılaştırılır
+      this.big = this.wish = 1;               // yazı ve okların çarpanı; wish: "Büyük yazı" ayarının istediği
+      this.near = this.view !== 'yan';        // yandan bakış dışındakiler sahanın içindedir
       this.eye = new THREE.Vector3(0, 2, 30); // gözün yeri, ekranın sağ ve üst yönü; gozlem-noktasi yazar
       this.right = new THREE.Vector3(1, 0, 0);
       this.up = new THREE.Vector3(0, 1, 0);
@@ -51,14 +54,16 @@
       this.walk = { x: 0, z: 0 };             // öğrencinin yürüdüğü uzaklık
       this.hold = false;                      // ok çekilirken kadraj ve ok ölçeği sabit kalır (tutma.js)
       this.inset = { left: 0, right: 0, top: 0, bottom: 0 }; // panellerin sahneden kapladığı yer (piksel)
-      this.show = { trace: true, velocity: true, components: true, acceleration: true, ghost: true };
+      /* letters: yoldaki harfler, frozen: harflerin yanında kalan oklar, links: aynı anı birleştiren çizgiler, circle: dört
+         atışın çemberi (anlar.js) */
+      this.show = { ...SHOW };
       this.world = new THREE.Group();
       this.ruler = new THREE.Group();
       this.arcs = new THREE.Group();
       this.world.add(this.ruler, this.arcs);
       this.el.object3D.add(this.world);
 
-      this.balls = [0, 1].map(i => {
+      this.balls = [0, 1, 2, 3].map(i => {
         const c = 'c' + (i + 1);
         const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32),
           this.real.paint(COLORS[c], 0.36, { transparent: true })); // boyalı demir gülle
@@ -77,6 +82,7 @@
       this.pin.visible = false;
       this.el.object3D.add(this.pin);
       this.old = new root.Yorunge(this.world, '#ffffff', '#e4eae5', true); // önceki atış
+      this.anlar = new root.Anlar(this);
 
       this.sim.onChange(what => { if (what !== 'tick') this.layout(); });
       this.el.addEventListener('enter-vr', () => this.layout());
@@ -92,8 +98,14 @@
       this.layout();
       this.sim.emit('view');
     },
+    // Yeni öğrenci: gizlenen oklar geri gelir, bakış ve durulan yer başa döner.
+    fresh() {
+      Object.assign(this.show, SHOW);
+      this.four = this.view = null; // bakış aynı kalsa da sahne baştan yerleşsin
+      this.setView(this.sim.four ? 'yan' : 'yakin');
+    },
     setBig(on) {
-      this.big = on ? 1.35 : 1;
+      this.wish = on ? 1.35 : 1;
       this.layout();
     },
     setInset(inset) {
@@ -108,8 +120,8 @@
 
     // Yan yana duran iki cismin arası; yandan bakışta büyütülen toplar birbirine değmesin.
     gap() { return this.near ? 1.2 : Math.max(1.2, 0.06 * (this.sim.maxHeight + 4)); },
-    // i. cismin atıldığı yer. Yatay ve eğik atışta ikinci cisim 45 cm arkadaki düzenekten çıkar.
-    place(i) { return this.sim.planar ? { x: 0, z: i ? -0.45 : 0 } : { x: i ? this.gap() : 0, z: 0 }; },
+    // i. cismin atıldığı yer. Yatay ve eğik atışta her cisim öncekinin 45 cm arkasındaki düzenekten çıkar.
+    place(i) { return this.sim.planar ? { x: 0, z: -0.45 * i } : { x: i ? this.gap() : 0, z: 0 }; },
 
     /* Öğrencinin durduğu yer ve ilk baktığı yön. Kuledeyken döşemenin dışına, yerdeyken
        kulenin içine yürünmez. */
@@ -183,8 +195,10 @@
     // Değişkenler, bakış yeri veya pencere değişince sahayı, cetveli ve yörüngeleri yeniden yerleştir.
     layout() {
       const { sim } = this, { rate, stopTop, ...rest } = sim.params, f = this.free();
+      if (this.four !== sim.four) { this.four = sim.four; this.show.vx = this.show.vy = !sim.four; } // dört topun bütün okları birden kalabalık olur, istenince açılır
       this.real.setPlanet(rest.gravity);
       this.lastSize = f.W + 'x' + f.H;
+      this.big = this.el.is('vr-mode') ? 1 : Math.max(this.wish, clamp(Math.max(640 / f.w, 480 / f.h), 1, 1.5)); // küçük ekranda (dik ve yan tutulan telefon) sahnedeki yazılar okunamayacak kadar küçülmesin
       const old = this.show.ghost && rest.tur !== 'serbest' ? sim.ghost : null;
       if (!this.hold) {
         this.frame = frame(sim, f.w / f.h, this.el.is('vr-mode'), this.gap(), old, this.big);
@@ -212,9 +226,10 @@
       const edge = this.view === 'yan' ? this.edge() : 0;
       this.balls.forEach(b => {
         const start = sim.launch(b.i), p = this.place(b.i);
-        Object.assign(b, { on: b.i === 0 || rest.compare, mass: start.m, x0: p.x, z0: p.z });
-        b.path.build(sim, b.i, p.x, p.z, at, edge);
+        Object.assign(b, { on: sim.bodies.includes(b.i), mass: start.m, x0: p.x, z0: p.z });
+        if (b.on) b.path.build(sim, b.i, p.x, p.z, at, edge); else b.path.empty();
       });
+      this.anlar.build();
       if (old) this.old.build(old, 0, 0, 0, at, edge);
       else this.old.empty();
       this.hasOld = !!old;
@@ -303,8 +318,8 @@
     buildArcs(at, eye) {
       const { sim } = this;
       root.Cizim.clear(this.arcs);
-      if (sim.params.tur !== 'egik') return;
-      sim.bodies.forEach(i => {
+      if (sim.params.tur !== 'egik' && !sim.four) return;
+      (sim.four ? [0] : sim.bodies).forEach(i => {
         const { angle, h, m } = sim.launch(i), { x, z } = this.place(i), S = at(x, h, z), rad = angle * RAD, R = (i ? 3 : 1.7) * S, N = 40;
         const y = h + root.Fizik.ironRadius(m), arc = new root.Cizim.Cizgi([2, N + 1], { renk: COLORS['c' + (i + 1)], kalin: 2.6, sira: 7, derinlik: false });
         const { ex, ey } = this.axes(this.balls[i], 0, eye, { x, y, z }), on = (a, b) => [x + ex.x * a + ey.x * b, y + ex.y * a + ey.y * b, z + ex.z * a + ey.z * b];
@@ -336,8 +351,9 @@
       const { sim, show } = this, moving = sim.state !== 'hazir';
       this.arcs.visible = !moving && sim.t === 0;
       const pixel = this.pixel() * (1 + 0.5 * (this.big - 1)); // büyük yazı açıkken çizgiler de kalınlaşır
-      this.balls.forEach(b => this.drawBody(b, moving, pixel));
+      this.balls.forEach(b => { if (b.on || b.drawn !== false) this.drawBody(b, moving, pixel); b.drawn = b.on; }); // sahnede olmayan top, gizlemek için bir kez çizilir
       if (this.hasOld) this.old.update(Infinity, true, show.trace, true, this.eye, pixel);
+      this.anlar.draw();
       this.real.retract(moving ? sim.t : 0);
       root.Cizim.update(this.eye, pixel);
     },
@@ -376,7 +392,7 @@
       return px > DECK.x0 && px < DECK.x1 && pz > DECK.z0 && pz < DECK.z1 ? 0.88 * k : 1;
     },
     drawBody(b, moving, pixel) {
-      const { sim, show, eye } = this, { sayi } = root.Yazi, { planar } = sim, { compare, tur, h } = sim.params, { i, on } = b, { ex, ey, r: right, u: top, d } = this.axis;
+      const { sim, show, eye } = this, { sayi } = root.Yazi, { planar, four } = sim, { compare, tur, h } = sim.params, { i, on } = b, { ex, ey, r: right, u: top, d } = this.axis;
       const now = sim.at(sim.t, i), { x, y: cy, z } = b.at, real = root.Fizik.ironRadius(b.mass), y = cy - real, go = smooth(sim.t / SETTLE);
       b.k = this.magnify(x, y, z);
       /* Merkez topun gerçek merkezidir: uzaktan büyütülen top da namlunun ekseninde ve yolunun üstünde durur.
@@ -407,13 +423,13 @@
         /* Oklar cismin merkezinden çıkar (yönleri: axes). Bileşenler uçuş boyunca görünür: tepe noktasında vᵧ
            sıfıra iner, vₓ hiç değişmez. O anda vₓ hız okuyla üst üstedir; biraz kalınlaşıp çevresinden görünür. */
         const dx = now.vx * long, dy = now.vy * long, sgn = dy >= 0 ? 1 : -1;
-        const parts = flying && show.components && i === 0, thick = u => 1 + 0.9 * clamp(1 - Math.abs(u) / (0.7 * S), 0, 1);
+        const parts = flying && (i === 0 || four), thick = u => 1 + 0.9 * clamp(1 - Math.abs(u) / (0.7 * S), 0, 1);
         for (const o of [b.v, b.vx, b.vy]) put(o, 0, 0, 0, 0);
         arrow(b.v, dx, dy, flying && show.velocity);
-        arrow(b.vx, dx, 0, parts, thick(dy)); arrow(b.vy, 0, dy, parts, thick(dx));
-        label(b.vText, speed, flying && show.velocity && !(compare && !moving), 'left'); { const k = this.knobRoom(i, S), q = k && !pulled ? knobs[i].reach : 1; put(b.vText, dx * q, dy * q, Math.max(0.25, k), k ? 0.1 * sgn : 0.4 * sgn); }
-        label(b.vxText, 'v_{x}', b.vx.visible && Math.abs(dx) > 0.3 * S, 'left'); put(b.vxText, dx, 0, 0.2, -0.45 * sgn);
-        label(b.vyText, 'v_{y}', b.vy.visible && Math.abs(dy) > 0.3 * S, 'right'); put(b.vyText, 0, dy, -0.2, 0.3 * sgn);
+        arrow(b.vx, dx, 0, parts && show.vx, thick(dy)); arrow(b.vy, 0, dy, parts && show.vy, thick(dx));
+        label(b.vText, speed, flying && show.velocity && !four && !(compare && !moving), 'left'); { const k = this.knobRoom(i, S), q = k && !pulled ? knobs[i].reach : 1; put(b.vText, dx * q, dy * q, Math.max(0.25, k), k ? 0.1 * sgn : 0.4 * sgn); }
+        label(b.vxText, 'v_{x}', b.vx.visible && i === 0 && Math.abs(dx) > 0.3 * S, 'left'); put(b.vxText, dx, 0, 0.2, -0.45 * sgn);
+        label(b.vyText, 'v_{y}', b.vy.visible && i === 0 && Math.abs(dy) > 0.3 * S, 'right'); put(b.vyText, 0, dy, -0.2, 0.3 * sgn);
         const side = -rr - 0.45;
         put(b.a, 0, 0, side, 0); arrow(b.a, 0, now.ay * A_SCALE * S, flying && show.acceleration);
         label(b.aText, 'a', b.a.visible && i === 0, 'right'); put(b.aText, 0, now.ay * A_SCALE * 0.6 * S, side - 0.25, 0);
@@ -430,9 +446,9 @@
       }
 
       // Adlar yalnızca iki cisim karşılaştırılırken gerekir.
-      const start = sim.launch(i), same = sim.params.m1 === sim.params.m2;
-      const tag = { serbest: '', dusey: root.Yazi.kisa(start.v0) + ' m/s', yatay: i ? 'Bırakılan' : 'Atılan', egik: start.angle + '°' }[tur];
-      const landed = !flying && i && planar ? 0.95 : 0; // aynı yere düşen iki cismin adı üst üste binmesin
+      const start = sim.launch(i), same = four || sim.params.m1 === sim.params.m2;
+      const tag = { serbest: '', dusey: root.Yazi.kisa(start.v0) + ' m/s', yatay: i ? 'Bırakılan' : 'Atılan', egik: start.angle + '°', dort: root.Deney.DORT[i].split(' ')[0] }[tur];
+      const landed = !flying && planar && i % 3 ? 0.95 : 0; // aynı yere düşen iki cismin adı üst üste binmesin
       label(b.name, tag + (tag && same ? '' : (tag ? ', ' : '') + root.Yazi.kisa(start.m) + ' kg'), on && compare && !(planar && !moving), 'center');
       if (planar) put(b.name, 0, 0, 0, flying && now.vy > 0 ? -rr - 0.7 : rr + 0.7 + landed);
       else { // düşey harekette ad, hız ve ivme yazıları topun dış yanında alt alta durur
@@ -443,7 +459,7 @@
 
     // Okun ucundaki tutma halkasının yarıçapı (ölçek birimiyle); görünmüyorsa 0. Hız yazısı onun dışından başlar.
     knobRoom(i, S) {
-      const t = this.el.components.tutma, k = t && t.knobs && t.knobs[i];
+      const t = this.el.components.tutma, k = i < 2 && t && t.knobs && t.knobs[i];
       return k && k.sprite.visible && k.size ? k.size * 0.5 / S : 0;
     },
 
@@ -459,20 +475,31 @@
       if (vr) this.boxes = [];
       else if (!this.boxes || (this.count = (this.count || 0) + 1) % 15 === 0) {
         const o = this.el.canvas.getBoundingClientRect();
-        this.boxes = ['olcek', 'irtifa', 'mini', 'gizle'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth).map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]; });
+        this.boxes = ['olcek', 'irtifa', 'mini', 'gizle', 'ipucu', 'acilis'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth && !e.classList.contains('sonuk')).map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]; });
       }
-      const taken = this.boxes.slice(), screen = depth => { if (vr) V.set(V.x * px / depth / 1000, V.y * px / depth / 1000, 0); else V.applyMatrix4(cam.projectionMatrix); };
-      const place = (o, fixed, ruler) => {
+      const knob = this.el.components.tutma, rings = [], taken = this.boxes.slice(), screen = depth => { if (vr) V.set(V.x * px / depth / 1000, V.y * px / depth / 1000, 0); else V.applyMatrix4(cam.projectionMatrix); };
+      // Tutma halkalarının ekranda kapladığı yer: daire (üç dikdörtgenle) ve çekilebilecek yönleri gösteren uçlar (tutma.js, icon)
+      if (!vr && knob) for (const k of knob.knobs) if (k.sprite && k.sprite.visible) {
+        V.copy(k.at).applyMatrix4(cam.matrixWorldInverse);
+        const depth = -V.z, q = k.size / 2 * px / depth;
+        if (depth < 0.05) continue;
+        screen(depth);
+        const x = (V.x + 1) / 2 * f.W, y = (1 - V.y) / 2 * f.H, add = (cx, cy, a, b) => rings.push([x + (cx - a) * q, y + (cy - b) * q, x + (cx + a) * q, y + (cy + b) * q]);
+        add(0, 0, 0.62, 0.26); add(0, 0, 0.45, 0.45); add(0, 0, 0.26, 0.62);
+        for (const a of k.dirs.split(',')) { const c = Math.round(Math.cos(a * RAD)), s = Math.round(Math.sin(a * RAD)); add(0.78 * c, -0.78 * s, s ? 0.27 : 0.2, s ? 0.2 : 0.27); }
+      }
+      const pole = this.real.poleLabel, place = (o, fixed, ruler) => {
         if (!o.isSprite) return;
         const was = o.wait || 0; // gizlenen yazı, yeri bir süre boş kalınca geri gelir; art arda yanıp sönmez
-        if (fixed) { o.visible = true; if (o.baseY === undefined) o.baseY = o.center.y; }
+        if (fixed) o.visible = true;
+        if (o.baseY === undefined) o.baseY = o.center.y;
         if (!o.visible) { o.wait = 0; return; }
-        V.copy(o.position).applyMatrix4(cam.matrixWorldInverse);
+        (o === pole ? o.getWorldPosition(V) : V.copy(o.position)).applyMatrix4(cam.matrixWorldInverse);
         const depth = -V.z;
         if (depth < 0.05) return;
         screen(depth);
         const x = (V.x + 1) / 2 * f.W, y = (1 - V.y) / 2 * f.H, full = o.scale.x * px / depth, w = full * o.frac, h = o.scale.y * px / depth;
-        let x0 = x - o.base * full, y0 = y - (1 - (fixed ? o.baseY : o.center.y)) * h, dx = 0, dy = 0;
+        let x0 = x - o.base * full, y0 = y - (1 - o.baseY) * h, dx = 0, dy = 0;
         if (ruler) { // cetvel sayısı çizgisinden ayrılmaz; sığmıyorsa hiç yazılmaz
           if (x0 < L || x0 + w > R || y0 < T || y0 + h > D) { o.visible = false; o.wait = was && CALM; return; }
         } else {
@@ -480,20 +507,32 @@
           if (fixed) { if (y0 < T && y > T - 2 * h) dy = T - y0; else if (y0 + h > D && y < D + 2 * h) dy = D - y0 - h; }
         }
         o.center.x = o.base - dx / full;
-        if (fixed) o.center.y = o.baseY + dy / h;
+        o.center.y = o.baseY + dy / h;
         x0 += dx; y0 += dy;
-        if (fixed && !ruler) for (const b of this.boxes) { // sayfanın sabit yazısına değen etiket onun altına iner
-          const drop = b[3] + 4 - y0 - 0.1 * h;
-          if (x0 < b[2] + 4 && x0 + w > b[0] - 4 && y0 + 0.9 * h > b[1] && drop > 0 && drop < 2 * h) { y0 += drop; o.center.y += drop / h; }
+        if (!ruler) for (const b of this.boxes) { // sayfanın sabit yazısına değen etiket onun altına iner, yer yoksa üstüne çıkar
+          if (x0 > b[2] + 4 || x0 + w < b[0] - 4 || y0 + 0.9 * h < b[1] - 4 || y0 + 0.1 * h > b[3] + 4) continue;
+          const down = b[3] + 4 - y0 - 0.1 * h, move = y0 + down + h < D ? down : b[1] - 4 - y0 - 0.9 * h;
+          if (Math.abs(move) < (fixed ? 2 : 6) * h) { y0 += move; o.center.y += move / h; }
         }
-        const r = [x0, y0 + 0.1 * h, x0 + w, y0 + 0.9 * h], over = taken.some(t => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+        const hits = (list, x, y) => list.some(t => x < t[2] && x + w > t[0] && y + 0.1 * h < t[3] && y + 0.9 * h > t[1]);
+        if (!ruler && hits(rings, x0, y0)) { // halkanın örttüğü yazı en kısa yoldan dışına çekilir
+          let best = null;
+          for (const t of rings) for (const [a, b] of [[t[2] + 1 - x0, 0], [t[0] - 1 - x0 - w, 0], [0, t[3] + 1 - y0 - 0.1 * h], [0, t[1] - 1 - y0 - 0.9 * h]]) {
+            const x = x0 + a, y = y0 + b, far = Math.abs(a) + Math.abs(b);
+            if (far < (best ? best[2] : 4 * h) && x >= L && x + w <= R && y >= T && y + h <= D && !hits(rings, x, y) && !hits(taken, x, y)) best = [a, b, far];
+          }
+          if (best) { x0 += best[0]; y0 += best[1]; o.center.x -= best[0] / full; o.center.y += best[1] / h; }
+        }
+        const r = [x0, y0 + 0.1 * h, x0 + w, y0 + 0.9 * h], over = hits(taken, x0, y0) || (ruler && hits(rings, x0, y0));
         o.wait = over ? CALM : Math.max(0, was - 1);
         if (o.wait) o.visible = false; else taken.push(r);
       };
-      const k = this.sim.focus, pair = [B[k], B[1 - k]];
+      const k = this.sim.focus, pair = [B[k], ...B.filter(b => b.i !== k && b.on)], { marks, radius } = this.anlar;
       for (const n of ['vText', 'name', 'aText', 'vxText', 'vyText']) for (const b of pair) place(b[n]);
       const group = (g, ruler) => { if (g.visible) g.children.forEach(o => place(o, true, ruler)); };
       group(this.arcs);
+      marks.forEach(m => place(m.letter));
+      place(radius);
       for (const b of pair) { group(b.path.landing); group(b.path.apex); }
       if (this.hasOld) { group(this.old.landing); group(this.old.apex); }
       // Cetvel sayısı topun üstüne binmesin.
@@ -505,8 +544,8 @@
         const x = (V.x + 1) / 2 * f.W, y = (1 - V.y) / 2 * f.H;
         taken.push([x - q, y - q, x + q, y + q]);
       }
-      const knob = this.el.components.tutma;
       if (knob) place(knob.label);
+      if (this.view === 'yakin') place(pole, true);
       group(this.ruler, true);
     },
 
@@ -551,7 +590,7 @@
       this.fit = 30; // yandan bakışta deneyin sığdığı uzaklık (m)
       this.orbit = { yaw: root.deney.planar ? 0.14 : 0.24, pitch: -0.04, zoom: 1 };
       this.look = { yaw: 0, pitch: 0, zoom: 1, free: false };
-      this.queue = []; this.dark = 0; this.local = { x: 0, y: EYE, z: 0, yaw: 0 }; this.front = 0;
+      this.queue = []; this.dark = 0; this.local = { x: 0, y: EYE, z: 0, yaw: 0 }; this.front = 0; this.raise = 0;
       const THREE = AFRAME.THREE, haze = new THREE.MeshBasicMaterial({ color: PUS.dunya, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: THREE.BackSide });
       /* VR'da yer değişirken inen pus. Siyah değildir: aydınlık sahada siyah bir an, görüntü bozuldu sanılır.
          Bütün dünyayı örter ama elden ve panelden önce çizilir; öğrenci elini ve panelini görmeyi sürdürür. */
@@ -562,7 +601,7 @@
       this.spot = root.Tutma.spot();
       this.el.sceneEl.object3D.add(this.spot);
       this.el.sceneEl.addEventListener('enter-vr', () => {
-        this.frames = 0; this.rig = null; this.goal = null; this.spot.visible = false; this.dark = 1; // sahne yerleşene kadar pus kalkmaz
+        this.frames = 0; this.rig = null; this.goal = null; this.spot.visible = false; this.dark = 1; this.raise = 0; // sahne yerleşene kadar pus kalkmaz
         const space = this.el.sceneEl.renderer.xr.getReferenceSpace(); // gözlükte görünüm ortalanınca saha da yeniden kurulur
         if (space && space.addEventListener) space.addEventListener('reset', () => { this.rig = null; });
       });
@@ -700,12 +739,23 @@
     recenter(t, yaw = t.yaw - this.front) {
       const h = this.local, o = this.el.object3D, cos = Math.cos(yaw), sin = Math.sin(yaw);
       o.rotation.set(0, yaw, 0);
-      o.position.set(t.x - (h.x * cos + h.z * sin), t.y, t.z - (h.z * cos - h.x * sin));
+      o.position.set(t.x - (h.x * cos + h.z * sin), t.y + this.raise, t.z - (h.z * cos - h.x * sin));
+    },
+    /* Gözlüğü oturarak takan öğrencinin gözü yaklaşık 1,2 metrededir: kumanda kutusu fırlatıcıyı örter, korkuluk göz
+       hizasında kalır. Saha o kadar alçaltılır ki ayakta duruyormuş gibi görsün; eli ve paneli kendisiyle gelir. Sonradan
+       oturunca veya kalkınca da değişir; bir şeye bakmak için kısa süre eğilmek oturmak sayılmaz. */
+    posture(seconds) {
+      const low = this.local.y < (this.raise ? 1.45 : 1.33), fit = () => { this.raise = low ? EYE - this.local.y : 0; };
+      if (!this.rig) { fit(); this.odd = 0; return; }
+      this.odd = low === !!this.raise ? 0 : (this.odd || 0) + seconds;
+      if (this.odd < (low ? 4 : 1.5) || this.queue.length || this.scene().hold) return;
+      this.odd = 0;
+      this.blink(fit);
     },
     // Çubukla dönüş: baş olduğu yerde kalır.
     snap(deg) {
       const o = this.el.object3D, e = this.scene().eye;
-      this.recenter({ x: e.x, y: o.position.y, z: e.z }, o.rotation.y + deg * RAD);
+      this.recenter({ x: e.x, y: o.position.y - this.raise, z: e.z }, o.rotation.y + deg * RAD);
     },
     inVR(seconds) {
       const s = this.scene(), cam = this.el.sceneEl.camera, o = this.el.object3D, THREE = AFRAME.THREE;
@@ -723,12 +773,13 @@
       this.lid.visible = this.dark > 0; this.lid.material.color.set(PUS[s.sim.params.gravity]); this.lid.material.opacity = this.dark * this.dark * (3 - 2 * this.dark); this.lid.position.copy(p);
 
       const t = this.target(), key = s.view + s.sim.params.tur, panel = this.el.querySelector('[vr-panel]').components['vr-panel'];
+      if (this.frames > 3) this.posture(seconds);
       if (this.frames > 3 && (!this.rig || this.rig.key !== key)) { // VR açıldı, bakış yeri veya atış türü değişti
         if (!this.rig) panel.place(); // paneli yana koyar, bakılan yönü ön yön yapar
         this.recenter(t); this.rig = { ...t, key }; this.still = 0;
       } else if (this.rig) {
         const side = s.view === 'yan';
-        o.position.y = side ? this.rig.y : t.y;
+        o.position.y = (side ? this.rig.y : t.y) + this.raise;
         /* Menzil değişince duracağı yer de değişir. Küçük değişiklikte öğrenci yerinde kalır, deney yine görüşün
            içindedir; büyük değişiklikte, değer çekilirken değil durulunca, bir kez yeni yere geçilir. */
         const off = Math.hypot(t.x - this.rig.x, t.z - this.rig.z) + Math.abs(t.y - this.rig.y) * side, far = Math.hypot(t.x, t.z);
@@ -743,7 +794,7 @@
       // Yazıların sağı ve solu, gözden topa bakışa göredir; baş çevrilince yazılar oynamaz.
       const b = s.balls[s.sim.focus].at, bx = b.x - s.eye.x, bz = b.z - s.eye.z, L = Math.hypot(bx, bz) || 1;
       s.right.set(-bz / L, 0, bx / L); s.up.set(0, 1, 0);
-      this.foot.visible = s.view === 'yan' && t.y > 0; this.foot.position.set(h.x, 0, h.z);
+      this.foot.visible = s.view === 'yan' && t.y > 0; this.foot.position.set(h.x, -this.raise, h.z);
       s.world.visible = true; s.pin.visible = false; s.lift = 0;
       if (!s.ruler.visible) { s.ruler.visible = true; s.old.show(true); }
       s.real.follow(s.eye, t.y === 0 && s.view !== 'yan', s.view === 'yan' ? { x: s.sim.maxRange / 2, z: 0 } : { x: s.eye.x, z: s.eye.z });
@@ -775,13 +826,15 @@
         // Uzaklık ve menzil yazıları şeridin ön kenarındadır; göze daha yakın oldukları için ekranda dışa kayar.
         const over = sim.maxRange - (left + right) / 2, y0 = 0.14, LANE = s.edge();
         const labels = sim.planar ? (over * Math.cos(y0) - LANE * Math.sin(y0) + 2.2 * s.scale) / th + over * Math.sin(y0) + LANE * Math.cos(y0) : 0;
+        // Yüksekten atışta tutma halkaları, sayfanın üst köşelerindeki yazıların (ölçek, yükseklik) altında durur.
+        const { h } = sim.params, room = f.W > 980 ? Math.min((h < 100 ? 72 : 96) / f.h, 0.25) : 0;
         // Menzil yazısı zemin çizgisinin altında, kadrajın içinde kalmalı.
         const below = sim.planar ? (sim.params.compare ? 2.8 : 1.75) * s.scale / (0.45 * tv) + LANE : 0;
-        const fit = Math.max((top - bottom) / 2 / tv, (right - left) / 2 / th, labels, below, 5.6) * 1.03, dist = fit * orbit.zoom, half = fit * tv;
+        const fit = Math.max((top - bottom) / 2 / tv, (h - bottom) / 2 / tv / (1 - room), (right - left) / 2 / th, labels, below, 5.6) * 1.03, dist = fit * orbit.zoom, half = fit * tv;
         this.fit = fit;
         // Çok uzaklaşınca göz yükselir ve atış yerine yukarıdan bakar.
         const far = clamp(Math.log(orbit.zoom / 1.8) / Math.log(12), 0, 1), climb = orbit.pitch + 0.4 * far * far * (3 - 2 * far);
-        const cy = mix(Math.max(top - half, half * 0.52), 0, far); // zemin çizgisi alt dörtte bire gelir, üstte gökyüzü kalır
+        const cy = mix(Math.max(top - half, h - half * (1 - 2 * room), half * 0.52), 0, far); // zemin çizgisi alt dörtte bire gelir, üstte gökyüzü kalır
         return this.kept = { x: (left + right) / 2 + Math.sin(orbit.yaw) * Math.cos(climb) * dist, y: Math.max(1.2, cy + Math.sin(climb) * dist),
           z: Math.cos(orbit.yaw) * Math.cos(climb) * dist, yaw: orbit.yaw, pitch: -climb, fov: 45, ground: dist < 25, dist };
       }
@@ -875,5 +928,5 @@
     }
   });
 
-  root.Sahne = { COLORS };
+  root.Sahne = { COLORS, INKS, A_SCALE };
 })(self);

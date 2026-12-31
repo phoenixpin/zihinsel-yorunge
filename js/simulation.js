@@ -10,8 +10,12 @@
     serbest: { v0: 0, angle: 0, h: 20, m2: 10 },
     dusey: { v0: 15, angle: 90, h: 0, v0b: 20 },
     yatay: { v0: 10, angle: 0, h: 20, v0b: 0 },
-    egik: { v0: 20, angle: 45, h: 0, angleB: 60 }
+    egik: { v0: 20, angle: 45, h: 0, angleB: 60 },
+    dort: { v0: 15, angle: 45, h: 20, compare: true }
   };
+  /* "Dört atış bir arada": aynı yerden, aynı anda ve aynı süratle. Eğik atış başta durur, çünkü ölçümler ve
+     sahnedeki hız halkası ilk cismindir. */
+  const DORT = ['Eğik atış', 'Yatay atış', 'Düşey atış', 'Serbest düşme'];
 
   const SMALL = { h: 20, v0: 30, v0b: 30 }; // sürgünün tek tek gezdiği küçük değerlerin sonu
 
@@ -19,8 +23,8 @@
      Her atışta yalnızca o atışın değişkenleri yazılır; ikinci cisim ve oynatma ayarları gerekirse eklenir. */
   const RATES = [0.25, 0.5, 1, 5, 20];
   const ADRES = { gravity: 'yer', v0: 'hiz', angle: 'aci', h: 'yukseklik', m1: 'kutle', v0b: 'hiz2', angleB: 'aci2', m2: 'kutle2' };
-  const KENDI = { serbest: ['h'], dusey: ['v0', 'h'], yatay: ['v0', 'h'], egik: ['v0', 'angle', 'h'] };
-  const IKINCI = { serbest: ['m2'], dusey: ['v0b', 'm2'], yatay: ['m2'], egik: ['angleB', 'm2'] };
+  const KENDI = { serbest: ['h'], dusey: ['v0', 'h'], yatay: ['v0', 'h'], egik: ['v0', 'angle', 'h'], dort: ['v0', 'angle', 'h'] };
+  const IKINCI = { serbest: ['m2'], dusey: ['v0b', 'm2'], yatay: ['m2'], egik: ['angleB', 'm2'], dort: [] };
 
   class Deney {
     constructor(params) {
@@ -28,7 +32,7 @@
       this.params = Object.assign(
         { tur, gravity: 'dunya', m1: 1, m2: 1, compare: false, rate: 1, stopTop: false },
         TURLER[tur], params);
-      this.first = { ...this.params };
+      this.opened();
       this.listeners = [];
       this.records = [];     // sonuna kadar izlenen atışların sonuçları, en yenisi sonda
       this.runs = [];        // aynı atışların değerleri; önceki atışın izi buradan çizilir
@@ -38,16 +42,18 @@
     }
     get g() { return F.GRAVITY[this.params.gravity]; }
     // Yatayda da hareket var mı?
-    get planar() { return this.params.tur === 'yatay' || this.params.tur === 'egik'; }
+    get planar() { return this.params.tur !== 'serbest' && this.params.tur !== 'dusey'; }
+    get four() { return this.params.tur === 'dort'; }
 
-    // Cisimlerin başlangıç koşulları: 0 birinci, 1 karşılaştırılan cisim.
+    // Cisimlerin başlangıç koşulları: 0 birinci, 1 karşılaştırılan cisim. "Dört atış"ta sıra DORT'taki gibidir.
     launch(i) {
       const p = this.params;
+      if (this.four) return { v0: i === 3 ? 0 : p.v0, angle: [p.angle, 0, 90, 0][i], h: p.h, m: p.m1 };
       return i
         ? { v0: p.v0b ?? p.v0, angle: p.angleB ?? p.angle, h: p.h, m: p.m2 }
         : { v0: p.v0, angle: p.angle, h: p.h, m: p.m1 };
     }
-    get bodies() { return this.params.compare ? [0, 1] : [0]; }
+    get bodies() { return this.four ? [0, 1, 2, 3] : this.params.compare ? [0, 1] : [0]; }
     duration(i = 0) { const b = this.launch(i); return F.flightTime(b.v0, b.angle, b.h, this.g); }
     topTime(i = 0) { const b = this.launch(i); return F.apexTime(b.v0, b.angle, this.g); }
     // t anındaki durum. Yere değen cisim, değdiği andaki değerlerde kalır.
@@ -56,8 +62,11 @@
       return F.calculateMotion(Math.min(t, this.duration(i)), b.v0, b.angle, b.h, this.g);
     }
     get now() { return this.at(this.t); }
-    // Ölçülen ve izlenen top: birincisi yere değdikten sonra ikincisi hâlâ havadaysa ikincisi
-    get focus() { return this.params.compare && this.t > this.duration(0) && this.duration(1) > this.duration(0) ? 1 : 0; }
+    // Ölçülen ve izlenen top: ilki yere değdikten sonra havada kalanı, hepsi değince en son değeni
+    get focus() {
+      const last = this.T, i = this.bodies.find(i => this.t <= this.duration(i));
+      return i ?? this.bodies.find(i => this.duration(i) === last);
+    }
     get watched() { return this.at(this.t, this.focus); }
     top(i = 0) { return this.at(this.topTime(i), i).y; }
     range(i = 0) { return this.at(this.duration(i), i).x; }
@@ -66,13 +75,22 @@
     get T() { return Math.max(...this.bodies.map(i => this.duration(i))); }
     get maxHeight() { return Math.max(...this.bodies.map(i => this.top(i))); }
     get maxRange() { return this.planar ? Math.max(...this.bodies.map(i => this.range(i))) : 0; }
+    /* Atışın harfle anılan anları: { ad, t, not }. Öğrenci etkinlik kâğıtlarındaki noktalarla aynıdır: yukarı çıkan topta
+       A yükselirken, B tepede, C aynı yükseklikte alçalırken; düşen topta A başlangıç, B, C, D eşit aralıklarla. */
+    get moments() {
+      if (this.four) return [];
+      const T = this.duration(0), top = this.topTime(0);
+      if (!top) return [0, 0.3, 0.6, 0.9].map((k, i) => ({ ad: 'ABCD'[i], t: k * T, not: i ? 'Düşerken' : this.params.tur === 'serbest' ? 'Bırakıldığı an' : 'Atıldığı an' }));
+      const list = [[0.36, 'Yükselirken'], [1, 'En yüksek noktada'], [1.64, 'Alçalırken']].map(([k, not], i) => ({ ad: 'ABC'[i], t: k * top, not }));
+      return T > 3.2 * top ? [...list, { ad: 'D', t: 0.9 * T, not: 'Yere yaklaşırken' }] : list; // yüksekten atılınca tepeden sonra uzun bir düşüş vardır
+    }
     // İz noktaları ve tablo satırları arasındaki süre (s); uzun uçuşlarda seyrekleşir.
     get strobe() { return [0.25, 0.5, 1, 2, 5, 10, 20].find(s => this.T / s <= 24) || 50; }
 
     // Değişkenlerin en büyük değeri. Hız sınırı, yerden dik atılan topu tam atmosfer sınırına çıkaran hızdır.
     max(key) { return key === 'h' ? F.LIMIT : key === 'm1' || key === 'm2' ? 10 : key.startsWith('v0') ? Math.floor(F.speedFor(F.LIMIT, this.g)) : 90; }
 
-    min(key) { return key === 'h' ? (this.params.tur === 'serbest' || this.params.tur === 'yatay' ? 1 : 0) : key[0] === 'm' ? 1 : 5; }
+    min(key) { return key === 'h' ? (['serbest', 'yatay', 'dort'].includes(this.params.tur) ? 1 : 0) : key[0] === 'm' ? 1 : 5; }
 
     /* Sürgü çizgisi (0-1000). İlk %40'ı küçük değerleri tek tek gezer (0-20 m, 5-30 m/s); kalanı katlanarak
        atmosfer sınırına çıkar. Böylece hem 3 metre hem 60 kilometre aynı çizgiyle seçilir.
@@ -110,7 +128,7 @@
     toQuery() {
       const p = this.params, q = [['yer', p.gravity], ...KENDI[p.tur].map(k => [ADRES[k], p[k]])];
       if (p.m1 !== 1) q.push(['kutle', p.m1]);
-      if (p.compare) q.push(['ikinci', 1], ...IKINCI[p.tur].map(k => [ADRES[k], p[k]]));
+      if (p.compare && !this.four) q.push(['ikinci', 1], ...IKINCI[p.tur].map(k => [ADRES[k], p[k]]));
       if (p.stopTop) q.push(['tepe', 1]);
       if (p.rate !== 1) q.push(['oynatma', p.rate]);
       return q.map(x => x.join('=')).join('&');
@@ -128,7 +146,7 @@
       if (q.get('ikinci') === '1') this.set('compare', true);
       if (q.get('tepe') === '1' && (tur === 'dusey' || tur === 'egik')) this.set('stopTop', true);
       if (RATES.includes(rate)) this.set('rate', rate);
-      this.first = { ...p };
+      this.opened();
       return JSON.stringify(p) !== before;
     }
 
@@ -143,10 +161,20 @@
       }
       this.emit('state');
     }
+    opened() { const { gravity, m1, rate } = this.params; this.first = { ...this.params }; this.base = { gravity, m1, rate }; }
     // Değişkenleri sayfanın ilk açıldığı değerlere döndürür; deneme listesi kalır.
     restore() {
       const { rate, stopTop, ...rest } = this.first;
       Object.assign(this.params, rest);
+      this.reset();
+      this.emit('params');
+    }
+    /* Gözlük yeni öğrenciye geçti: ilk değerler ve boş deneme listesi. Önceki öğrencinin tür değiştirirken yanında
+       taşıdığı gezegen, kütle ve oynatma hızı (switchTo) da sayfanın açıldığı değerlere döner. */
+    fresh() {
+      this.records = []; this.runs = [];
+      Object.assign(this.params, this.first, this.base);
+      this.first = { ...this.params };
       this.reset();
       this.emit('params');
     }
@@ -166,7 +194,7 @@
       for (const i of this.bodies) {
         const b = this.launch(i), key = JSON.stringify([b.v0, b.angle, b.h, b.m, rest.gravity]);
         if (this.records.some(r => r.key === key)) continue;
-        this.records.push({ key, no: this.records.length + 1, ...b, gravity: rest.gravity,
+        this.records.push({ key, no: this.records.length + 1, i, ...b, gravity: rest.gravity,
           T: this.duration(i), top: this.top(i), range: this.range(i), speed: this.at(this.duration(i), i).speed });
       }
       const run = JSON.stringify(rest);
@@ -204,7 +232,7 @@
     }
   }
 
-  Deney.RATES = RATES;
+  Object.assign(Deney, { RATES, DORT });
   if (typeof module !== 'undefined' && module.exports) module.exports = { Deney };
   else root.Deney = Deney;
 })(typeof self !== 'undefined' ? self : this);

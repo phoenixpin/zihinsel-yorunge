@@ -1,4 +1,4 @@
-/* node tools/surum.js yazar: sonradan yüklenen görsel dosyalarının ekleri (ortam.js, fetch) */
+/* node tools/surum.js yazar: sonradan yüklenen görsel dosyalarının ekleri (ortam.js, fetch) ve sürümün adı (Ayarlar) */
 self.Surumler = {
  "genis/gok-genis": "814ebb3a",
  "gezegenler": "eaf809ae",
@@ -10,3 +10,4 @@ self.Surumler = {
  "yapi": "2346ab43",
  "vr/vr": "44f5e9b9"
 };
+self.Surum = { tarih: '31 Aralık 2026', kod: 'f00783' };

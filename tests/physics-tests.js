@@ -123,14 +123,25 @@ for (const [key, list] of [['h', [0, 3, 20, 40, 500, 7000, 60000, 100000]], ['v0
 near('sürgü en alt', c3.fromLine('h', -50), 0, 0); near('sürgü en üst', c3.fromLine('v0', 1200), 1400, 0); near('elle ince ayar', c3.fromLine('h', 101, true), 5.1, 1e-9);
 near('ok düğmesi', c3.nudge('h', 1), c3.params.h + 1, 0); c3.set('h', 5000); near('ok düğmesi büyükte', c3.nudge('h', -1), 4900, 0); near('en az yükseklik', new Deney({ tur: 'yatay' }).min('h'), 1, 0);
 // VR'da atış türü değiştirme: sonuç, o türün sayfasını açmakla aynıdır
-for (const tur of ['serbest', 'dusey', 'yatay', 'egik']) {
+for (const tur of ['serbest', 'dusey', 'yatay', 'egik', 'dort']) {
   const s = new Deney({ tur: 'egik' }); s.set('gravity', 'mars'); s.set('m1', 3); s.set('compare', true); s.seek(1); s.switchTo(tur);
   const o = new Deney({ tur }); o.set('gravity', 'mars'); o.set('m1', 3);
   assert.deepEqual(s.params, o.params, 'tür değiştirme ' + tur); near('süre ' + tur, s.T, o.T, 1e-12); assert.equal(s.state, 'hazir'); assert.equal(s.changed, false);
 }
+// Gözlükte "Yeni öğrenci": önceki öğrenciden hiçbir değer kalmaz, sayfa bir bağlantıyla açıldıysa onun değerleri kalır
+for (const tur of ['serbest', 'dusey', 'yatay', 'egik', 'dort']) {
+  const s = new Deney({ tur: 'egik' }), o = new Deney({ tur });
+  s.set('gravity', 'mars'); s.set('m1', 3); s.set('rate', 5); s.switchTo(tur); s.set('h', 900); s.set('rate', 0.25); s.seek(1); s.records.push({}); s.fresh();
+  assert.deepEqual(s.params, o.params, 'yeni öğrenci ' + tur); assert.equal(s.state, 'hazir'); assert.equal(s.changed, false); assert.equal(s.records.length + s.runs.length, 0);
+}
+{
+  const s = new Deney({ tur: 'egik' }); s.fromQuery('yer=ay&hiz=25&oynatma=0.5');
+  s.set('v0', 12); s.fresh(); assert.equal(s.params.v0, 25); assert.equal(s.params.gravity, 'ay');
+  s.set('gravity', 'mars'); s.switchTo('dort'); s.fresh(); assert.equal(s.params.gravity, 'ay'); assert.equal(s.params.rate, 0.5); assert.equal(s.params.v0, 15);
+}
 // Paylaşılan bağlantı: gidip gelen deney aynıdır, bozuk adres deneyi bozamaz
 const PAYLAS = [['serbest', { gravity: 'ay', h: 12.5, m1: 3, compare: true, m2: 7 }], ['dusey', { gravity: 'mars', v0: 862, h: 40000, stopTop: true, rate: 20 }],
-  ['dusey', { v0: 33.5, compare: true, v0b: 60, m2: 4 }], ['yatay', { v0: 1400, h: 100000, compare: true }], ['egik', { v0: 25, angle: 5, h: 0, compare: true, angleB: 85, rate: 0.25 }], ['egik', {}]];
+  ['dusey', { v0: 33.5, compare: true, v0b: 60, m2: 4 }], ['yatay', { v0: 1400, h: 100000, compare: true }], ['egik', { v0: 25, angle: 5, h: 0, compare: true, angleB: 85, rate: 0.25 }], ['egik', {}], ['dort', { gravity: 'ay', v0: 22, angle: 30, h: 40, m1: 2 }]];
 for (const [tur, params] of PAYLAS) {
   const a = new Deney({ tur }); a.set('gravity', params.gravity || 'dunya'); for (const k in params) a.set(k, params[k]);
   const b = new Deney({ tur, gravity: 'mars' }), q = a.toQuery(); b.fromQuery('?' + q);
@@ -142,6 +153,55 @@ assert.deepEqual([sinir.params.v0, sinir.params.angle, sinir.params.h, sinir.par
 const bozuk = new Deney({ tur: 'yatay' }); assert.equal(bozuk.fromQuery('?yer=constructor&hiz=<b>&yukseklik=&kutle=Infinity&ikinci=evet&hiz2=50&tepe=1&bilinmeyen=3'), false);
 assert.deepEqual(bozuk.params, new Deney({ tur: 'yatay' }).params); n += 9;
 const virgul = new Deney({ tur: 'serbest' }); virgul.fromQuery('?yukseklik=0'); near('en az yükseklik bağlantıda', virgul.params.h, 1, 0); virgul.fromQuery('?yukseklik=12,5'); near('virgüllü sayı', virgul.params.h, 12.5, 0);
+// Etkinlik kâğıtlarındaki anlar: B tepededir, A ile C aynı yükseklikte ve aynı süratte; düşen topta aralıklar eşittir
+for (const [tur, params] of [['dusey', {}], ['dusey', { v0: 30, h: 20 }], ['egik', {}], ['egik', { v0: 12, angle: 80, h: 15 }]]) for (const g of ['dunya', 'mars', 'ay']) {
+  const e = new Deney({ tur, gravity: g, ...params }), [a, b, c] = e.moments.map(m => e.at(m.t)), ad = `anlar ${tur} ${g}`;
+  near(ad + ' B düşey hız', b.vy, 0, 1e-9); near(ad + ' A ile C yüksekliği', a.y, c.y, 1e-9); near(ad + ' A ile C sürati', a.speed, c.speed, 1e-9); near(ad + ' A ile C düşey hızı', a.vy, -c.vy, 1e-9);
+  assert.ok(e.moments.every((m, i, l) => m.t <= e.duration(0) && (!i || m.t > l[i - 1].t))); n++;
+}
+for (const tur of ['serbest', 'yatay']) { const e = new Deney({ tur }), t = e.moments.map(m => m.t); assert.equal(t.length, 4); near('A başlangıçtır ' + tur, t[0], 0, 0); near('eşit aralık ' + tur, t[2] - t[1], t[1], 1e-12); assert.ok(t[3] < e.T); n += 2; }
+assert.deepEqual(new Deney({ tur: 'egik', h: 1000 }).moments.map(m => m.ad).join(''), 'ABCD'); n++;
+// Dört atış bir arada: her cisim, kendi sayfasındaki atışla aynıdır
+for (const g of ['dunya', 'mars', 'ay']) {
+  const e = new Deney({ tur: 'dort', gravity: g, v0: 18, angle: 35, h: 25 }), tek = [['egik', { v0: 18, angle: 35 }], ['yatay', { v0: 18 }], ['dusey', { v0: 18 }], ['serbest', {}]].map(([tur, p]) => new Deney({ tur, gravity: g, h: 25, ...p }));
+  assert.deepEqual(e.bodies, [0, 1, 2, 3]);
+  tek.forEach((o, i) => { near(`dört atış ${g} ${i} süre`, e.duration(i), o.T, 1e-12); near(`dört atış ${g} ${i} menzil`, e.range(i), o.range(), 1e-9); near(`dört atış ${g} ${i} tepe`, e.top(i), o.top(), 1e-9); });
+  near('yatay atılan ile bırakılan aynı anda düşer ' + g, e.duration(1), e.duration(3), 0);
+  // Hepsi aynı ivmeyle düştüğü için atılanlar, bırakılan topun çevresinde yarıçapı v₀t olan bir çemberin üstündedir.
+  for (const t of [0.3, 0.9, 1.6]) for (const i of [0, 1, 2]) { const a = e.at(t, i), o = e.at(t, 3); near(`çember ${g} ${t} ${i}`, Math.hypot(a.x - o.x, a.y - o.y), 18 * t, 1e-9); }
+  assert.equal(e.focus, 0); e.seek((e.duration(0) + e.T) / 2); assert.equal(e.focus, 2); e.seek(1e9); assert.equal(e.focus, 2); assert.equal(e.state, 'bitti'); n += 5;
+}
+const dort = new Deney({ tur: 'dort' }); dort.toggle(); for (let i = 0; i < 400; i++) dort.step(1 / 60);
+assert.equal(dort.state, 'bitti'); assert.equal(dort.records.length, 4); assert.equal(dort.ghost, null); near('dört atışta en az yükseklik', dort.min('h'), 1, 0); n += 3;
+// Tarayıcı dosyaları, sahte bir ortamda
+const vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+const browser = (file, world) => { world.self = world; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js', file), 'utf8'), world); return world; };
+{ // Gözlükte geçen süre: 5 saniyeden kısası sayılmaz, tarayıcı kapanırsa yitirilmez, ertesi gün liste boştur
+  const store = {}, KEY = 'gozlukSureleri'; let now = new Date(2027, 0, 5, 10, 0).getTime();
+  class Saat extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } }
+  const o = browser('oturum.js', { Date: Saat, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } } }).Oturum;
+  const wear = (s, end = true) => { o.start(); for (let i = 0; i < s; i++) { now += 1000; o.tick(1); } if (end) o.stop(); }, list = () => o.list.map(q => q.s).join();
+  wear(65); assert.equal(list(), '65'); wear(3); assert.equal(list(), '65');
+  wear(40, false); wear(20); assert.equal(list(), '65,40,20'); // sıra gözlük çıkarılmadan geçti
+  wear(29, false); assert.equal(list(), '65,40,20,22'); o.stop(); assert.equal(list(), '65,40,20,29');
+  assert.ok(!/[^\d\[\],{}":\-a-z]/.test(store[KEY])); now += 864e5; assert.equal(list(), '');
+  store[KEY] = '{bozuk'; assert.equal(list(), ''); wear(8); o.clear(); assert.equal(list(), ''); n += 9;
+  const kapali = browser('oturum.js', { localStorage: { getItem() { throw new Error(); }, setItem() { throw new Error(); }, removeItem() { throw new Error(); } } }).Oturum;
+  kapali.start(); kapali.tick(30); kapali.stop(); assert.equal(kapali.list.length, 0); n++;
+}
+{ // Otomatik kalite. ms: her düzeyde bir karenin süresi. Yavaş bilgisayarda en hafif düzeye 20 saniyeden önce inilir.
+  const quality = (ms, vr = false, state = 'hazir') => {
+    let def; browser('kalite.js', { AFRAME: { registerComponent: (name, d) => { def = d; } }, document: { hidden: false, addEventListener() {}, querySelector: () => ({ components: { 'gozlem-noktasi': { blink: f => f() } } }) }, deney: { state }, devicePixelRatio: 1 });
+    const k = Object.assign(Object.create(def), { el: { is: s => vr && s === 'vr-mode', addEventListener() {}, components: { ortam: { quality() {}, dome: { material: { map: {} } } } }, renderer: { xr: { isPresenting: vr, setFoveation() {} }, setPixelRatio() {} } } });
+    const log = []; let t = 0, last = 0; k.init();
+    while (t < 90000) { t += ms[k.level]; k.tick(t, ms[k.level]); if (k.level !== last) { last = k.level; log.push(Math.round(t / 1000)); } }
+    return { level: k.level, log };
+  };
+  const slow = quality([190, 190, 100]); assert.equal(slow.level, 2); assert.ok(slow.log[1] < 20, slow.log.join());
+  assert.equal(quality([30, 18, 14]).level, 1); assert.deepEqual(quality([16, 16, 16]).log, []);
+  const pil = quality([33.3, 33.3, 33.3]); assert.equal(pil.level, 0); assert.equal(pil.log.length, 3); // kare hızı görüntüden değil, pil tasarrufundan düşükse eski düzeye döner
+  assert.equal(quality([30, 30, 20], true, 'calisiyor').level, 0); assert.equal(quality([30, 30, 13], true).level, 2); n += 8;
+}
 // Yayın: sayfalardaki dosya ekleri ve internetsiz kullanım listesi güncel mi? (eski ve yeni dosyalar tarayıcıda karışmasın)
 assert.deepEqual(require('../tools/surum.js').stale(), [], 'Önce şunu çalıştır: node tools/surum.js');
 console.log(`${n + 22} kontrolün hepsi geçti.`);

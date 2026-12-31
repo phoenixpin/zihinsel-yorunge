@@ -39,7 +39,7 @@
     uniform vec2 sahaMerkezi; uniform vec3 merkez, ort, dogalA, dogalB, seritRenk, uzakRenk, isikKat, kazanc, orta;
     uniform sampler2D uk0, uk1; uniform float katSayi, yari[5], uyduGecis, yumusat;
     uniform float yuksek, ufuk, uzunluk, anaAralik, araAralik, cizgi, daire, kare, canli, kabart, obekGucu, bicimGucu, krater, gunesSin, gunesCos, golgeKoyu;
-    uniform vec4 golge[2]; uniform vec3 iz[2]; varying vec3 vSaha;
+    uniform vec4 golge[4]; uniform vec3 iz[4]; varying vec3 vSaha;
     float rast(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
     float dalga(vec2 p) {
       vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -119,7 +119,7 @@
     boya = max(boya, serit(tekrar(p.x, araAralik), cizgi * .7, px) * (1. - smoothstep(anaAralik * .08, anaAralik * .08 + pz, abs(p.y))));
     if (uzunluk > 0.) renk = mix(renk, vec3(.80, .81, .77) * mix(vec3(1.), doku, .22), boya * icinde * .92);
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 4; i++) {
       // Topun düştüğü yerde açılan çukur ve saçılan toprak
       if (iz[i].z > 0.) {
         vec2 d = p - iz[i].xy; float L = length(d) / iz[i].z, a = atan(d.y, d.x);
@@ -172,6 +172,7 @@
       this.space = new root.Uzay(this.group, this.mobile, scene);
       this.lights(); this.sky(); this.ground(); this.materials(); this.grass(); this.dust(); this.buildPole(JALON); this.buildBox();
       this.stones = new root.Taslar(this.group, this.mobile);
+      this.recover();
       scene.systems.shadow.setShadowMapEnabled(true);
       renderer.shadowMap.type = THREE.PCFShadowMap;
       this.setPlanet('dunya');
@@ -258,7 +259,7 @@
         uk0: this.space.u.k0, uk1: this.space.u.k1, katSayi: this.space.u.katSayi, yari: this.space.u.yari, kazanc: this.space.u.kazanc, orta: this.space.u.orta, yumusat: this.space.u.yumusat,
         yuksek: v(0), sahaMerkezi: v(new THREE.Vector2()), ufuk: v(420), uzunluk: v(40), anaAralik: v(10), araAralik: v(2), cizgi: v(0.05), daire: v(1), kare: v(2), canli: v(1), kabart: v(0), obekGucu: v(1),
         bicimGucu: v(0), krater: v(0), gunesSin: v(1), gunesCos: v(0), golgeKoyu: v(0.7),
-        golge: v([new THREE.Vector4(), new THREE.Vector4()]), iz: v([new THREE.Vector3(), new THREE.Vector3()]) };
+        golge: v([0, 1, 2, 3].map(() => new THREE.Vector4())), iz: v([0, 1, 2, 3].map(() => new THREE.Vector3())) };
       const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
       material.onBeforeCompile = s => {
         Object.assign(s.uniforms, this.u);
@@ -344,7 +345,7 @@
         f.addColorStop(0, '#fff'); f.addColorStop(0.5, 'rgba(255,255,255,.8)'); f.addColorStop(1, 'rgba(255,255,255,0)');
         c.fillStyle = f; c.fillRect(0, 0, 32, 32);
       });
-      this.puffs = [0, 1].map(() => {
+      this.puffs = [0, 1, 2, 3].map(() => {
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
         const points = new THREE.Points(g, new THREE.PointsMaterial({ map: dot, size: 0.09, transparent: true, depthWrite: false }));
@@ -455,6 +456,18 @@
       this.stones.dress((n, f) => this.texture(n, f), (root.Gorseller || {}).kaya_bicim);
       this.earth.visible = false;
       if (name === 'ay') this.texture('dunya', mine(t => { this.earth.material.map = t; this.earth.material.needsUpdate = true; this.earth.visible = true; }));
+    },
+    /* Sekme uzun süre arkada kalınca veya ekran kartı yeniden başlayınca çizim bağlantısı kopabilir. Geri gelince
+       three.js şekilleri ve dokuları yeniden yükler; bir kez çizilip saklanan yansıma, bulut ve gölge burada yenilenir. */
+    recover() {
+      const { canvas } = this.el, note = document.getElementById('acilis'), say = text => { if (note) { note.hidden = false; note.className = 'iniyor'; note.textContent = text; } };
+      let late;
+      canvas.addEventListener('webglcontextlost', () => { say('Görüntü koptu, geri geliyor…'); clearTimeout(late); late = setTimeout(() => say('Görüntü geri gelmedi. Sayfayı yenile.'), 8000); });
+      canvas.addEventListener('webglcontextrestored', () => {
+        clearTimeout(late); if (note) note.hidden = true;
+        this.env = {}; this.space.clouds.restart(); this.dress(); this.sun.shadow.needsUpdate = true;
+        this.el.components.kalite.calm(240);
+      });
     },
     // VR'da gezegen değişirken yansıma haritası hesaplanmasın (görüntü takılır); üçü de önceden hazırlanır.
     prepare() { for (const n of Object.keys(GEZEGEN)) if (!this.env[n]) this.texture(GEZEGEN[n].gok, t => this.mirror(n, t.image)); },

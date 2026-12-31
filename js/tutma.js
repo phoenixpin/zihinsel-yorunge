@@ -68,7 +68,7 @@
           else { k.at.copy(view.real.pole.position); k.at.y += RING; on = ready && view.view === 'yakin'; }
         } else {
           const i = Number(k.id[1]), b = view.balls[i], now = sim.at(0, i), S = view.scaleAt(b.x0, p.h, b.z0), held = this.held && this.held.id === k.id;
-          on = ready && b.on && view.show.velocity && now.speed > 0;
+          on = ready && b.on && view.show.velocity && now.speed > 0 && !(i && sim.four); // dört atışta hepsinin sürati eğik atılanınkiyle değişir
           // Halka okun ucundadır. İkinci top çok daha hızlıysa ok kısa kalır; halka yine de tutulabilecek kadar uzakta durur.
           const unit = held ? this.held.unit : Math.max(S * view.setScale, 0.6 * S / now.speed);
           k.reach = unit / (S * view.setScale);
@@ -77,6 +77,7 @@
         k.on = k.sprite.visible = on;
         if (!on) continue;
         const hot = this.hot === k.id || (this.held && this.held.id === k.id), dirs = k.id === 'h' || p.tur === 'dusey' ? '90,270' : p.tur === 'yatay' ? '0,180' : '0,90,180,270';
+        k.dirs = dirs;
         const key = dirs + hot, map = this.icons[key] || (this.icons[key] = icon(dirs.split(',').map(Number), hot));
         if (k.sprite.material.map !== map) { k.sprite.material.map = map; k.sprite.material.needsUpdate = true; }
         k.sprite.position.copy(k.at);
@@ -189,7 +190,7 @@
         len = clamp(len, 0, most); H.last = len;
         const raw = len / H.unit, q = raw < 100 ? 1 : raw < 1000 ? 5 : 10, speed = clamp(Math.round(raw / q) * q, 5, sim.max('v0'));
         sim.set(i && tur === 'dusey' ? 'v0b' : 'v0', speed);
-        if (tur === 'egik' && angle !== null) sim.set(i ? 'angleB' : 'angle', clamp(angle, 5, 90));
+        if ((tur === 'egik' || sim.four) && angle !== null) sim.set(i ? 'angleB' : 'angle', clamp(angle, 5, 90));
       }
       H.ray = null;
       return before !== JSON.stringify(sim.params) + this.pending;

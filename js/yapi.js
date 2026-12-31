@@ -410,6 +410,6 @@
       this.slide = null;
     },
     // Fırlatıcının ucundaki halka ve ibre, attığı topla aynı renktedir.
-    tint(i) { return (this.tints || (this.tints = [1, 2].map(k => this.paint(root.Sahne.COLORS['c' + k], 0.4))))[i]; }
+    tint(i) { return (this.tints || (this.tints = [1, 2, 3, 4].map(k => this.paint(root.Sahne.COLORS['c' + k], 0.4))))[i]; }
   };
 })(self);

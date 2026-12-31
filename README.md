@@ -1,12 +1,12 @@
 # Zihinsel Yörünge
 
-Atışlar konusu için 3 boyutlu, gerçekçi fizik deneyleri: **serbest düşme, düşey atış, yatay atış, eğik atış**. Her atış Dünya'da, Mars'ta ve Ay'da denenebilir.
+Atışlar konusu için 3 boyutlu, gerçekçi fizik deneyleri: **serbest düşme, düşey atış, yatay atış, eğik atış** ve dördünü yan yana karşılaştıran **dört atış bir arada** sahnesi. Her atış Dünya'da, Mars'ta ve Ay'da denenebilir.
 
 ## Açma
 
 Yayındaki adres: https://phoenixpin.github.io/zihinsel-yorunge/
 
-Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve internet gerekmez; A-Frame 1.8.0 ve karekod kitaplığı `vendor/` içindedir. Yayındaki site de bir kez açıldıktan sonra internetsiz çalışır (13,9 MB arkada iner); hazır olup olmadığı Ayarlar menüsünün altında yazar.
+Bilgisayarında açmak için `index.html` dosyasına çift tıkla. Kurulum ve internet gerekmez; A-Frame 1.8.0 ve karekod kitaplığı `vendor/` içindedir. Yayındaki site de bir kez açıldıktan sonra internetsiz çalışır (14 MB arkada iner); hazır olup olmadığı Ayarlar menüsünün altında yazar.
 
 ## Kullanma
 
@@ -30,9 +30,13 @@ Yandan bakarken tekerlekle atmosfer sınırına kadar uzaklaşılabilir.
 Her panel köşesindeki okla kapanır; yerinde onu geri açan küçük bir sekme kalır. **Seyir modunda** hepsi kapanır, köşede yalnızca Başlat/Durdur kalır; öteki düğmeler onun üstüne gelince açılır. "Grafikler" düğmesi canlı grafikleri sahnenin üstünde gösterir: grafiğin üzerinde sürükleyince top o ana gider, başlığına tıklayınca o grafik kapanıp ötekiler büyür.
 Büyük yazı, ses, tam ekran ve görüntü kalitesi sağ üstteki "Ayarlar" menüsündedir. Kalite "Otomatik"teyken bilgisayar yavaş kalırsa görüntü kendiliğinden hafifler; fizik hesabı değişmez. "Büyük yazı" panelleri ve sahnedeki yazıları büyütür; sınıfta yansıtırken veya az gören öğrenci için uygundur.
 
-Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; tablo kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
+Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla istenen ana gidilir; üstündeki **A, B, C, D** harfleri etkinlik kâğıtlarındaki noktalardır, basınca top o noktada durur. "Sahnede göster" altında yatay hız, düşey hız ve ivme okları tek tek açılıp kapanır; istenirse A, B, C'deki oklar yolda kalır. Sonuna kadar izlenen her atış "Denemeler" sekmesine yazılır; bu tablo da "Veri tablosu" da kopyalanıp Excel'e yapıştırılabilir. Bir önceki atışın yolu sahnede soluk çizgiyle kalır.
 
 **Hazır deney paylaşma:** Değerleri ayarla, üstteki "Paylaş"a bas. Karekodu okutan ya da bağlantıyı açan aynı deneyle başlar; "Başlangıç değerlerine dön" de o deneye döner. Bütün bilgi adrestedir, sunucuya bir şey gönderilmez: `egik-atis.html?yer=mars&hiz=20&aci=60&yukseklik=5&bakis=yan`. Öteki adlar: `kutle`, `ikinci=1`, `hiz2`, `aci2`, `kutle2`, `tepe=1` (tepede dur), `oynatma` (0.25, 0.5, 1, 5, 20).
+
+**Resim kaydetme:** Aynı pencerede "Resmi kaydet" sahneyi, ölçümleri, grafikleri ve deneyi açan karekodu tek bir PNG'de toplar; etkinlik kâğıdına, postere veya sunuma konabilir.
+
+**Dört atış bir arada:** Eğik, yatay ve düşey atılan üç top ile bırakılan dördüncü top aynı anda yola çıkar. Yatay atılanla bırakılan hep aynı yüksekliktedir (kesikli çizgiler). Aynı süratle atılan üç top her an, bırakılan topun çevresinde yarıçapı v₀·t olan bir çemberin üstündedir, çünkü dördünün ivmesi aynıdır.
 
 ## Simülasyonlar
 
@@ -42,6 +46,7 @@ Atış sürerken bakış topu kendiliğinden izler. Alttaki zaman çubuğuyla is
 | `dusey-atis.html` | ilk hız, başlangıç yüksekliği | farklı ilk hızlı |
 | `yatay-atis.html` | ilk hız, yükseklik | aynı anda serbest bırakılan |
 | `egik-atis.html` | ilk hız, açı (5–90°), başlangıç yüksekliği | farklı açılı |
+| `dort-atis.html` | ilk hız, eğik atışın açısı, yükseklik | dört top birden: eğik, yatay, düşey atılan ve bırakılan |
 
 Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve eğik atış, istenirse tepe noktasında kendiliğinden durur.
 
@@ -50,8 +55,8 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | Dosya | Görev |
 |---|---|
 | `js/physics.js` | Dört atış türünün ortak bağıntıları |
-| `js/simulation.js` | Deneyin durumu, zamanı ve deneme kaydı |
-| `js/sayfa.js` | Dört sayfanın ortak arayüzü |
+| `js/simulation.js` | Deneyin durumu, zamanı, deneme kaydı ve A, B, C, D noktaları |
+| `js/sayfa.js` | Sayfaların ortak arayüzü |
 | `js/controls.js` | Denetimleri, ölçümleri ve grafikleri deneye bağlar |
 | `js/paylas.js` | "Paylaş" penceresi: bağlantı ve karekod |
 | `js/cevrimdisi.js`, `sw.js` | İnternetsiz kullanım: dosyaları cihazda saklar, durumunu yazar |
@@ -63,6 +68,7 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/bulut.js` | Hacimli bulutlar: içinden geçilir, üstünden bakılır, yere gölge düşürür |
 | `js/scene.js` | Toplar, oklar, yazılar ve bakış yerleri |
 | `js/cizgi.js` | Kalınlığı ekrana göre sabit kalan çizgiler ve iz noktaları |
+| `js/anlar.js` | Yoldaki A, B, C, D noktaları ve okları, aynı anı birleştiren çizgiler, dört atışın çemberi |
 | `js/trajectory.js` | Dört atışın yol çizgisi ve iz noktaları, tepe ve menzil işaretleri, önceki atış |
 | `js/vectors.js` | Hız ve ivme okları |
 | `js/labels.js` | Sahnedeki yazılar |
@@ -73,6 +79,9 @@ Hepsinde kütle, yer (yer çekimi) ve oynatma hızı da değişir. Düşey ve e�
 | `js/kumanda.js` | VR'da kumandalar ve çıplak el: tutma, seçme, yer değiştirme |
 | `js/eller.js` | VR'daki eldivenli eller ve kumandalar |
 | `js/vr-panel.js` | VR'daki kontrol paneli |
+| `js/cizelge.js` | VR paneli ile kaydedilen resmin ortak grafikleri ve çizelgesi |
+| `js/resim.js` | Deneyi resim olarak kaydeder: sahne, ölçümler, grafikler, karekod |
+| `js/oturum.js` | Gözlükte geçen süre: ders kaydı için, yalnızca o cihazda ve o gün |
 | `belgeler/` | Ders belgeleri (PDF): dört haftalık ders planı, öğrenci etkinlikleri, öğretmen yönergeleri |
 | `tests/physics-tests.js` | Doğruluk testleri: `node tests/physics-tests.js` |
 | `tools/tek-dosya.js` | Her sayfayı tek HTML dosyasında birleştirir (`dist/`): `node tools/tek-dosya.js` |
@@ -99,7 +108,7 @@ Testler, formülleri yalnızca ivmeden yola çıkan bağımsız bir sayısal ç�
 
 ## VR
 
-Yayındaki adres Meta Quest'in tarayıcısında açılınca üstte "VR'da aç" düğmesi çıkar. Dört atış da gözlükten çıkmadan paneldeki düğmelerle değiştirilir.
+Yayındaki adres Meta Quest'in tarayıcısında açılınca üstte "VR'da aç" düğmesi çıkar. Bütün atışlar gözlükten çıkmadan paneldeki düğmelerle değiştirilir.
 
 | Kumanda | Çıplak el | İşi |
 |---|---|---|
@@ -110,6 +119,10 @@ Yayındaki adres Meta Quest'in tarayıcısında açılınca üstte "VR'da aç" d
 | Çubuk ileri | | Gösterilen yere götürür |
 | Yan tuş, veya alttaki çubukta tetik | Alttaki çubuğu veya kenarını tutma | Paneli taşır; bırakılan yerde kalır |
 | Kumandanın ucu | Parmak | Kırmızı düğmeye ve panele dokunarak basar |
+
+Panelde kutucuğu olan ölçüme basınca oku sahnede gizlenir, yeniden basınca gelir; harflere basınca top o noktada durur. Gözlük oturarak da takılabilir: göz, ayakta duran birinin boyuna yükseltilir. Gözlük başka öğrenciye geçerken "Yeni öğrenci"ye iki kez basılır: deney başa döner, süre yeniden sayılır.
+
+**Ders kaydı için:** Ayarlar menüsünün altında sürüm ve o gün gözlükte geçen süreler yazar. Süreler yalnızca o cihazda durur, ad içermez, bir yere gönderilmez.
 
 Yer değişiklikleri baş döndürmemesi için kayarak değil, kısa bir pusun ardında olur. VR kısmı Meta Quest 3'te (30 Aralık 2026) ve bilgisayarda taklit aracıyla (IWER) denendi.
 

@@ -24,7 +24,9 @@
     for (const n of NAMES) html.style.setProperty('--' + n, s[n] + 'px');
     const c = card ? box($('grafikKart')) : null, right = c && !narrow.matches ? Math.round(c.width) + 16 : s.sag;
     html.style.setProperty('--bos', right + 'px');
-    view().setInset({ left: s.sol, right, top: s.ust, bottom: c && narrow.matches ? Math.round(c.height) + 124 : s.alt });
+    // Ölçek notu ile yükseklik yazısı yan yana sığmıyorsa ikisi de daralır (1024 piksellik projeksiyon).
+    document.body.classList.toggle('dar', !narrow.matches && innerWidth - s.sol - right < (html.classList.contains('buyuk') ? 650 : 570));
+    view().setInset({ left: s.sol, right, top: narrow.matches ? 30 : s.ust, bottom: c && narrow.matches ? Math.round(c.height) + 124 : s.alt });
   }
 
   function apply() {

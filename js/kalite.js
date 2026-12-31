@@ -6,15 +6,17 @@
      oluşabiliyor; bu yüzden yalnızca "hafif" düzeyde ve o sınırın altında kullanılır. */
   const FOVEA = [0, 0, 0.3];
   const SLOW = 1000 / 42, SLOW_VR = 1000 / 64; // bundan uzun süren kareler "yavaş"tır; gözlük 72 kare ister
-  const WINDOW = 80;                       // ölçüm penceresi (kare)
+  /* Ölçüm penceresi: 80 kare. Yavaş bilgisayarda bu kadar kare çok uzun sürer; orada en çok 2,5 saniyelik (en az 12)
+     kareye bakılır. Bekleme de aynı yüzden süreyle sınırlıdır: yoksa ayar, en yavaş bilgisayarda en geç devreye girer. */
+  const WINDOW = 80, SPAN = 2500, LEAST = 12;
   AFRAME.registerComponent('kalite', {
     init() {
-      this.level = 0; this.mode = 'oto'; this.times = []; this.wait = 240;
+      this.level = 0; this.mode = 'oto'; this.calm(240);
       document.addEventListener('visibilitychange', () => this.calm());
       for (const e of ['enter-vr', 'exit-vr']) this.el.addEventListener(e, () => setTimeout(() => { this.done = this.level; this.stopped = this.tried = false; this.use(this.mode === 'hafif' ? 2 : 0); }));
     },
     // Ölçüme ara ver: yükleme, sekme değişimi veya ayar sonrası ilk kareler yanıltır.
-    calm(frames = 150) { this.wait = frames; this.times.length = 0; },
+    calm(frames = 150) { this.wait = frames; this.rest = frames * 1000 / 60; this.times = []; this.sum = 0; },
     set(mode) { this.mode = mode; this.tried = false; this.use(mode === 'hafif' ? 2 : 0); },
     use(level) {
       this.level = level; this.calm();
@@ -26,16 +28,21 @@
     },
     tick(time, delta) {
       if (this.mode !== 'oto' || document.hidden || this.stopped) return;
-      if (this.wait > 0) { this.wait--; return; }
-      this.times.push(delta);
-      if (this.times.length < WINDOW) return;
-      const mid = this.times.sort((a, b) => a - b)[WINDOW >> 1];
-      this.times.length = 0;
-      if (this.el.is('vr-mode') && root.deney.state === 'calisiyor') return; // gözlükte düzey, top havadayken değişmez
-      // Düşürmek işe yaramadıysa sorun görüntü değildir (ör. pil tasarrufu); eski hâline dönülür.
-      if (this.tried && mid > this.tried * 0.92) { this.stopped = true; this.use(this.level - 1); return; }
-      this.tried = false;
-      if (mid > (this.el.is('vr-mode') ? SLOW_VR : SLOW) && this.level < 2) { this.tried = mid; this.use(this.level + 1); }
+      const vr = this.el.is('vr-mode');
+      if (!vr && time < 20000 && !this.el.components.ortam.dome.material.map) { this.calm(240); return; } // gökyüzü gelmeden ölçme
+      if (this.wait > 0) { this.rest -= delta; this.wait = !vr && this.rest <= 0 ? 0 : this.wait - 1; return; }
+      this.times.push(delta); this.sum += delta;
+      const n = this.times.length;
+      if (n < WINDOW && (vr || n < LEAST || this.sum < SPAN)) return;
+      const mid = this.times.sort((a, b) => a - b)[n >> 1];
+      this.times = []; this.sum = 0;
+      if (vr && root.deney.state === 'calisiyor') return; // gözlükte düzey, top havadayken değişmez
+      if (mid <= (vr ? SLOW_VR : SLOW)) { this.tried = 0; return; }
+      // Ara düzey tek başına yetmeyebilir (büyük ekranda çözünürlüğü değiştirmez); en hafifine kadar inilir.
+      if (this.level < 2) { if (!this.tried) { this.tried = mid; this.from = this.level; } this.use(this.level + 1); return; }
+      // O da işe yaramadıysa sorun görüntü değildir (ör. pil tasarrufu); ilk düzeye dönülür.
+      if (this.tried && mid > this.tried * 0.92) { this.stopped = true; this.use(this.from); }
+      this.tried = 0;
     }
   });
 })(self);

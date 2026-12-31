@@ -207,6 +207,11 @@
       return t;
     }
     free() { for (const t of [this.a, this.b, this.fine, this.pano]) if (t) t.dispose(); this.a = this.b = this.fine = this.pano = null; this.size = ''; this.n = 0; }
+    // Çizim bağlantısı kopup geri gelince (ortam.js) saklanan tablolar boştur; gürültü ve haritalar baştan üretilir.
+    restart() {
+      this.u.bulutVar.value = 0; this.u.bulutTablo.value = this.blank;
+      Object.assign(this, { slice: 0, baked: false, a: null, b: null, fine: null, pano: null, size: '', n: 0 });
+    }
     /* Her karede bir kez, sahne çizilmeden önce. eye: gözün yeri (yükselme canlandırmasıyla birlikte). */
     update(renderer, camera, eye, on) {
       const u = this.u, vr = renderer.xr.isPresenting;

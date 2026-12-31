@@ -2,6 +2,15 @@
    yazılar tuvale (canvas) çizilip doku olarak kullanılır. Koyu zemin üstüne açık yazı, çayırda da
    Ay'da da okunur. Alt simge: 'v_{x}'. */
 (function (root) {
+  // 2023'ten eski Firefox ve 2022'den eski Chrome'da tuvalin köşesi yuvarlak dikdörtgeni yoktur; okul tahtalarında olabilir.
+  const tuval = CanvasRenderingContext2D.prototype;
+  if (!tuval.roundRect) tuval.roundRect = function (x, y, w, h, r = 0) {
+    const q = Math.min(r, w / 2, h / 2);
+    this.moveTo(x + q, y);
+    for (const [a, b, c, d] of [[x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y], [x, y, x + w, y]]) this.arcTo(a, b, c, d, q);
+    this.closePath();
+  };
+
   const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', H = 96;
   // Hesap artığı yüzünden 43,75 yerine 43,7499… çıkan sayı aşağı yuvarlanmasın.
   const sayi = (x, d = 2) => {

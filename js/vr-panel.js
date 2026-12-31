@@ -3,21 +3,21 @@
    koldan tutulup istenen yere taşınır ve orada kalır. Ekranı tek bir tuvaldir, düğmelerin yeri çizilirken
    kaydedilir. Bilgisayarda görmek için adrese ?panel=1 eklenir. */
 (function (root) {
-  const W = 1280, H = 990, SIZE = 0.56;      // tuval (piksel) ve ekranın genişliği (m)
-  const LIVE = { x: 756, y: 194, w: 512, h: 676 }; // atış sürerken değişen bölüm: ölçümler ve grafikler (piksel)
+  const W = 1280, H = 1050, SIZE = 0.56;     // tuval (piksel) ve ekranın genişliği (m)
+  const LIVE = { x: 756, y: 194, w: 512, h: 736 }; // atış sürerken değişen bölüm: ölçümler ve grafikler (piksel)
   const SPOT = { a: -46, d: 0.64, y: -0.36 }; // ilk yeri: önden sağa açı (°), yatay uzaklık (m), gözden aşağı (m)
   const EDGE = 0.017, BAR = { w: 0.2, h: 0.03, y: 0.05 }; // çerçeve ve tutma kolu (m); y: kolun ekranın altına uzaklığı
   const RAD = Math.PI / 180, TALL = SIZE * H / W, TAB = [0.2, 0.05];
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turn = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const C = { zemin: '#161c1a', kat: '#252d2a', kat2: '#36403c', ink: '#eef2ee', soft: '#bac5be', sari: '#f2c230', koyu: '#1b1a10', acik: '#f3f1e6', c1: '#4a96f0', c2: '#ef7a45' };
-  const TUR = [['serbest', 'Serbest düşme'], ['dusey', 'Düşey atış'], ['yatay', 'Yatay atış'], ['egik', 'Eğik atış']];
+  const { RENK, TOP } = root.Cizelge, C = { ...RENK, sari: '#f2c230', koyu: '#1b1a10', acik: '#f3f1e6', v: '#8b6cf5', vx: '#12b5a4', vy: '#e5489d', a: '#f7b917' };
+  const TUR = [['serbest', 'Serbest düşme'], ['dusey', 'Düşey atış'], ['yatay', 'Yatay atış'], ['egik', 'Eğik atış'], ['dort', 'Dört atış']];
   const YER = [['dunya', 'Dünya'], ['mars', 'Mars'], ['ay', 'Ay']], HIZ = [[0.25, '×0,25'], [0.5, '×0,5'], [1, 'Gerçek hız'], [5, '×5'], [20, '×20']];
   const HAZIR = [[20, '20 m'], [1000, '1 km'], [10000, '10 km'], [40000, '40 km'], [100000, '100 km']];
 
   AFRAME.registerComponent('vr-panel', {
     init() {
       const THREE = AFRAME.THREE;
-      this.sim = root.deney; this.who = 0; this.items = []; this.marks = [null, null]; this.shown = true;
+      this.sim = root.deney; this.who = 0; this.axis = 'y'; this.items = []; this.marks = [null, null]; this.shown = true;
       this.canvas = document.createElement('canvas'); this.canvas.width = W; this.canvas.height = H;
       this.map = new THREE.CanvasTexture(this.canvas);
       this.map.colorSpace = THREE.SRGBColorSpace; this.map.anisotropy = 8; this.map.generateMipmaps = true; this.map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -185,27 +185,37 @@
     letGo() { if (this.slide && this.slide.done) this.slide.done(); this.slide = null; this.dirty = true; },
 
     // ---- çizim ----
-    box(x, y, w, h, color, r = 16) { const c = this.c; c.fillStyle = color; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); },
-    text(s, x, y, size, color = C.ink, align = 'left', weight = 600, max = 0) {
-      const c = this.c;
-      c.textAlign = align; c.textBaseline = 'middle'; c.fillStyle = color;
-      do { c.font = `${weight} ${size}px ${root.Yazi.FONT}`; size -= 1; } while (max && size > 14 && c.measureText(s).width > max);
-      c.fillText(s, x, y);
-    },
+    box(x, y, w, h, color, r = 16) { root.Cizelge.box(this.c, x, y, w, h, color, r); },
+    text(...what) { root.Cizelge.text(this.c, ...what); },
     button(id, x, y, w, h, label, act, { on = false, main = false, size = 32, off = false } = {}) {
       const hot = this.marks.includes(id) && !off;
       this.box(x, y, w, h, main ? (hot ? '#ffd95c' : C.sari) : on ? C.acik : hot ? '#4b5752' : C.kat2);
       if (hot) { this.c.strokeStyle = C.sari; this.c.lineWidth = 4; this.c.beginPath(); this.c.roundRect(x + 2, y + 2, w - 4, h - 4, 14); this.c.stroke(); }
-      this.text(label, x + w / 2, y + h / 2 + 1, size, main || on ? C.koyu : off ? '#76817b' : C.ink, 'center', 600, w - 16);
+      const lines = label.split('\n');
+      lines.forEach((t, k) => this.text(t, x + w / 2, y + h / 2 + 1 + (k - (lines.length - 1) / 2) * size * 1.2, size, main || on ? C.koyu : off ? '#76817b' : C.ink, 'center', 600, w - 16));
       if (!off) this.items.push({ id, x, y, w, h, act });
     },
     row(list, id, x, y, w, h, now, act, size) {
       const gap = 8, one = (w - gap * (list.length - 1)) / list.length;
       list.forEach(([v, name], k) => this.button(id + v, x + k * (one + gap), y, one, h, name, () => act(v), { on: v === now, size }));
     },
+    // Sahnedeki bir oku veya çizgiyi gizleyip gösteren kutucuk
+    check(x, y, on, color) {
+      const c = this.c;
+      c.lineWidth = 3; c.strokeStyle = c.fillStyle = color; c.beginPath(); c.roundRect(x + 1.5, y + 1.5, 19, 19, 5); if (on) c.fill(); c.stroke();
+      if (on) { c.strokeStyle = C.koyu; c.lineWidth = 3.5; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(x + 6, y + 11.5); c.lineTo(x + 9.8, y + 15.5); c.lineTo(x + 16, y + 7); c.stroke(); }
+    },
+    flip(key) { const s = this.scene(); s.show[key] = !s.show[key]; s.layout(); this.dirty = true; },
+    flag(key, x, y, w, h, label, color, size = 25) {
+      const id = 'goster' + key, hot = this.marks.includes(id);
+      this.box(x, y, w, h, hot ? '#4b5752' : C.kat, 12);
+      this.check(x + 12, y + h / 2 - 11, this.scene().show[key], color);
+      this.text(label, x + 42, y + h / 2 + 1, size, C.ink, 'left', 600, w - 50);
+      this.items.push({ id, x, y, w, h, act: () => this.flip(key) });
+    },
     // Değer satırı: ad, sayı, azalt, sürgü, artır
     value(key, name, unit, y) {
-      const { sim } = this, x = 24, w = 720, v = this.wait && this.wait.key === key ? this.wait.value : sim.params[key], ink = this.who && key !== 'h' ? C.c2 : C.ink;
+      const { sim } = this, x = 24, w = 720, v = this.wait && this.wait.key === key ? this.wait.value : sim.params[key], ink = this.who && key !== 'h' ? TOP[1] : C.ink;
       const set = n => (key === 'h' ? this.scene().changeHeight(n) : sim.set(key, n));
       this.text(name, x + 4, y + 20, 30, C.soft);
       this.text((key === 'h' ? root.Yazi.mesafe(v, v >= 10000 ? 1 : Number.isInteger(v) ? 0 : 1) : root.Yazi.kisa(v) + unit), x + w - 4, y + 20, 36, ink, 'right', 700);
@@ -220,80 +230,101 @@
         slide: u => { const n = sim.fromLine(key, (u - x0) / L * 1000); if (calm) this.wait = { key, value: n }; else sim.set(key, n); },
         done: () => { const p = this.wait; this.wait = null; if (p) this.scene().changeHeight(p.value); } });
     },
-    chart(title, unit, y, pick, lo, hi) {
-      const { sim, c } = this, x = 770, w = 486, h = 128, km = unit === 'm' && hi >= 10000, k = km ? 1000 : 1, T = sim.T;
-      const X = t => x + 6 + t / T * (w - 12), Y = v => y + 34 + (hi - v) / (hi - lo || 1) * h;
-      this.text(`${title} (${km ? 'km' : unit})`, x, y + 12, 24, C.soft);
-      sim.bodies.slice().reverse().forEach((i, n) => this.text(root.Yazi.sayi(pick(sim.at(sim.t, i)) / k, 2), x + w - n * 140, y + 12, 28, i ? C.c2 : sim.params.compare ? C.c1 : C.ink, 'right', 700));
-      this.box(x, y + 28, w, h + 12, '#0f1412', 10);
-      c.lineWidth = 2; c.strokeStyle = '#4c5853';
-      const zero = Y(Math.max(lo, Math.min(hi, 0))); c.beginPath(); c.moveTo(x + 6, zero); c.lineTo(x + w - 6, zero); c.stroke();
-      for (const i of sim.bodies) {
-        const end = Math.min(sim.reach, sim.duration(i)), color = i ? C.c2 : C.c1;
-        c.strokeStyle = color; c.lineWidth = 4; c.setLineDash(i ? [14, 10] : []); c.lineJoin = 'round';
-        c.beginPath();
-        for (let q = 0; q <= 60; q++) { const t = end * q / 60; c.lineTo(X(t), Y(pick(sim.at(t, i)))); }
-        c.stroke(); c.setLineDash([]);
-        const t = Math.min(sim.t, sim.duration(i)); c.fillStyle = color; c.beginPath(); c.arc(X(t), Y(pick(sim.at(t, i))), 8, 0, 7); c.fill();
-      }
+    chart(q, y, h, times) {
+      const { sim } = this, x = 770, w = 486, [from, long] = root.Cizelge.chart(this.c, sim, q, { x, y, w, h, times });
       // Grafiğe basıp sürükleyince deney o ana gider.
-      this.items.push({ id: 'g' + title, x, y: y + 28, w, h: h + 12, slide: u => sim.seek(Math.max(0, Math.min(1, (u - x - 6) / (w - 12))) * T) });
+      this.items.push({ id: 'g' + q.ad, x, y: y + 26, w, h: h + 16, slide: u => sim.seek(Math.max(0, Math.min(1, (u - from) / long)) * sim.T) });
+    },
+
+    /* Gözlük elden ele geçerken: değerler, oklar, bakış ve panelin yeri başa döner, yeni kullanım süresi başlar
+       (oturum.js), tuşların adı yeniden görünür. Yanlışlıkla basılınca deney silinmesin diye bir kez daha sorulur. */
+    next() {
+      const now = performance.now(), eye = this.eye();
+      if (!this.asked || now - this.asked > 4000) { this.asked = now; setTimeout(() => { this.dirty = true; }, 4050); return; }
+      this.asked = 0;
+      root.Oturum.start();
+      if (root.Kumanda) root.Kumanda.since = now;
+      eye.blink(() => { this.sim.fresh(); this.scene().fresh(); this.spot = null; this.who = 0; this.axis = 'y'; eye.rig = null; this.dirty = true; });
     },
 
     paint() {
-      const { sim } = this, p = sim.params, c = this.c = this.canvas.getContext('2d'), s = this.scene(), eye = this.eye();
+      const { sim } = this, { four } = sim, p = sim.params, two = p.compare && !four, c = this.c = this.canvas.getContext('2d'), s = this.scene(), eye = this.eye();
       this.items = [];
-      if (!p.compare) this.who = 0;
+      if (!two) this.who = 0;
       c.clearRect(0, 0, W, H);
       this.box(0, 0, W, H, C.zemin, 34);
-      this.row(TUR, 'tur', 24, 20, W - 48, 74, p.tur, v => { if (v !== p.tur) eye.blink(() => { sim.switchTo(v); s.setView('yakin'); }); }, 32);
+      this.row(TUR, 'tur', 24, 20, W - 48, 74, p.tur, v => { if (v !== p.tur) eye.blink(() => { sim.switchTo(v); s.setView(v === 'dort' ? 'yan' : 'yakin'); }); }, 31);
       this.row(YER, 'yer', 24, 112, 720, 70, p.gravity, v => eye.blink(() => sim.set('gravity', v)), 32);
 
       const b = this.who, rows = [];
-      if (p.tur === 'dusey' || (p.tur === 'yatay' && !b) || p.tur === 'egik') rows.push([b && p.tur === 'dusey' ? 'v0b' : 'v0', 'İlk hız', ' m/s']);
-      if (p.tur === 'egik') rows.push([b ? 'angleB' : 'angle', 'Atış açısı', '°']);
-      rows.push(['h', p.tur === 'serbest' || p.tur === 'yatay' ? 'Yükseklik' : 'Başlangıç yüksekliği', ' m'], [b ? 'm2' : 'm1', 'Kütle', ' kg']);
+      if (p.tur !== 'serbest' && !(p.tur === 'yatay' && b)) rows.push([b && p.tur === 'dusey' ? 'v0b' : 'v0', 'İlk hız', ' m/s']);
+      if (p.tur === 'egik' || four) rows.push([b ? 'angleB' : 'angle', four ? 'Eğik atışın açısı' : 'Atış açısı', '°']);
+      rows.push(['h', sim.min('h') ? 'Yükseklik' : 'Başlangıç yüksekliği', ' m'], [b ? 'm2' : 'm1', 'Kütle', ' kg']);
       let y = 200;
       for (const [k, n, u] of rows) {
-        this.value(k, n, u, y); y += 106;
+        this.value(k, n, u, y); y += 114;
         if (k === 'h') { this.row(HAZIR, 'hz', 24, y, 720, 50, p.h, v => s.changeHeight(v), 26); y += 62; }
       }
-      y = Math.max(y + 4, 700);
-      this.button('iki', 24, y, p.compare ? 250 : 352, 62, p.compare ? 'Tek top' : 'İkinci topu ekle', () => sim.set('compare', !p.compare), { size: 29 });
-      if (p.compare) this.row([[0, '1. top'], [1, '2. top']], 'kim', 282, y, 250, 62, b, v => { this.who = v; }, 28);
-      if (p.tur === 'dusey' || p.tur === 'egik') this.button('tepe', p.compare ? 540 : 392, y, p.compare ? 204 : 352, 62, p.compare ? 'Tepede dur' : 'Tepede durdur', () => sim.set('stopTop', !p.stopTop), { on: p.stopTop, size: 27 });
-      this.row(HIZ, 'hiz', 24, y + 74, 720, 58, p.rate, v => sim.set('rate', v), 27);
+      y = Math.max(y + 4, 750);
+      if (four) { this.flag('links', 24, y, 352, 62, 'Aynı an çizgileri', '#ffffff', 28); this.flag('circle', 392, y, 352, 62, 'v₀·t çemberi', TOP[3], 28); }
+      else {
+        this.button('iki', 24, y, two ? 176 : 352, 62, two ? 'Tek top' : 'İkinci topu ekle', () => sim.set('compare', !p.compare), { size: 29 });
+        if (two) this.row([[0, '1. top'], [1, '2. top']], 'kim', 208, y, 250, 62, b, v => { this.who = v; }, 28);
+        if (p.tur === 'dusey' || p.tur === 'egik') this.button('tepe', two ? 466 : 392, y, two ? 278 : 352, 62, 'Tepede durdur', () => sim.set('stopTop', !p.stopTop), { on: p.stopTop, size: 28 });
+        else if (two) this.flag('links', 466, y, 278, 62, 'Aynı an çizgileri', '#ffffff');
+      }
+      this.row(HIZ, 'hiz', 24, y + 76, 720, 60, p.rate, v => sim.set('rate', v), 27);
 
       this.row([['yakin', p.tur === 'serbest' ? 'Bırakma yeri' : 'Fırlatma yeri'], ['yan', 'Yandan'], ['dusus', 'Düşme yeri']], 'bak', 768, 112, 488, 70, s.view, v => eye.blink(() => s.setView(v)), 27);
-      const f = H - 116;
+      const f = H - 116, ask = this.asked && performance.now() - this.asked < 4000;
       this.button('git', 24, f, 460, 94, { hazir: p.tur === 'serbest' ? 'Bırak' : 'Başlat', calisiyor: 'Durdur', durakladi: 'Devam et', bitti: p.tur === 'serbest' ? 'Yeniden bırak' : 'Yeniden at' }[sim.state], () => { root.Ses.wake(); sim.toggle(); }, { main: true, size: 42 });
       this.button('sifir', 500, f, 244, 94, 'Sıfırla', () => sim.reset(), { size: 34 });
-      this.button('kapat', 768, f, 240, 94, 'Paneli kapat', () => { this.shown = false; }, { size: 30 });
-      this.button('cik', 1016, f, 240, 94, "VR'dan çık", () => this.el.sceneEl.exitVR(), { size: 30 });
+      this.button('yeni', 768, f, 156, 94, ask ? 'Emin misin?\nBir daha bas' : 'Yeni\nöğrenci', () => this.next(), { size: ask ? 24 : 29, on: ask });
+      this.button('kapat', 934, f, 156, 94, 'Paneli\nkapat', () => { this.shown = false; }, { size: 29 });
+      this.button('cik', 1100, f, 156, 94, "VR'dan\nçık", () => this.el.sceneEl.exitVR(), { size: 29 });
       this.map.needsUpdate = true;
       this.paintLive();
     },
     // Ölçümler, grafikler ve topun ölçek notu; yerler bütün panelin pikselleriyle yazılır.
     paintLive() {
-      const { sim } = this, c = this.c = this.side.getContext('2d'), { mesafe, sayi } = root.Yazi;
+      const { sim } = this, { four, planar } = sim, c = this.c = this.side.getContext('2d'), x = 770;
       this.items = this.items.filter(i => !i.live);
       const first = this.items.length;
       c.setTransform(1, 0, 0, 1, -LIVE.x, -LIVE.y);
       c.fillStyle = C.zemin; c.fillRect(LIVE.x, LIVE.y, LIVE.w, LIVE.h);
-      const now = sim.watched, cell = (n, name, v, ink) => { const x = 770 + (n % 2) * 246, yy = 206 + (n >> 1) * 82; this.text(name, x, yy + 12, 24, C.soft); this.text(v, x, yy + 48, 40, ink || C.ink, 'left', 700, 236); };
-      const cells = [['Süre', sayi(Math.min(sim.t, sim.duration(sim.focus)), 2) + ' s'], ['Sürat', sayi(now.speed, 1) + ' m/s', '#c7bbff'], ['Yükseklik', mesafe(Math.max(0, now.y))]];
-      if (sim.planar) cells.push(['Yatay konum', mesafe(now.x)], ['Yatay hız', sayi(now.vx, 1) + ' m/s', '#7ce8db'], ['Düşey hız', sayi(now.vy, 1) + ' m/s', '#ffabd8']);
-      else cells.push(['İvme', sayi(now.ay, 2) + ' m/s²', '#ffdc7d']);
-      cells.forEach((q, n) => cell(n, ...q));
-      const all = f => sim.bodies.map(f), y1 = 456;
-      this.chart('Yükseklik', 'm', y1, q => Math.max(0, q.y), 0, sim.maxHeight || 1);
-      this.chart('Düşey hız', 'm/s', y1 + 186, q => q.vy, Math.min(...all(i => sim.at(sim.T, i).vy)), Math.max(0, ...all(i => sim.at(0, i).vy)));
+      let y = 198;
+      if (four) { root.Cizelge.table(c, sim, x, y); y += 248; }
+      else {
+        // Oku olan ölçüme basınca ok sahnede gizlenir, yeniden basınca gelir: bileşenler sırayla gösterilebilir.
+        const cell = ([name, v, key, ink], n) => {
+          const cx = x + (n % 2) * 246, cy = y + (n >> 1) * 62, id = 'ok' + key;
+          if (key) {
+            this.box(cx - 8, cy + 1, 238, 59, this.marks.includes(id) ? '#4b5752' : C.kat, 12);
+            this.check(cx + 196, cy + 8, this.scene().show[key], C[{ velocity: 'v', acceleration: 'a' }[key] || key]);
+            this.items.push({ id, x: cx - 8, y: cy, w: 238, h: 62, act: () => this.flip(key) });
+          }
+          this.text(name, cx, cy + 16, 22, C.soft, 'left', 600, 190); this.text(v, cx, cy + 43, 33, ink || C.ink, 'left', 700, 222);
+        };
+        root.Cizelge.cells(sim).forEach(cell);
+        y += planar ? 248 : 124;
+      }
+      y += 8;
+      if (four) [['velocity', 'v', C.v], ['vx', 'v_x', C.vx], ['vy', 'v_y', C.vy], ['acceleration', 'a', C.a]].forEach(([k, n, color], i) => this.flag(k, x + i * 123, y, 117, 50, n, color, 28));
+      else {
+        // Etkinlik kâğıdındaki noktalar: basınca top o anda durur.
+        const list = sim.moments, at = m => sim.state !== 'calisiyor' && Math.abs(sim.t - m.t) < 1e-9;
+        list.forEach((m, i) => this.button('an' + m.ad, x + i * 68, y, 60, 50, m.ad, () => sim.seek(m.t), { on: at(m), size: 30 }));
+        this.flag('frozen', x + list.length * 68, y, 486 - list.length * 68, 50, 'Oklar kalsın', '#ffffff');
+      }
+      y += 58;
+      if (planar) { this.row([['y', 'Düşey'], ['x', 'Yatay'], ['a', 'İvme']], 'eksen', x, y, 486, 46, this.axis, v => { this.axis = v; this.dirty = true; }, 26); y += 56; } else y += 2;
+      const [Y, VY, AY] = root.Cizelge.charts(sim), [X, VX, AX] = planar ? root.Cizelge.charts(sim, 'x') : [], h = planar ? 100 : 110;
+      (planar ? { y: [Y, VY], x: [X, VX], a: [AX, AY] }[this.axis] : [Y, VY, AY]).forEach((q, i, list) => { this.chart(q, y, h, i === list.length - 1); y += h + 50; });
 
-      this.text(this.scene().scaleNote(), 1256, H - 138, 21, C.soft, 'right', 500);
+      this.text(this.scene().scaleNote(), 1256, H - 137, 20, C.soft, 'right', 500);
       this.items.slice(first).forEach(i => { i.live = true; });
       this.sideMap.needsUpdate = true;
     },
-
     tick(time) {
       const vr = this.el.sceneEl.is('vr-mode'), o = this.el.object3D, on = vr || this.forced;
       o.visible = on;

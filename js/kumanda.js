@@ -42,8 +42,8 @@
         h.aim.addEventListener('squeezeend', () => { if (h.held === 'tasi' && !h.pressed) this.release(h); });
         return h;
       });
-      scene.addEventListener('enter-vr', () => { this.world.visible = true; this.since = performance.now(); });
-      scene.addEventListener('exit-vr', () => { this.sides.forEach(h => this.release(h)); this.world.visible = false; });
+      scene.addEventListener('enter-vr', () => { this.world.visible = true; this.since = performance.now(); root.Oturum.start(); });
+      scene.addEventListener('exit-vr', () => { this.sides.forEach(h => this.release(h)); this.world.visible = false; root.Oturum.stop(); });
       root.Eller.load(scene, () => this.sides.forEach(h => this.connect(h, h.src)));
       root.Kumanda = this;
     },
@@ -206,6 +206,7 @@
     tick(time, delta) {
       if (!this.scene.is('vr-mode') || !this.world.visible) return;
       const g = this.grab(), saha = this.scene.components.ortam, seconds = Math.min(delta, 100) / 1000;
+      root.Oturum.tick(seconds);
       let spot = null, hot = null;
       for (const h of this.sides) {
         const src = h.src, r = src && this.ray(h), seen = !!src && this.points(h, r), aims = seen && h.aim.visible;

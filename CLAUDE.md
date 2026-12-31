@@ -1,6 +1,6 @@
 # Zihinsel Yörünge: çalışma notları
 
-TÜBİTAK 2204-A projesi. Atışlar konusunda dört simülasyon var: serbest düşme, düşey atış, yatay atış, eğik atış. Dördü de aynı gerçekçi sahada (Dünya, Mars, Ay) çalışır.
+TÜBİTAK 2204-A projesi. Atışlar konusunda dört simülasyon var: serbest düşme, düşey atış, yatay atış, eğik atış. Beşinci sahne, "Dört atış bir arada" (`dort`), dördünü aynı anda atıp karşılaştırır (ders planı, 4. hafta). Hepsi aynı gerçekçi sahada (Dünya, Mars, Ay) çalışır.
 Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 
 ## Hedef
@@ -15,11 +15,16 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Bilgisayar, telefon ve Meta Quest birlikte hedeflenir: yeni bir etkileşim üçünde de çalışmalı. VR değişikliğini önce IWER (`npm i iwer`, proje dışında) ile taklit ederek dene. Akıcılık, tutma hissi ve siyah kareler ancak gerçek gözlükte anlaşılır; taklitte geçeni "gözlükte denendi" diye yazma.
 - Derleme adımı yok: düz `<script>` dosyaları, A-Frame 1.8.0 (`vendor/`). Sayfalar çift tıklayınca (`file://`) açılmalı, bu yüzden ES modülü ve `fetch` kullanma.
 - Hesaplar `js/physics.js` içinde kalır; sahne ve arayüz formül içermez. `physics.js` dört atış türünü de kapsar.
-- Dört sayfa aynı kodu kullanır; sayfa yalnızca `<body data-tur="serbest | dusey | yatay | egik">` ile ayrılır. Bütün arayüz HTML'i `js/sayfa.js` içinde bir kez yazılıdır. Başlangıç değerleri `simulation.js` içindeki `TURLER` tablosundadır.
+- Beş sayfa aynı kodu kullanır; sayfa yalnızca `<body data-tur="serbest | dusey | yatay | egik | dort">` ile ayrılır. Bütün arayüz HTML'i `js/sayfa.js` içinde bir kez yazılıdır. Başlangıç değerleri `simulation.js` içindeki `TURLER` tablosundadır.
 - İkinci cisim serbest düşmede farklı kütleli, düşey atışta farklı hızlı, yatay atışta serbest bırakılan, eğik atışta farklı açılıdır (`Deney.launch(1)`). Sahne ve grafikler `at(t, i)`, `duration(i)`, `top(i)`, `range(i)` ile okur.
+- `dort`ta dört cisim vardır, sıraları `Deney.DORT`tadır (eğik, yatay, düşey, serbest). Orada `compare` de açıktır: "ikinci top" diye davranmadan önce `sim.four`a bak. Cisimleri `sim.bodies` ile gez, `[0, 1]` yazma. Her topun rengi her yerde aynıdır (`c1`-`c4`); çizgi biçimi de ayrıdır, yalnızca renge güvenme.
+- A, B, C, D noktaları `Deney.moments`tan gelir ve öğrenci etkinlik kâğıtlarındaki (`belgeler/`) noktalarla aynıdır; kâğıt değişmeden yerlerini değiştirme. Zaman çubuğu, yol, grafikler, VR paneli ve kaydedilen resim aynı listeyi okur.
+- Yoldaki harfler ve orada kalan oklar, aynı anı birleştiren çizgiler ve `dort`un çemberi `js/anlar.js`'tedir. Çember, bırakılan topun çevresinde yarıçapı v₀·t olan çemberdir; atılan üç top her an üstündedir.
+- Sahnede gösterilip gizlenenler `scene.js` `SHOW` tablosundadır. Yenisini eklerken sayfadaki kutucuğu (`controls.js`, `shows`) ve VR panelindeki yolunu da ekle.
 - Değişken denetimleri `sayfa.js`'de `number` (kutu, oklar, çizgi) ile, açı ise `slider` ile kurulur. Değerler ondalıklı olabilir; ekrana `Yazi.kisa` ile yaz, tam sayı varsayma. Klavye ve ekran okuyucu kutuyu kullanır, çizgi ve ok düğmeleri sekme sırasında değildir.
 - Kutuya yazarken harf ve rakam kısayolları çalışmamalı; Boşluk yazılanı uygulayıp deneyi başlatır.
 - Paneller, seyir modu ve ayarlar menüsü `js/paneller.js` içindedir. Durum yalnızca `shut` kümesinde (kapatılan paneller) ve `card` değişkeninde tutulur; hepsini birden sağ üstteki göz simgesi (`#gizle`) kapatıp açar. Arayüz fareye göre kendiliğinden gizlenmez (kullanıcının kararı); görünüş `body` sınıflarından (`k-sol`, `seyir`, `kartli`, `dokundu`) gelir. Grafikler tek kopyadır, sağ panel ile kart arasında taşınır; ikinci kopya üretme.
+- Panellerin arasında 570 pikselden az yer kalınca (1024 piksellik projeksiyon, büyük yazı) `body.dar` ölçek notunu ve yükseklik yazısını daraltır. Yandan bakışta yüksekteki atış yeri, halkalar bu yazıların altında kalmasın diye aşağı alınır (`scene.js`, `pose`, `room`).
 - Yeni bir ayar (erişilebilirlik, ses vb.) üst çubuğa değil Ayarlar menüsüne eklenir.
 - `controls.js` sayfada bulunmayan denetimi atlar. Denetim eklemek için `sayfa.js`'e uygun `id` ile eklemek yeter.
 - Yazı, ok ve top boyu bakış uzaklığıyla ölçeklenir (`scene.js`, `frame`, `scaleAt`, `magnify`); atış 3 metre de olsa 500 metre de olsa okunur kalmalı.
@@ -41,7 +46,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Yakın zemin çevresinden ayrı durmamalı: göz yükselince rengini doğrudan uydu katmanından alır (`uyduGecis`, `isikKat`), orman benekleri iki çizimde ortaktır (`Uzay.ORMAN`). `uzay.js`'te `kazanc`, `orta`, `yumusat` veya ışık değişirse ikisi birlikte değişir; elle ayrı renk verme. Atış şeridi (`serit`) çevresinden yalnızca hafifçe ayrılır.
 - `uzay.js`'in katmanı opak listede, katı nesnelerden sonra, derinliği en uzakta (`renderOrder` 1, z = w) ve elle karışımla çizilir. Öne alırsan döşemenin arkasında kalan pikseller de boşuna hesaplanır; `transparent: true` yaparsan balonun üstüne çizilir.
 - İki toplu atışta birinci top yere değince ölçümler, kamera ve yükseklik yazısı `Deney.focus` ile ikinciye geçer; panelde hangi topun ölçüldüğü yazar.
-- Sahnedeki yazıların çakışmasını `scene.js` `declutter` çözer (önemsiz olan gizlenir, kenardaki içeri çekilir). Yeni yazı eklersen oradaki sıraya kat.
+- Sahnedeki yazıların çakışmasını `scene.js` `declutter` çözer (önemsiz olan gizlenir, kenardaki içeri çekilir, sayfanın kutusuna veya tutma halkasına değen kenara kayar). Yeni yazı eklersen oradaki sıraya kat.
 - İnce çizgiler (yol, önceki atış, kesikli çizgiler, açı yayı, uzak cetvel) `js/cizgi.js` ile çizilir: kalınlıkları pikseldir, yerleri çift duyarlıklı tutulup göze göre aktarılır. İnce boru, kutu veya `THREE.Line` kullanma; uzaklaşınca kopar, yüksekte titrer.
 - Yol her karede atıldığı andan `sim.t`'ye kadar yeniden örneklenir (`trajectory.js`, `spread`: uçlarda ve tepede sık, ortada seyrek). Son nokta topun merkezidir.
 - Top, okları, yolu ve namlu aynı eksendedir: top, uzaktan büyütülünce de gerçek merkezinde durur (`drawBody`). Büyütmeyi alttan yapma; top fırlatıcıdan ayrı bir yerden çıkar.
@@ -49,6 +54,7 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Deney düz yerde hesaplanır, görüntü küredir; `follow(..., under)` kürenin değme noktasını bakılan yerin altında tutar.
 - Uydu katmanları (`uydu/uydu-*.js`) yalnızca gerekince yüklenir. Sahne yönleri gerçektir: +x doğu, −z kuzey.
 - 100 m üstünü `mesafe` ile yaz; 10 km'den sonra kilometreye geçer.
+- Telefonda (980 px ve altı) dört bakış yeri eşit sütunlardadır, oynatma hızı tek düğmeyle sırayla değişir (`#hizDar`), zaman çubuğu kendi satırındadır; hiçbir düğme ekran dışında kalmamalı. Sahnedeki yazılar dar ekranda büyütülür (`scene.js`, `layout`, `big`).
 - Sahadaki her şey gerçek ölçüdedir. Top demirdir, boyu `physics.js` `ironRadius` ile kütleden hesaplanır; uzaktan görünsün diye büyütülürse kaç kat büyüdüğü ekranda yazar.
 - Güneş yandan bakan gözlemcinin arkasındadır; topun gölgesi bu yüzden topla aynı x değerinde kalır. Güneşin yönünü değiştirme.
 - Zemin çizgileri, kraterler ve top gölgesi `ortam.js` içindeki zemin gölgelendiricisinde çizilir; ayrı nesne ekleme.
@@ -67,17 +73,24 @@ Kullanıcıyla Türkçe konuş. Arayüz ve kod yorumları da Türkçe.
 - Sahnede tutulan yerler (`tutma.js`) fareden, parmaktan, kumandadan ve elden aynı ışını alır; yeni bir tutma yeri eklersen `knobs`'a ekle, girişleri ayrı ayrı yazma. Ok çekilirken kadraj ve ölçek sabittir (`hold`).
 - Sürgü eğrisi ve adımlar `Deney.toLine`, `fromLine`, `nudge` içindedir; sayfa, VR paneli ve halka ortak kullanır.
 - VR'da görüntü asla kaydırılmaz: yer, yükseklik, gezegen ve bakış değişikliği `gozlem-noktasi` `blink` ile kısa bir pusun ardında yapılır. Pus gezegenin rengindedir (`PUS`); tam siyah yapma, gözlükte siyah kare gibi görünür. Eller, kumandalar ve panel pusun önünde kalır (`renderOrder` 20 ve üstü). Değer değişince kendiliğinden yer değiştirme yalnızca büyük değişiklikte olur. "Topla birlikte" bakışı VR'da yoktur (baş döndürür).
+- Gözlüğü oturarak takan öğrencinin gözü 1,2 m'dedir. `gozlem-noktasi` `posture` onu ayakta duruyormuş gibi yükseltir (`raise`), kalkınca indirir. Göz yüksekliğini hesaba katan her yer `raise`i de katmalı.
 - VR'da atış türü `Deney.switchTo` ile sayfa değişmeden değişir; gözlükten çıkınca `controls.js` o türün sayfasını aynı değerlerle açar.
 - VR paneli (`vr-panel.js`) iki tuvaldir: atış sürerken yalnızca ölçümlerin küçük tuvali (`LIVE`) yenilenir, büyüğünü her karede ekran kartına göndermek kare kaçırır. Düğmeler çizilirken `items`'a yazılır. Panel kumandayla da elle de tutulup taşınır, bırakıldığı yerde kalır; bakış veya atış türü değişince yerini değiştirme. Çıplak elde tuş yoktur: kumanda tuşuyla yapılan her işin panelde de yolu olmalı. Bilgisayarda görmek için adrese `?panel=1` ekle.
+- Panelde kutucuğu olan ölçüme basınca oku gizlenir. "Yeni öğrenci" iki kez basınca deneyi, okları, paneli ve süreyi başa alır (`next`, `Deney.fresh`, `atis-sahnesi.fresh`); yeni bir ayar eklersen orada da başa dönmeli. Tür değiştirirken taşınan değerler (`switchTo`: gezegen, kütle, oynatma hızı) `Deney.base` ile sayfanın açıldığı hâle döner.
+- Tuvale çizilen grafik, ölçüm listesi ve çizelge `js/cizelge.js`'tedir; VR paneli ile kaydedilen resim (`js/resim.js`) ortak kullanır. Sayfadaki SVG grafikler `charts.js`'tedir; çizgi biçimi değişirse ikisini de değiştir.
+- `resim.js` sahneyi bir kare için yüksek çözünürlükte çizip hemen geri alır. Araya `await` koyma, büyük tuval ekranda görünür.
+- Gözlükte geçen süre `js/oturum.js`'tedir (öğretmen yönergesindeki kayıt için). Yalnızca o cihazda ve o gün saklanır; ad yazma, bir yere gönderme.
+- Telefonda sekme arkada kalınca veya ekran kartı yeniden başlayınca çizim bağlantısı kopabilir. Bir kez çizilip saklanan her tabloyu (yansıma, bulut, gölge) `ortam.js` `recover` yeniden üretmeli; yenisini eklersen oraya da kat. Sınamak için `WEBGL_lose_context` kullan.
 - Tuval saydamlaşmamalı (`uzay.js` `blendSrcAlpha`); yoksa arkadaki sayfa görünür.
-- Görüntü kalitesi `kalite.js`'tedir; ağır bir çizim eklersen `ortam.js` `quality` düzeylerine de kat. VR'da kenar seyreltme (`FOVEA`) kapalıdır, yalnızca "Hafif"te 0,3'tür: A-Frame'in varsayılanında görüntünün kenarları kare kare görünür. Top uçarken VR'da düzey değişmez.
+- Akıllı tahtalarda ve eski telefonlarda tarayıcı eski olabilir. Alt sınır A-Frame'inkidir (Chrome 94, Firefox 93, Safari 16.4). Daha yeni bir özellik kullanırsan yedeğini de yaz: `dvh` yerine `--dvh`, `:has` yanında `.secili` ve `.odak` (`controls.js`), `roundRect` yedeği `labels.js`'tedir.
+- Görüntü kalitesi `kalite.js`'tedir; ağır bir çizim eklersen `ortam.js` `quality` düzeylerine de kat. "Otomatik"in beklemesi ve ölçümü süreyle sınırlıdır: yalnızca kare sayılırsa en yavaş bilgisayarda hiç devreye girmez. En hafif düzey de denenmeden vazgeçilmez (normal ekranda ara düzey çözünürlüğü değiştirmez). VR'da kenar seyreltme (`FOVEA`) kapalıdır, yalnızca "Hafif"te 0,3'tür: A-Frame'in varsayılanında görüntünün kenarları kare kare görünür. Top uçarken VR'da düzey değişmez.
 - Paylaşılan bağlantı `Deney.toQuery` / `fromQuery` ile yazılıp okunur (`simulation.js`), pencere `paylas.js`'tedir. Yeni bir deney değişkeni eklersen `ADRES`, `KENDI` veya `IKINCI` tablosuna ve teste de ekle. Adresi herkes yazabilir: değerler yalnızca denetlenmiş sayı olarak kullanılır. Yayımlanan bağlantılar bozulmasın diye var olan adları değiştirme.
 - Ders belgeleri `belgeler/*.pdf` içindedir, giriş sayfasında atışların altında durur. Adlarını değiştirme (bağlantısı verilmiş olabilir); yenisi gelince üstüne yaz, giriş sayfasındaki sayfa sayısını düzelt.
-- İnternetsiz kullanım: `sw.js` (yalnızca yayında çalışır, `fetch` orada serbesttir) ve `cevrimdisi.js`. Dosyalar özetleriyle saklanır ve inerken denetlenir. Sayfa internet varken hep sunucudan gelir. `skipWaiting` ekleme: açık sayfanın eski dosyaları silinir. `DOSYALAR` ve `js/surumler.js`'i `tools/surum.js` yazar; elle değiştirme. Sonradan yüklenen dosyayı `ortam.js` `fetch` ile iste, ek kendiliğinden gelir.
+- İnternetsiz kullanım: `sw.js` (yalnızca yayında çalışır, `fetch` orada serbesttir) ve `cevrimdisi.js`. Dosyalar özetleriyle saklanır ve inerken denetlenir. Sayfa internet varken hep sunucudan gelir. `skipWaiting` ekleme: açık sayfanın eski dosyaları silinir. `DOSYALAR` ve `js/surumler.js`'i `tools/surum.js` yazar; elle değiştirme. Ayarlar'da yazan sürüm adı da oradan gelir: tarih ve içerikten çıkan altı haneli kod. Sonradan yüklenen dosyayı `ortam.js` `fetch` ile iste, ek kendiliğinden gelir.
 - Sınama: siteyi yerel sunucudan aç, sunucuyu kapat, yeniden yükle. `file://` ile sınanamaz.
 - Değişiklikten sonra önce `node tools/surum.js` (dosya adreslerindeki `?v=` eklerini ve `sw.js` listesini yeniler; yoksa yayında eski ve yeni dosyalar karışır), sonra `node tests/physics-tests.js` çalıştır ve sayfayı tarayıcıda aç.
 - `dist/` elle değiştirilmez: `node tools/tek-dosya.js` ile yeniden üretilir.
 
 Yayın: https://phoenixpin.github.io/zihinsel-yorunge/ (`main` dalına gönderilen her kayıt birkaç dakikada yayına girer). Depo herkese açıktır: kişisel bilgi ve Word rehberi eklenmez.
 
-Tahmin ve soru ekranları yapılmayacak (kullanıcının kararı). Meta Quest 3'te 30 Aralık 2026'da denendi ve büyük ölçüde başarılı bulundu. Aynı gün yapılan ikinci denemede yükseklerde titreyen görüntü ve sapıtan hız okları bildirildi. Düzeltmeleri yalnızca taklitte sınandı; gözlükte yükseklere çıkılarak yeniden denenmeli. Henüz yok: gerçek telefonda deneme.
+Tahmin ve soru ekranları yapılmayacak (kullanıcının kararı). Meta Quest 3'te 30 Aralık 2026'da denendi ve büyük ölçüde başarılı bulundu. Aynı gün yapılan ikinci denemede yükseklerde titreyen görüntü ve sapıtan hız okları bildirildi. Düzeltmeleri yalnızca taklitte sınandı; gözlükte yükseklere çıkılarak yeniden denenmeli. 31 Aralık'ta eklenenler (dört atış sahnesi, A-D noktaları, yeni VR paneli, oturan öğrenci, süre kaydı) de yalnızca taklitte sınandı. Henüz yok: gerçek telefonda deneme.
