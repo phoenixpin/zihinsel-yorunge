@@ -10,4 +10,4 @@ self.Surumler = {
  "yapi": "2346ab43",
  "vr/vr": "44f5e9b9"
 };
-self.Surum = { tarih: '31 Aralık 2026', kod: '394dd2' };
+self.Surum = { tarih: '31 Aralık 2026', kod: 'cb66c9' };

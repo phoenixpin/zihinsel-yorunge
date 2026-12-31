@@ -11,6 +11,15 @@
   const RAD = Math.PI / 180;
   const PUS = { dunya: '#93a7b5', mars: '#b28d6b', ay: '#3a3937' }; // VR'da yer değişirken inen pusun rengi
   const CALM = 24; // çakıştığı için gizlenen yazının geri gelmeden önce beklediği kare
+  const GAP = 0.008, REACH = 0.17; // gözlükte halkadan çekilen yazıyla halkanın arası ve yazının en çok kayabileceği açı (radyan)
+  // Bir tutma halkasının örttüğü yerler: daire (üç dikdörtgenle) ve çekilebilecek yönleri gösteren uçlar (tutma.js, icon). q: halkanın yarı eni
+  const ringBoxes = (dirs, x, y, q) => {
+    const box = (cx, cy, a, b) => [x + (cx - a) * q, y + (cy - b) * q, x + (cx + a) * q, y + (cy + b) * q];
+    return [box(0, 0, 0.62, 0.26), box(0, 0, 0.45, 0.45), box(0, 0, 0.26, 0.62), ...dirs.split(',').map(a => {
+      const c = Math.round(Math.cos(a * RAD)), s = Math.round(Math.sin(a * RAD));
+      return box(0.78 * c, -0.78 * s, s ? 0.27 : 0.2, s ? 0.2 : 0.27);
+    })];
+  };
   const SETTLE = 0.35;                  // atıştan sonra okların uçuştaki ölçeğine ve duruşuna geçme süresi (s)
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, k) => a + (b - a) * k;
   const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -60,6 +69,7 @@
       this.world = new THREE.Group();
       this.ruler = new THREE.Group();
       this.arcs = new THREE.Group();
+      this.slips = [[0, 0], [0, 0]];          // açı yazılarının halkadan kaçarken kaydığı yer (dodge)
       this.world.add(this.ruler, this.arcs);
       this.el.object3D.add(this.world);
 
@@ -328,6 +338,7 @@
         const t = root.Yazi.makeLabel(0.8 * S, INKS['c' + (i + 1)]);
         t.write('θ = ' + angle + '°');
         t.position.set(...on(Math.cos(rad / 2) * R + 0.25 * S, Math.sin(rad / 2) * R + 0.25 * S));
+        t.home = t.position.clone(); t.slip = this.slips[i];
         this.arcs.add(arc.mesh, t);
       });
     },
@@ -344,7 +355,7 @@
       const knob = this.el.components.tutma;
       this.locate();
       this.draw();
-      if (knob) knob.place();
+      if (knob) { knob.place(); this.dodge(knob); }
       this.declutter();
     },
     draw() {
@@ -463,6 +474,33 @@
       return k && k.sprite.visible && k.size ? k.size * 0.5 / S : 0;
     },
 
+    /* Gözlükte tutma halkasının örttüğü yazı halkanın dışına alınır (sayfada bunu declutter yapar). Yer, başın duruşuna
+       değil gözden topa bakışa göre hesaplanır ve yazının kendisi taşınır; baş çevrilince yazı oynamaz. Seçilen yer, yazı
+       orada okunduğu sürece korunur: öğrenci hafifçe sallandıkça yazı iki yer arasında gidip gelmez. */
+    dodge(knob) {
+      const angles = this.arcs.children.filter(o => o.home), { sim, eye } = this;
+      for (const o of angles) o.position.copy(o.home);
+      if (!this.el.is('vr-mode')) return;
+      const [V, X, Y, Z] = this.look || (this.look = [0, 0, 0, 0].map(() => new AFRAME.THREE.Vector3())), first = this.balls[sim.focus];
+      Z.copy(eye).sub(first.at).normalize(); X.set(Z.z, 0, -Z.x).normalize(); Y.crossVectors(Z, X); // X sağ, Y yukarı, Z toptan göze
+      const see = p => { V.copy(p).sub(eye); const depth = -V.dot(Z); return [V.dot(X) / depth, -V.dot(Y) / depth, depth]; };
+      const rings = knob.knobs.filter(k => k.sprite && k.sprite.visible).flatMap(k => { const [x, y, depth] = see(k.at); return depth > 0.05 ? ringBoxes(k.dirs, x, y, 0.46 * k.size / depth) : []; }); // ucu ucuna değen yazı yerinde kalır
+      if (!rings.length) return;
+      const taken = [], pair = [first, ...this.balls.filter(b => b !== first && b.on)];
+      const list = ['vText', 'name', 'aText', 'vxText', 'vyText'].flatMap(n => pair.map(b => b[n])).filter(o => o.visible).concat(this.arcs.visible ? angles : [], knob.label.visible ? knob.label : []);
+      for (const o of list) {
+        const [x, y, depth] = see(o.position);
+        if (depth < 0.05) continue;
+        const h = o.scale.y / depth, w = o.scale.x * o.frac / depth, x0 = x - o.base * o.scale.x / depth, y0 = y - 0.4 * h, y1 = y + 0.4 * h, slip = o.slip || (o.slip = [0, 0]);
+        const free = ([a, b], gap) => ![rings, taken].some(l => l.some(t => x0 + a - gap < t[2] && x0 + a + w + gap > t[0] && y0 + b - gap < t[3] && y1 + b + gap > t[1])), far = ([a, b]) => Math.abs(a) + Math.abs(b);
+        let best = free([0, 0], GAP) ? [0, 0] : null;
+        if (!best) for (const t of [...rings, ...taken]) for (const way of [[t[2] + GAP - x0, 0], [t[0] - GAP - x0 - w, 0], [0, t[3] + GAP - y0], [0, t[1] - GAP - y1]]) if (far(way) < (best ? far(best) : REACH) && free(way, 0.98 * GAP)) best = way;
+        if (!free(slip, 0) || (best && far(slip) > far(best) + 0.025)) [slip[0], slip[1]] = best || [0, 0];
+        o.position.addScaledVector(X, slip[0] * depth).addScaledVector(Y, -slip[1] * depth);
+        taken.push([x0 + slip[0], y0 + slip[1], x0 + slip[0] + w, y1 + slip[1]]);
+      }
+    },
+
     /* Yazı düzeni: çakışan yazılardan önemsiz olan gizlenir, kenarda kesilen içeri çekilir.
        Önem sırası: hız, ad, ivme, bileşenler, açı, menzil ve tepe, önceki atış, cetvel. */
     declutter() {
@@ -478,15 +516,13 @@
         this.boxes = ['olcek', 'irtifa', 'mini', 'gizle', 'ipucu', 'acilis'].map(id => document.getElementById(id)).filter(e => e && e.offsetWidth && !e.classList.contains('sonuk')).map(e => { const b = e.getBoundingClientRect(); return [b.left - o.left, b.top - o.top, b.right - o.left, b.bottom - o.top]; });
       }
       const knob = this.el.components.tutma, rings = [], taken = this.boxes.slice(), screen = depth => { if (vr) V.set(V.x * px / depth / 1000, V.y * px / depth / 1000, 0); else V.applyMatrix4(cam.projectionMatrix); };
-      // Tutma halkalarının ekranda kapladığı yer: daire (üç dikdörtgenle) ve çekilebilecek yönleri gösteren uçlar (tutma.js, icon)
+      // Tutma halkalarının ekranda kapladığı yer. Gözlükte halkadan kaçmayı dodge yapar.
       if (!vr && knob) for (const k of knob.knobs) if (k.sprite && k.sprite.visible) {
         V.copy(k.at).applyMatrix4(cam.matrixWorldInverse);
         const depth = -V.z, q = k.size / 2 * px / depth;
         if (depth < 0.05) continue;
         screen(depth);
-        const x = (V.x + 1) / 2 * f.W, y = (1 - V.y) / 2 * f.H, add = (cx, cy, a, b) => rings.push([x + (cx - a) * q, y + (cy - b) * q, x + (cx + a) * q, y + (cy + b) * q]);
-        add(0, 0, 0.62, 0.26); add(0, 0, 0.45, 0.45); add(0, 0, 0.26, 0.62);
-        for (const a of k.dirs.split(',')) { const c = Math.round(Math.cos(a * RAD)), s = Math.round(Math.sin(a * RAD)); add(0.78 * c, -0.78 * s, s ? 0.27 : 0.2, s ? 0.2 : 0.27); }
+        rings.push(...ringBoxes(k.dirs, (V.x + 1) / 2 * f.W, (1 - V.y) / 2 * f.H, q));
       }
       const pole = this.real.poleLabel, place = (o, fixed, ruler) => {
         if (!o.isSprite) return;
